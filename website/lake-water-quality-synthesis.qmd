@@ -1473,6 +1473,7 @@ nut_h <- hflux |> filter(variable %in% c("nh4", "drp")) |>
                                TRUE ~ "gain, no buoy data"),
                      c("gain, stratified throughout", "gain, stratification broke", "gain, no buoy data", "net loss (mixing)")))
 nb_med <- function(v, d) median(nut_b$value[nut_b$variable == v & nut_b$depth_m == d])
+ch_cond <- sedobs |> group_by(period) |> summarise(do = median(do_mg_l, na.rm = TRUE), t = median(temp_c, na.rm = TRUE), .groups = "drop")
 pre11 <- function(v) nut_h$flux[nut_h$variable == v & nut_h$date < as.Date("2011-01-01")]
 n_cont_yr <- n_distinct(hflux$hy[hflux$variable == "drp" & hflux$strat_class == "continuous"])
 ```
@@ -1532,8 +1533,9 @@ wrap_plots(c(r1, r2), ncol = 3, widths = c(0.9, 4, 0.7)) + plot_layout(guides = 
   - Burger et al. (2007) median release was `r sprintf("%.0f", nb_med("NH4", 7))`, `r sprintf("%.0f", nb_med("NH4", 14))` and `r sprintf("%.0f", nb_med("NH4", 20))` mg N/m²/d and `r sprintf("%.1f", nb_med("PO4", 7))`, `r sprintf("%.1f", nb_med("PO4", 14))` and `r sprintf("%.0f", nb_med("PO4", 20))` mg P/m²/d at 7, 14 and 20 m. NH₄ is above every accumulation estimate. Shallow DRP is at the top of the accumulation range, and the 20 m DRP is well above it.
   - The 2026 chambers measured `r sprintf("%.0f", s26("NH4", 10))`, `r sprintf("%.0f", s26("NH4", 15))` and `r sprintf("%.0f", s26("NH4", 20))` mg N/m²/d and `r sprintf("%.1f", s26("PO4", 10))`, `r sprintf("%.1f", s26("PO4", 15))` and `r sprintf("%.1f", s26("PO4", 20))` mg P/m²/d at 10, 15 and 20 m (medians; Campbell, pers. comm., 2026). NH₄ is about 6–8× lower than Burger's at each depth and at the low end of the stratified-throughout range. DRP is about 1.5–4× lower at 10–15 m and about 9× lower at 20 m, in the middle of the accumulation range.
 - **Reading.**
-  - The chambers show a large fall in NH₄ release, a smaller fall in shallow DRP and the largest fall in deep DRP between 2003–2004 and 2026. That fits an alum-capped deep sediment, together with the lower oxygen demand (@fig-sod-time).
-  - The lake-scale accumulation does not show the same fall. DRP release in intervals stratified throughout reached about 5–8 mg P/m²/d in 2020 (Site 2), 2021/22 and 2024, as high as in 2004–2010. Prolonged stratification can therefore still drive substantial P release, even if the March 2026 chambers, under oxygenated bottom water, measured little.
+  - The 2026 chambers replicated Burger's method as closely as possible (Campbell, pers. comm., 2026). The overlying water was also similar: Burger's January 2004 survey had bottom DO of `r sprintf("%.1f", ch_cond$do[ch_cond$period == "Jan 2004"])` g/m³ at `r sprintf("%.1f", ch_cond$t[ch_cond$period == "Jan 2004"])` °C, and the March 2026 chambers `r sprintf("%.1f", ch_cond$do[ch_cond$period == "Mar 2026"])` g/m³ at `r sprintf("%.1f", ch_cond$t[ch_cond$period == "Mar 2026"])` °C.
+  - The fall between the two studies is therefore a real change in release at the chamber sites. It is large for NH₄, smaller for shallow DRP and largest for deep DRP, which fits an alum-capped deep sediment, together with the lower oxygen demand (@fig-sod-time).
+  - The lake-scale accumulation shows that the fall is not steady. DRP release in intervals stratified throughout reached about 5–8 mg P/m²/d in 2020 (Site 2), 2021/22 and 2024, as high as in 2004–2010. Release varies strongly from summer to summer, and the 2026 chambers were measured in a summer of low release (@sec-chamber-2526).
   - Chambers and accumulation measure different things (one site and day against the lake hypolimnion over a month), so differences of a factor of 2–3 between them are not meaningful on their own.
 
 **Is there a trend in release, and are the chambers comparable?** @fig-nut-time-lin repeats @fig-nut-time on a linear axis with the net losses left out, since they measure mixing rather than release.
@@ -1628,9 +1630,45 @@ wrap_plots(c(l1, l2), ncol = 3, widths = c(0.9, 4, 0.7)) + plot_layout(guides = 
   - The median chamber value was therefore about `r sprintf("%.0f", j04r("NH4"))`× the lake-scale accumulation for NH₄ and about `r sprintf("%.0f", j04r("PO4"))`× for DRP at the same time. Only the 14 m dark chamber NH₄ was as low as the accumulation.
 - **Reading.**
   - Part of that gap is expected. Accumulation is a lower bound, because some release is lost upward even in a stratified month and some NH₄ is nitrified. Chambers also isolate the bed from the overlying water, and enclosed water can become anoxic faster than the open hypolimnion.
-  - So Burger's chamber rates probably overstate lake-wide release at that time, especially for NH₄ and at 20 m. Comparing Burger with the 2026 chambers directly (about 9× lower deep DRP) assumes both studies ran their chambers the same way.
-  - The accumulation record does not show the decline the two chamber studies suggest: lake-scale summer release under stratification was similar in 2020–2025 to January 2004.
-  - The 2026 chambers sit inside the range of the recent accumulation values for DRP and at its low end for NH₄. They are therefore consistent with the lake-scale estimates, but one occasion in March, under oxygenated water, is unlikely to represent the peak of a long stratified period.
+  - So Burger's chamber rates probably overstate lake-wide release at that time, especially for NH₄ and at 20 m. The 2026 chambers replicated his method, so they probably overstate it in a similar way. The ratio between the two chamber studies (about 9× lower deep DRP) is then still a fair measure of change at the chamber sites.
+  - The accumulation record does not show a steady decline: lake-scale summer release under stratification in 2020–2025 was similar to January 2004. The difference is from summer to summer, as the 2025/26 check below shows.
+
+#### The summer of the 2026 chambers (2025/26) {#sec-chamber-2526}
+
+No accumulation pair covers 2025/26, because the monthly samples did not give two consecutive stratified dates. The bottom-water samples and the buoy still show what kind of summer it was.
+
+```{r}
+#| label: tbl-chamber-2526
+#| tbl-cap: "Summers around the 2026 chambers. Bottom-water (BOT) maxima, December–March, both sites (mg/m³). Buoy, November–March: days with a bottom–surface density difference > 0.2 kg/m³, the longest unbroken stratified spell, days with bottom DO below 1 g/m³, and the minimum daily bottom DO. Buoy coverage is incomplete in 2019/20 and 2021/22 (DO on about a third of days), and the 2003/04 summer (Burger's surveys) has no buoy record."
+s_hy <- function(d) as.integer(format(d, "%Y")) + (as.integer(format(d, "%m")) >= 7)
+bw <- lw |> filter(layer == "BOT", variable %in% c("nh4", "drp"), as.integer(format(date, "%m")) %in% c(12, 1, 2, 3)) |>
+  mutate(hy = s_hy(date)) |> group_by(hy, variable) |> summarise(mx = max(value, na.rm = TRUE), .groups = "drop") |>
+  tidyr::pivot_wider(names_from = variable, values_from = mx)
+bb <- be$daily |> select(date, do_bot) |>
+  full_join(buoyth |> group_by(date) |> summarise(d_rho = mean(d_rho, na.rm = TRUE), .groups = "drop"), by = "date") |>
+  filter(as.integer(format(date, "%m")) %in% c(11, 12, 1, 2, 3)) |> mutate(hy = s_hy(date)) |> arrange(date) |>
+  group_by(hy) |>
+  summarise(strat = sum(is_stratified(d_rho), na.rm = TRUE),
+            longest = { r <- rle(is_stratified(d_rho) & is.finite(d_rho)); max(c(0, r$lengths[r$values])) },
+            anoxic = sum(do_bot < 1, na.rm = TRUE), do_min = suppressWarnings(min(do_bot, na.rm = TRUE)), .groups = "drop")
+c2526 <- bw |> left_join(bb, by = "hy") |> filter(hy == 2004 | hy >= 2019) |>
+  mutate(Summer = paste0(hy - 1, "/", substr(hy, 3, 4)))
+c2526 |>
+  transmute(Summer, `Bottom DRP max` = round(drp), `Bottom NH4 max` = round(nh4),
+            `Stratified days` = strat, `Longest spell (d)` = longest, `Anoxic days` = anoxic,
+            `Min bottom DO (g/m³)` = ifelse(is.finite(do_min), round(do_min, 1), NA)) |>
+  kable()
+c26 <- function(col) c2526[[col]][c2526$hy == 2026]
+```
+
+- **2025/26 stratified as much as the summers before it** (`r c26("strat")` stratified days, longest spell `r c26("longest")` days). But bottom DO at the buoy never fell below `r sprintf("%.1f", c26("do_min"))` g/m³.
+- **Bottom DRP peaked at `r round(c26("drp"))` mg/m³**, near the lowest of the record, against 47–118 mg/m³ in 2021/22, 2023/24 and 2024/25. Bottom NH₄ peaked at `r round(c26("nh4"))` mg/m³, the lowest since 2022/23.
+- **So the lake also released little P that summer.** The 2026 chambers caught a low-release summer, in which stratification was long but the bed stayed oxic.
+- **Chamber and lake agree when scaled.** If the chamber-to-lake ratio of January 2004 (about `r sprintf("%.0f", j04r("PO4"))`× for DRP and `r sprintf("%.0f", j04r("NH4"))`× for NH₄) also holds for the replicated 2026 chambers, they imply lake-scale release in 2025/26 of roughly `r sprintf("%.1f–%.1f", min(sed26$med[sed26$variable == "PO4"]) / j04r("PO4"), max(sed26$med[sed26$variable == "PO4"]) / j04r("PO4"))` mg P/m²/d and `r sprintf("%.0f–%.0f", min(sed26$med[sed26$variable == "NH4"]) / j04r("NH4"), max(sed26$med[sed26$variable == "NH4"]) / j04r("NH4"))` mg N/m²/d. That is consistent with the small rise in bottom DRP.
+- **Reading.**
+  - Measured the same way and under similar oxygen and temperature, the sediment released much less N and P in March 2026 than in 2003–2004.
+  - The lake shows that this lower release is not fixed. Summers with anoxic bottom water (2023/24 with `r c2526$anoxic[c2526$hy == 2024]` anoxic days, and 2024/25) still produced bottom DRP and accumulation as high as before alum.
+  - The 2026 chamber rates are therefore best read as release under oxic, alum-era conditions. They are not a rate for the whole alum era, and not for long anoxic summers.
 
 **Converting oxygen demand to nutrient release.** If the oxygen demand were all due to the mineralisation of Redfield organic matter (O₂:N:P = 138:16:1 by mole), the median AHOD would correspond to:
 
@@ -1675,7 +1713,7 @@ tibble::tribble(
   - The oxygen-demand-based estimate (about 78 mg N/m²/d) sits within them.
   - Together they put summer NH₄ release in Rotorua at roughly **25–100 mg N/m²/d**, so the model's zone-1 value (about 93 mg N/m²/d) is plausible.
   - The two deeper zones (34 and 9 mg N/m²/d) look low.
-  - The 2026 chambers (`r sprintf("%.0f", min(sed26$med[sed26$variable == "NH4"]))`–`r sprintf("%.0f", max(sed26$med[sed26$variable == "NH4"]))` mg N/m²/d, medians by depth) are below both the accumulation estimate and Burger's rates. Measured release in March 2026, under oxygenated water, was low.
+  - The 2026 chambers (`r sprintf("%.0f", min(sed26$med[sed26$variable == "NH4"]))`–`r sprintf("%.0f", max(sed26$med[sed26$variable == "NH4"]))` mg N/m²/d, medians by depth) are below both the accumulation estimate and Burger's rates. Measured release in March 2026 was low, in a summer in which the lake also released little (@sec-chamber-2526).
 - **DRP.**
   - Accumulation in intervals stratified throughout gives `r sprintf("%.1f–%.1f", min(hf_cont("drp")), max(hf_cont("drp")))` mg P/m²/d (median `r sprintf("%.1f", median(hf_cont("drp")))`; @tbl-hyp-flux). Positive pairs overall have a median of `r sprintf("%.1f", pos("drp"))`, pulled down by intervals in which the lake mixed.
   - That is at the lower end of the 2003–2004 chamber range (2–86 mg P/m²/d in the light chambers), which was measured before alum dosing.
