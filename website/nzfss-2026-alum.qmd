@@ -213,30 +213,57 @@ Surface pH (\<= 5 m) from the old buoy (2014-2018, n = 1229) and new buoy (2022-
 Four clicks, one per stage. Figures: website/scripts/nzfss/make_staged_calib_figs.R (same observations as the next slide). Stage 1 physics (water balance, temperature, oxygen; light is also fitted here) is calibrated on 2006-2018 and validated on 2018-2022; stage 2 fits the biogeochemistry to the pre-alum record (about 1990-2006), a clean no-treatment baseline; stage 3 fits the alum parameters to FRP with the pre-alum fit fixed; stage 4 re-checks bottom oxygen and anoxic days with alum on. Targets: lake TP, FRP, chlorophyll, nitrate, bottom DO and anoxic days. Key message: separating alum from biology calibration avoids the alum parameters absorbing biology error.
 :::
 
+```{r}
+#| include: false
+# Bias, RMSE and r by stage (website/scripts/nzfss/make_fit_stage_figs.R -> data/nzfss/fit_skill.csv, an asset pushed with scripts/push_assets.R)
+fit_skill <- read.csv("data/nzfss/fit_skill.csv", stringsAsFactors = FALSE)
+fit_table <- function(stage) {
+  d <- fit_skill[fit_skill$stage == stage, ]
+  f <- function(x, k, sign = FALSE) { s <- mapply(function(xx, kk) formatC(xx, format = "f", digits = kk), x, k); if (sign) s <- ifelse(x > 0, paste0("+", s), s); sub("-", "−", s, fixed = TRUE) }
+  tb <- data.frame(
+    Variable = paste0(d$variable, " (", d$unit, ")"),
+    Bias = paste(f(d$bias_cal, d$digits, TRUE), "/", f(d$bias_val, d$digits, TRUE)),
+    RMSE = paste(f(d$rmse_cal, d$digits), "/", f(d$rmse_val, d$digits)),
+    r = paste(f(d$r_cal, 2), "/", f(d$r_val, 2)), check.names = FALSE)
+  names(tb) <- c("", "Bias<br><small>cal. / val.</small>", "RMSE<br><small>cal. / val.</small>", "r<br><small>cal. / val.</small>")
+  cat(knitr::kable(tb, format = "html", escape = FALSE, align = c("l", "r", "r", "r"), table.attr = 'class="fit-skill"'), "
+")
+}
+```
+
 ## How well does it reproduce the lake? {.smaller}
 
 ::: {.r-stack}
 ::: {.fragment .fade-out data-fragment-index="0"}
 ![](figures/fit_stage1_physics.png){fig-alt="Stage 1, physics: observed and simulated surface temperature, thermocline depth and bottom oxygen, 2003 to 2022, with calibration and validation periods shaded" width="100%" fig-align="center"}
 
-{{< include figures/fit_table_stage1.md >}}
+```{r}
+#| results: asis
+fit_table(1)
+```
 :::
 
 ::: {.fragment .fade-in-then-out data-fragment-index="0"}
 ![](figures/fit_stage2_bgc.png){fig-alt="Stage 2, biogeochemistry: observed and simulated chlorophyll-a and total nitrogen, 2003 to 2022, with calibration and validation periods shaded" width="100%" fig-align="center"}
 
-{{< include figures/fit_table_stage2.md >}}
+```{r}
+#| results: asis
+fit_table(2)
+```
 :::
 
 ::: {.fragment .fade-in data-fragment-index="1"}
 ![](figures/fit_stage3_alum.png){fig-alt="Stage 3, alum: observed and simulated total and filterable reactive phosphorus, 2003 to 2022, with calibration and validation periods shaded" width="100%" fig-align="center"}
 
-{{< include figures/fit_table_stage3.md >}}
+```{r}
+#| results: asis
+fit_table(3)
+```
 :::
 :::
 
 ::: notes
-Two clicks, one per stage. Figures and tables: website/scripts/nzfss/make_fit_stage_figs.R (best one-stage member, calibration/all_stage/out_main/pairs_best.rds; bias = simulated - observed over the observation dates, calibration 2006-06 to 2018-06, validation 2018-07 to 2022-06). Stage 1: surface temperature (0-3 m) is almost exact (bias -0.1 C, r = 1.0), bottom oxygen (>= 17 m) has no bias and r = 0.9, but the thermocline is about 2 m too deep (RMSE 4-5 m, r 0.3-0.6). Stage 2: chlorophyll-a is unbiased in validation (-0.3 mg/m3) but the model gets the seasonal peak timing wrong (r about 0), and total nitrogen is 60-90 mg/m3 too low; nitrate is not in the saved pairs so it is not shown. Stage 3: TP tracks the long decline after dosing began (bias -2 mg/m3 in calibration) but the 2021-22 TP/FRP rebound is NOT reproduced (validation bias -7 and -3 mg/m3, r negative), which suggests an event-driven external load or alum-P release; FRP is over-predicted before about 2007. Be upfront about the rebound; it motivates the next-steps slide.
+Two clicks, one per stage. Figures and bias tables: website/scripts/nzfss/make_fit_stage_figs.R writes the figures and website/data/nzfss/fit_skill.csv; the tables are built from that csv when the slide renders (push it with website/scripts/push_assets.R). Best one-stage member, calibration/all_stage/out_main/pairs_best.rds; bias = simulated - observed over the observation dates, calibration 2006-06 to 2018-06, validation 2018-07 to 2022-06). Stage 1: surface temperature (0-3 m) is almost exact (bias -0.1 C, r = 1.0), bottom oxygen (>= 17 m) has no bias and r = 0.9, but the thermocline is about 2 m too deep (RMSE 4-5 m, r 0.3-0.6). Stage 2: chlorophyll-a is unbiased in validation (-0.3 mg/m3) but the model gets the seasonal peak timing wrong (r about 0), and total nitrogen is 60-90 mg/m3 too low; nitrate is not in the saved pairs so it is not shown. Stage 3: TP tracks the long decline after dosing began (bias -2 mg/m3 in calibration) but the 2021-22 TP/FRP rebound is NOT reproduced (validation bias -7 and -3 mg/m3, r negative), which suggests an event-driven external load or alum-P release; FRP is over-predicted before about 2007. Be upfront about the rebound; it motivates the next-steps slide.
 :::
 
 ## Annual TP and bottom-water anoxia {.smaller}
@@ -393,14 +420,15 @@ Thank you to the Te Arawa Lakes Trust for their ongoing support for our research
 
 :::
 
-::: {.column width="30%"}
+::: {.column width="30%" .centered}
 
-![](figures/qr-code.jpg){fig-align="right" width="120px"}
+![](figures/qr-code.jpg){fig-align="center" width="200px"}
 
 Find out more!
 
 <!--[Project Website](https://tadhg-moore.github.io/rotorua-pc10/)-->
 :::
+:::::
 
 ![](www/uow-logo.jpg){fig-align="left" width="350px"}
 ![](www/bop-logo-v2.jpg){fig-align="left" width="350px"}
