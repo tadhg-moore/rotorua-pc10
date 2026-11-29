@@ -73,7 +73,7 @@ execute:
 
 ::: incremental
 - Excess phosphorus (P) loading still drives eutrophication in lakes worldwide
-- Alum (aluminium sulfate) is widely used to reduce P availability
+- Alum (aluminium sulfate) can be used to reduce P availability
 - The chemistry of Al–P binding is well understood
 - **But** dose-to-outcome tools remain largely empirical
 :::
@@ -88,28 +88,34 @@ Existing lake models cannot explicitly link *alum dosing strategy* to *lake-scal
 Frame the decision problem: managers choose dose, timing, location, not chemistry.
 :::
 
-## Lake Rotorua: a rare long record {.smaller}
-
-::::: columns
-::: {.column width="42%"}
-- Bay of Plenty, Aotearoa New Zealand
-- Warm polymictic, eutrophic, history of cyanobacterial blooms and bottom-water anoxia
-- **Continuous alum dosing of the Utuhina (since 2006) and Puarenga (since 2010) streams**
-- Long monitoring record of lake, streams and outlet
-:::
-
-::: {.column width="58%"}
-![](figures/alum_dosing.png){fig-alt="Monthly mean alum dose to the Utuhina and Puarenga streams, 2006 to 2026" fig-align="center"}
-:::
-:::::
-
-##  {background-iframe="figures/map_rotorua.html" background-interactive="true"}
+## Site Map {.white-title background-iframe="figures/map_rotorua.html" background-interactive="true"}
 
 ::: notes
 Interactive map (website/scripts/nzfss/make_nzfss_map.R). Animation plays on arrival: surface catchments, groundwater catchments, dosing points, then the Ohau outflow. Use Replay (top left) to restart; layers can be toggled top right. Dosing in the streams, not the lake, is why we need an inflow-delivery component.
 :::
 
-## Question and approach {background-image="figures/catchment_overview.jpg" background-opacity="0.4" background-color="#1b3a4b"}
+## Lake Rotorua: a rare long record {.smaller}
+
+::::: columns
+::: {.column width="42%" .fragment}
+- Continuous alum dosing of two inflow streams
+![](figures/alum-plant.jpg){fig-alt="Alum dosing plant." fig-align="center"}
+
+:::
+
+::: {.column width="58%" .fragment}
+![](figures/alum_dosing.png){fig-alt="Monthly mean alum dose to the Utuhina and Puarenga streams, 2006 to 2026" fig-align="center"}
+:::
+:::::
+
+::: notes
+- Bay of Plenty, Aotearoa New Zealand
+- Warm polymictic, eutrophic, history of cyanobacterial blooms and bottom-water anoxia
+- Long monitoring record of lake, streams and outlet
+:::
+
+
+## Question and approach {background-image="figures/catchment_overview.jpg" background-opacity="0.2" background-color="#1b3a4b"}
 
 **Can we build a mechanistic representation of continuous alum treatment inside a full lake model, and use it to inform dosing decisions?**
 
@@ -119,6 +125,10 @@ Interactive map (website/scripts/nzfss/make_nzfss_map.R). Animation plays on arr
 4.  Scenarios: is alum alone enough?
 
 # The model {background-color="#1b3a4b"}
+
+## General Lake Model (GLM)
+
+![Schematic overview of the General Lake Model.](figures/glm-schematic.jpg){fig-align="center"}
 
 ## The GLM-AED alum module
 
@@ -138,12 +148,13 @@ Remove pH - labels
 -->
 
 
-![Box and arrow diagram of the AED alum module.](figures/aed-alum-diagram.png){fig-align="center"}
+![Box and arrow diagram of the AED alum module.](figures/aed-alum-diagram-v2.png){fig-align="center"}
 
 ::: notes
 Five processes from the abstract: delivery from inflows, kinetic uptake in the water column, settling, continued binding at the SWI, ageing.
 :::
 
+<!--
 ## Process by process {.smaller}
 
 | Process | Representation |
@@ -160,6 +171,10 @@ $$R_{bind} = k_{20}\,Q_{10}^{(T-20)/10}\,f(pH)\,Al_r\,PO_4$$
 ::: notes
 Keep equation small. Emphasise: few parameters, each one has a physical meaning, so each can be tested.
 :::
+
+-->
+
+<!--
 
 ## Why pH matters
 
@@ -179,52 +194,49 @@ Keep equation small. Emphasise: few parameters, each one has a physical meaning,
 Surface pH (\<= 5 m) from the old buoy (2014-2018, n = 1229) and new buoy (2022-2026, n = 13024); figure from website/scripts/nzfss/make_ph_fig.R. Medians 6.95 and 7.10; 5-95% range 6.1-7.7 (old) and 6.4-8.2 (new). New buoy has a longer high-pH tail (summer photosynthesis). Caveat: pH not yet simulated, see Limitations. TODO still open: f(pH) curve overlay.
 :::
 
+-->
+
 # Calibration and evaluation {background-color="#1b3a4b"}
 
-## Staged calibration
+## Staged calibration {.smaller}
 
-::::: columns
-::: {.column width="50%"}
-1.  Physics: water balance, temperature, light, oxygen
-2.  Biogeochemistry **before** alum (pre-alum record, \~1990-2005)
-3.  Alum parameters, with the pre-alum fit fixed
-4.  Oxygen / anoxia re-check with alum on
-:::
+::: {.r-stack}
+![](figures/stage1_physics.png){.fragment .fade-out data-fragment-index="0" fig-alt="Stage 1, physics: observed lake level, surface temperature and bottom oxygen with the calibration and validation periods shaded" width="100%"}
 
-::: {.column width="50%"}
-- Targets: lake TP, FRP, chlorophyll, nitrate, bottom DO and anoxic days
-- Pre-alum period gives a clean "no treatment" baseline
+![](figures/stage2_bgc.png){.fragment .fade-in-then-out data-fragment-index="0" fig-alt="Stage 2, biogeochemistry before alum: observed total and filterable reactive phosphorus, total nitrogen, nitrate and chlorophyll-a, with the pre-alum calibration period shaded" width="100%"}
+
+![](figures/stage3_alum.png){.fragment .fade-in-then-out data-fragment-index="1" fig-alt="Stage 3, alum parameters: observed filterable reactive phosphorus with the calibration and validation periods shaded" width="100%"}
+
 :::
-:::::
 
 ::: notes
-Key message: separating alum from biology calibration avoids the alum parameters absorbing biology error.
+Four clicks, one per stage. Figures: website/scripts/nzfss/make_staged_calib_figs.R (same observations as the next slide). Stage 1 physics (water balance, temperature, oxygen; light is also fitted here) is calibrated on 2006-2018 and validated on 2018-2022; stage 2 fits the biogeochemistry to the pre-alum record (about 1990-2006), a clean no-treatment baseline; stage 3 fits the alum parameters to FRP with the pre-alum fit fixed; stage 4 re-checks bottom oxygen and anoxic days with alum on. Targets: lake TP, FRP, chlorophyll, nitrate, bottom DO and anoxic days. Key message: separating alum from biology calibration avoids the alum parameters absorbing biology error.
 :::
 
-## What data constrain the model? {.smaller}
+## How well does it reproduce the lake? {.smaller}
 
-![](figures/calib_obs_periods.png){fig-alt="Observed lake level, surface temperature, bottom oxygen, total and filterable reactive phosphorus, nitrate and chlorophyll-a from 1990 to 2026, with the pre-alum, calibration and held-out periods shaded" fig-align="center" width="100%"}
+::: {.r-stack}
+::: {.fragment .fade-out data-fragment-index="0"}
+![](figures/fit_stage1_physics.png){fig-alt="Stage 1, physics: observed and simulated surface temperature, thermocline depth and bottom oxygen, 2003 to 2022, with calibration and validation periods shaded" width="100%" fig-align="center"}
 
-::: {.notes}
-Figure: website/scripts/nzfss/make_calib_obs_fig.R. Level from the BOPRC record; nutrients and chl-a are integrated samples at Sites 2 and 5 (about 400 samples each since 1990); temperature (surface <= 3 m) and bottom oxygen (>= 17 m) are daily means from the 2003-2007 profiles, the old buoy and the new buoy. Periods: pre-alum baseline to mid-2006, alum calibration 2006-2018, held out 2018-2022; data after mid-2022 are shown but not simulated. High-frequency data start in 2007, nutrients are sparse (roughly monthly) throughout.
+{{< include figures/fit_table_stage1.md >}}
 :::
 
-## How well does it reproduce the lake?
+::: {.fragment .fade-in-then-out data-fragment-index="0"}
+![](figures/fit_stage2_bgc.png){fig-alt="Stage 2, biogeochemistry: observed and simulated chlorophyll-a and total nitrogen, 2003 to 2022, with calibration and validation periods shaded" width="100%" fig-align="center"}
 
-::::: columns
-::: {.column width="50%"}
-![](figures/calib_timeseries.png){fig-alt="Observed and simulated surface total phosphorus, filterable reactive phosphorus and chlorophyll-a, 2003 to 2022" width="88%" fig-align="center"}
+{{< include figures/fit_table_stage2.md >}}
 :::
 
-::: {.column width="50%"}
-- Calibrated on 2006–2018, evaluated on **2018–2022 (held out)**
-- TP tracks the long decline after dosing began; chlorophyll-a is simulated at the right level
-- Honest misfit: the 2021–22 TP/FRP rebound is **not** reproduced (suggests event-driven external load or alum-P release)
+::: {.fragment .fade-in data-fragment-index="1"}
+![](figures/fit_stage3_alum.png){fig-alt="Stage 3, alum: observed and simulated total and filterable reactive phosphorus, 2003 to 2022, with calibration and validation periods shaded" width="100%" fig-align="center"}
+
+{{< include figures/fit_table_stage3.md >}}
 :::
-:::::
+:::
 
 ::: notes
-Figure: calibration/all_stage/nzfss_figs.R (member from calibration/all_stage/out_main/best.rds, updated GLM-AED exe). Be upfront about the rebound; it motivates the next-steps slide. FRP is over-predicted before about 2007.
+Two clicks, one per stage. Figures and tables: website/scripts/nzfss/make_fit_stage_figs.R (best one-stage member, calibration/all_stage/out_main/pairs_best.rds; bias = simulated - observed over the observation dates, calibration 2006-06 to 2018-06, validation 2018-07 to 2022-06). Stage 1: surface temperature (0-3 m) is almost exact (bias -0.1 C, r = 1.0), bottom oxygen (>= 17 m) has no bias and r = 0.9, but the thermocline is about 2 m too deep (RMSE 4-5 m, r 0.3-0.6). Stage 2: chlorophyll-a is unbiased in validation (-0.3 mg/m3) but the model gets the seasonal peak timing wrong (r about 0), and total nitrogen is 60-90 mg/m3 too low; nitrate is not in the saved pairs so it is not shown. Stage 3: TP tracks the long decline after dosing began (bias -2 mg/m3 in calibration) but the 2021-22 TP/FRP rebound is NOT reproduced (validation bias -7 and -3 mg/m3, r negative), which suggests an event-driven external load or alum-P release; FRP is over-predicted before about 2007. Be upfront about the rebound; it motivates the next-steps slide.
 :::
 
 ## Annual TP and bottom-water anoxia {.smaller}
@@ -246,41 +258,73 @@ Figure: calibration/all_stage/nzfss_figs.R (member from calibration/all_stage/ou
 Numbers from calibration/all_stage/nzfss_figs.R (printed at the end of the run). The earlier "236 vs 239" was the old-exe O member.
 :::
 
+<!--
+## Stratification sediment release {.smaller}
+
+![](figures/oxygen_heatmap_2020_21.png){fig-alt="Modelled dissolved oxygen by depth and time, October 2020 to April 2021, with observed buoy oxygen at 1 m and 20 m overlaid as coloured points and black lines at the modelled 2 and 4 grams per cubic metre contours" fig-align="center" width="100%"}
+
+- The model reproduces the bottom-water oxygen drawdown seen by the buoy (20 m oxygen: r = 0.85, bias −0.1 g/m^3^), with low-oxygen water reaching \~15 m in January 2021
+
+::: notes
+Figure: website/scripts/nzfss/make_oxygen_heatmap.R (model: calibration/all_stage/best_glm_aed/oxygen_profile.csv from extract_oxygen_profile.R, best one-stage member). Colour field = modelled dissolved oxygen by depth; coloured points = observed buoy oxygen on the same colour scale (sensors at 1 m and 20 m); black lines = modelled 2 and 4 g/m3 contours. Event: summer 2020/21, chosen as the summer where the model best captures the thermocline (bias +1.0 m, RMSE 3.0 m, r = 0.73 over 40 paired days; 2014/15 is similar in RMSE but only has January data, 2021/22 is much worse). At 20 m the model matches the buoy: r = 0.85, RMSE 1.4 g/m3, bias -0.1 over 159 paired days; oxygen below 4 g/m3 on 24 observed and 27 modelled days, below 2 g/m3 on 9 observed and 11 modelled days; monthly means Dec 6.7 observed vs 6.0 modelled, Jan 3.9 vs 4.6, Mar 5.2 vs 7.1 (the March recovery is the main miss). The monthly CTD casts are left out of the overlay: they read 4-5 g/m3 at every depth on days when the buoy surface sensor reads about 9, which looks like an instrument offset. There is no observation of the layer above 20 m, so the model's thickness of the low-oxygen layer is not directly checked. Link to release: bottom-water FRP (BOPRC bottom samples) reached about 70 mg/m3 at Sites 2 and 5 on 20 Jan 2021, at the peak of the low-oxygen layer, but the model only gives about 5 mg/m3 because its sediment FRP flux is nearly constant (about 0.36 mg P/m2/d lake mean); see make_strat_event_fig.R for the thermocline, flux and FRP panels.
+:::
+
+-->
+
 ## Where does the alum and P go? {.smaller}
 
 ::::: columns
-::: {.column width="60%"}
-![](figures/alum_fate_P_updated.png){fig-alt="Fate of alum-bound phosphorus: binding, settling, resuspension, burial and outflow"}
+::: {.column width="62%"}
+::: {.r-stack}
+![](figures/alum_fate_Al_v2.png){.fragment .fade-out data-fragment-index="0" fig-alt="Aluminium mass balance: dosed streams, reactive Al, Al bound to P, settling, ageing, resuspension, burial and outflow, in tonnes Al per year"}
+
+![](figures/p_alum_fraction.png){.fragment .fade-in data-fragment-index="0" fig-alt="Phosphorus available to the lake, about 42 tonnes per year from the streams and the sediment, and where it goes: about 70 percent bound by alum, 18 percent through the outflow, 12 percent other"}
+:::
 :::
 
-::: {.column width="40%"}
-- \~52 t Al yr^-1^ applied, \~12–17 t P yr^-1^ removed
-<!-- - \~30 mol Al per mol P in the **streams**, \~5 in the lake, 3.5–5 whole system -->
-- \~97% of alum-bound P ends buried
+::: {.column width="38%"}
+::: {.r-stack}
+::: {.fragment .fade-out data-fragment-index="0"}
+- \~53 t Al yr^-1^ applied to the Utuhina and Puarenga streams
+- Reactive Al: \~46% binds P in the water column, \~27% ages out, \~22% settles unused
 
 ::: callout-warning
-## Alum ageing
+## Alum efficiency
 
-Most reactive capacity ages out in the water column before reaching the bed
-
+Roughly half of the aluminium dosed goes on to bind P; the rest is lost to ageing or settles before it can
+:::
 :::
 
-<!-- - New module diagnostics: binding \~10, burial \~22 t P yr^-1^, so the reconstruction does **not** yet close (gap \~10 t P yr^-1^) -->
+::: {.fragment .fade-in data-fragment-index="0"}
+- Alum binds \~29 t P yr^-1^, **about 70%** of the P available to the lake (\~31 t from the streams and \~11 t released from the sediment)
+- Only \~18% leaves through the outflow
+- \~99% of the alum-bound P ends buried in the sediment
+
+::: callout-note
+## Model estimate
+
+Water-column binding is derived from the bound-P balance, so treat the fraction as a range
+:::
+:::
+:::
 :::
 :::::
 
 ::: notes
-Treat absolute settling and burial as a range; module flux diagnostics are not yet output (closure issue). Say so.
+Two views, one click: (1) aluminium balance, (2) phosphorus bound by alum as a fraction of the P available to the lake. Both come from the best one-stage member (calibration/all_stage/best_glm_aed; extract_best_alum_fate.R, extract_best_p_budget.R; figures from make_alum_fate_v2.R and make_p_fraction_fig.R; mean 2006 to 2022-06). Aluminium: 53.3 t Al/yr applied (51.5 as free reactive Al, 1.8 already bound to P in the streams); of the reactive Al, 23.8 t binds P in the water column (46%), 14.0 t ages out (27%: 11.8 in the water column, 2.1 at the bed) and 11.2 t is buried unused (22%). Phosphorus: available P = 31.1 t/yr from the streams (inflow 29.0 plus 2.0 already bound to alum) plus 11.2 t/yr released from the sediment = 42.2 t/yr; alum binds 29.4 t/yr (70%: 2.0 in the stream step, 27.3 in the water column, 0.1 at the bed), 7.6 t/yr (18%) leaves through the outflow and 5.2 t/yr (12%) is other settling and change in the lake store, by difference. 29.3 of the 29.4 t/yr of alum-bound P is buried (99%). Caveats: water-column binding is derived from the bound-P balance (the diagnosed uptake, 6.0 t/yr, is about 4 times too low to supply what settles); module fluxes give 8.7 t/yr more settling than the mass balance (organic 13.6 + alum-bound 29.5 against 34.4), so the 'other' share is small and uncertain. Treat the fractions as a range.
 :::
 
 # Using the model for decisions {background-color="#1b3a4b"}
 
+<!--
 ## What the framework lets us ask
 
 - **Scheduling**: frequency and timing of doses (seasonal, flow-proportional, event-based)
 - **Where P is removed**: water column vs sediment-based removal
 - **Inflow conditions**: how flow, temperature and pH change treatment outcomes
 - **Efficiency**: Al applied per unit P removed
+
+-->
 
 ## What does the alum do? On versus off {.smaller}
 
@@ -310,9 +354,12 @@ S0 vs S1 of rotorua-alum-scenarios.qmd, rerun for the best 24 members of the fin
   - Climate-adjusted conditions
 - Compare against lake water quality targets
 
+<!--
 ## Climate Scenarios (preliminary)
 
 ![](figures/obs_scenarios_physics.png){fig-align="center"}
+
+-->
 
 # Take-home {background-color="#1b3a4b"}
 
@@ -334,6 +381,30 @@ S0 vs S1 of rotorua-alum-scenarios.qmd, rerun for the best 24 members of the fin
 4.  Designed to transfer to any lake considering alum or similar coagulants
 :::
 
-## Acknowledgements and contact {background-image="figures/lakeshore.jpg" background-opacity="0.4" background-color="#1b3a4b"}
+## Acknowledgements {.smaller background-image="figures/lakeshore.jpg" background-opacity="0.4" background-color="#1b3a4b"}
 
-TODO: funders, partners, Bay of Plenty Regional Council, data providers, co-authors, contact details / QR code to repo or website
+::::: columns
+::: {.column width="70%"}
+This work was funded by the Bay of Plenty Regional Council as part of Plan Change 10, and supported by LimnoTrack, University of Waikato and University of Western Australia.
+
+Data was provided by the Bay of Plenty Regional Council, and co-authors contributed to the model development and analysis.
+
+Thank you to the Te Arawa Lakes Trust for their ongoing support for our research.
+
+:::
+
+::: {.column width="30%"}
+
+![](figures/qr-code.jpg){fig-align="right" width="120px"}
+
+Find out more!
+
+<!--[Project Website](https://tadhg-moore.github.io/rotorua-pc10/)-->
+:::
+
+![](www/uow-logo.jpg){fig-align="left" width="350px"}
+![](www/bop-logo-v2.jpg){fig-align="left" width="350px"}
+
+![](www/limnotrack-logo.jpg){fig-align="left" width="350px"}
+![](www/uowa-logo.jpg){fig-align="left" width="350px"}
+
