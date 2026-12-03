@@ -140,7 +140,7 @@
   <div class="reveal">
     <div class="slides">
 
-<section id="title-slide" data-background-color="#1b3a4b" data-background-image="figures/title_bg.jpg" data-background-opacity="0.55" data-background-position="center 60%" data-background-size="cover" class="quarto-title-block center">
+<section id="title-slide" data-background-color="#1b3a4b" data-background-image="figures/title_bg_v2.jpeg" data-background-opacity="0.7" data-background-position="center" data-background-size="cover" class="quarto-title-block center">
   <h1 class="title">From dose to decision</h1>
   <p class="subtitle">A process-based model for continuous alum treatment in lakes</p>
 
@@ -195,15 +195,28 @@ Matthew R. Hipsey <a href="https://orcid.org/0000-0001-8386-4354" class="quarto-
 <section>
 <section id="why-alum-and-why-a-model" class="title-slide slide level1 center" data-background-color="#1b3a4b">
 <h1>Why alum, and why a model?</h1>
-
+<aside class="notes">
+<p>First of all, I’m going to pose the question of why alum and why do we need a model?</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
 <section id="the-problem" class="slide level2 smaller">
 <h2>The problem</h2>
 <ul>
-<li class="fragment">Excess phosphorus (P) loading still drives eutrophication in lakes worldwide</li>
-<li class="fragment">Alum (aluminium sulfate) is widely used to reduce P availability</li>
-<li class="fragment">The chemistry of Al–P binding is well understood</li>
-<li class="fragment"><strong>But</strong> dose-to-outcome tools remain largely empirical</li>
+<li class="fragment"><p>Excess phosphorus (P) loading still drives eutrophication in lakes worldwide</p></li>
+<li class="fragment"><p>Alum (aluminium sulfate) can be used to reduce P availability</p></li>
+<li class="fragment"><p>The chemistry of Al–P binding is well understood:</p>
+<p>Al₂(SO₄)₃ + 2 PO₄³⁻ → 2 AlPO₄↓ + 3 SO₄²⁻</p></li>
+<li class="fragment"><p><strong>But</strong> dose-to-outcome tools remain largely empirical</p></li>
 </ul>
 <div class="fragment">
 <div class="callout callout-important callout-titled callout-style-default">
@@ -221,7 +234,76 @@ Matthew R. Hipsey <a href="https://orcid.org/0000-0001-8386-4354" class="quarto-
 </div>
 </div>
 <aside class="notes">
-<p>Frame the decision problem: managers choose dose, timing, location, not chemistry.</p>
+<p>Starting with the problem as we currently see it.</p>
+<p>Excess nutrient loading is still driving eutrophication in lakes worldwide.</p>
+<p>One common treatment is alum, in the form of aluminium sulfate, which can be used to reduce phosphorus availability.</p>
+<p>The chemistry of aluminium–phosphorus binding is well understood: aluminium sulfate hydrolyses in water to form aluminium hydroxide, a floc that binds phosphate, reducing the phosphorus available to algae.</p>
+<p>But dose-to-outcome tools of treatment remain largely empirical.</p>
+<p>The gap we see is that existing lake models cannot explicitly link alum dosing strategy to lake-scale phosphorus dynamics and overall long-term water quality.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="study-site" class="slide level2 smaller">
+<h2>Study site</h2>
+<div class="r-stack">
+<p><img data-src="figures/map_layers/map_layer0_base.png" alt="Base map: the Lake Rotorua area" height="640"></p>
+<p><img data-src="figures/map_layers/map_layer1_lake.png" class="fragment fade-in" data-fragment-index="1" alt="Layer 1: Lake Rotorua and Mokoia Island" height="640"></p>
+<p><img data-src="figures/map_layers/map_layer2_catchment.png" class="fragment fade-in" data-fragment-index="2" alt="Layer 2: the Lake Rotorua catchment, 419 square kilometres" height="640"></p>
+<p><img data-src="figures/map_layers/map_layer3_streams.png" class="fragment fade-in" data-fragment-index="3" alt="Layer 3: the Utuhina and Puarenga streams and catchments and their alum dosing plants" height="640"></p>
+<p><img data-src="figures/map_layers/map_layer4_outflow.png" class="fragment fade-in" data-fragment-index="4" alt="Layer 4: the Ohau Channel outflow at the weir, towards Lake Rotoiti" height="640"></p>
+<p><img data-src="figures/map_layers/map_layer5_monitoring.png" class="fragment fade-in" data-fragment-index="5" alt="Layer 5: the monitoring sites, Sites 2 and 5 and the lake buoy" height="640"></p>
+</div>
+<aside class="notes">
+<p>Our study site is Lake Rotorua in the Bay of Plenty region.</p>
+<p>Here it is within its surface water catchment.</p>
+<p>These are the two streams, the Puarenga and the Utuhina, where we have the dosing plants.</p>
+<p>To the north-east we have the Ōhau Channel, the outflow.</p>
+<p>Here are the monitoring sites: yellow is a profiling buoy, and blue are routine Bay of Plenty Regional Council monitoring sites.</p>
+<p>(Layers from website/scripts/nzfss/make_catchment_layers.R; lake 81 km², catchment 419 km².)</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="algal-blooms" class="slide level2 smaller">
+<h2>Algal blooms</h2>
+<div class="columns">
+<div class="column" style="width:50%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="figures/satellite_left.png" class="quarto-figure quarto-figure-center" alt="Satellite image of Lake Rotorua on 22 March 2023 (Sentinel-2A), the lake moderately green" height="570"></p>
+</figure>
+</div>
+<p><strong>22 Mar 2023</strong> · Sentinel-2A</p>
+</div><div class="column" style="width:50%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="figures/satellite_right.png" class="quarto-figure quarto-figure-center" alt="Satellite image of Lake Rotorua on 24 March 2023 (Landsat 9), with a prominent algal bloom" height="570"></p>
+</figure>
+</div>
+<p><strong>24 Mar 2023</strong> · Landsat 9</p>
+</div></div>
+<aside class="notes">
+<p>One of the main water quality challenges facing Lake Rotorua is algal blooms.</p>
+<p>Here is a satellite photo of the lake, appearing moderately green.</p>
+<p>Then two days later there is a very prominent algal bloom present and well dispersed around the lake.</p>
+<p>One of the goals of alum treatment to the lake is to help reduce algal blooms.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -237,25 +319,28 @@ Matthew R. Hipsey <a href="https://orcid.org/0000-0001-8386-4354" class="quarto-
 <section id="lake-rotorua-a-rare-long-record" class="slide level2 smaller">
 <h2>Lake Rotorua: a rare long record</h2>
 <div class="columns">
-<div class="column" style="width:42%;">
-<ul>
-<li>Bay of Plenty, Aotearoa New Zealand</li>
-<li>Warm polymictic, eutrophic, history of cyanobacterial blooms and bottom-water anoxia</li>
-<li><strong>Continuous alum dosing of the Utuhina (since 2006) and Puarenga (since 2010) streams</strong></li>
-<li>Long monitoring record of lake, streams and outlet</li>
-</ul>
-</div><div class="column" style="width:58%;">
+<div class="column" style="width:76%;">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><img data-src="figures/alum_dosing.png" class="quarto-figure quarto-figure-center" alt="Monthly mean alum dose to the Utuhina and Puarenga streams, 2006 to 2026"></p>
+<p><img data-src="figures/long_record_tn_tp_alum.png" class="quarto-figure quarto-figure-center" alt="Lake Rotorua total phosphorus and total nitrogen since 1972 and the alum dosing record of the Utuhina and Puarenga streams since 2006"></p>
+</figure>
+</div>
+</div><div class="column" style="width:24%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="figures/long_record_photo.jpg" class="quarto-figure quarto-figure-center" alt="Lake Rotorua shoreline"></p>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="figures/alum-plant.jpg" class="quarto-figure quarto-figure-center" alt="Alum dosing plant"></p>
 </figure>
 </div>
 </div></div>
-</section>
-<section id="section" class="slide level2" data-background-iframe="figures/map_rotorua.html" data-background-interactive="true">
-<h2></h2>
 <aside class="notes">
-<p>Interactive map (website/scripts/nzfss/make_nzfss_map.R). Animation plays on arrival: surface catchments, groundwater catchments, dosing points, then the Ohau outflow. Use Replay (top left) to restart; layers can be toggled top right. Dosing in the streams, not the lake, is why we need an inflow-delivery component.</p>
+<p>One of the things that makes Rotorua quite unique is that it has a rare, long record of water quality and also of consistent alum dosing to two streams. That makes it unique worldwide.</p>
+<p>Overall there has been an improvement in water quality since the dosing of both streams began in 2006.</p>
+<p>(TP and TN: 54 years, 1972 to 2026, from NIWA BCT21 and the BOPRC Sites 2 and 5; alum dosing: 20 years, Utuhina since 2006, Puarenga since 2010. Figure: website/scripts/nzfss/make_long_record_fig.R.)</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -268,125 +353,91 @@ Matthew R. Hipsey <a href="https://orcid.org/0000-0001-8386-4354" class="quarto-
           display:block!important;
       }</style></aside>
 </section>
-<section id="question-and-approach" class="slide level2" data-background-image="figures/catchment_overview.jpg" data-background-opacity="0.4" data-background-color="#1b3a4b">
+<section id="question-and-approach" class="slide level2 smaller">
 <h2>Question and approach</h2>
+<div class="columns">
+<div class="column" style="width:42%;">
 <p><strong>Can we build a mechanistic representation of continuous alum treatment inside a full lake model, and use it to inform dosing decisions?</strong></p>
 <ol type="1">
 <li>Develop an alum module for GLM-AED</li>
 <li>Calibrate and evaluate on 20+ years of Rotorua dosing</li>
-<li>Use it to test treatment scheduling</li>
-<li>Scenarios: is alum alone enough?</li>
+<li>Use it to test treatment scheduling and under future climate scenarios</li>
 </ol>
-</section></section>
-<section>
-<section id="the-model" class="title-slide slide level1 center" data-background-color="#1b3a4b">
-<h1>The model</h1>
-
-</section>
-<section id="the-glm-aed-alum-module" class="slide level2">
-<h2>The GLM-AED alum module</h2>
-<!--
-Make bigger text
-Alum chemistry
-Add pictures of dosing plants
-Continuous dosing is rare
-Add chemistry equation for hydrolysis of Alum
-  Can't buld dose Rotorua
-    Big lake & buffering
-    Acidic
-Add MH & KK as co-authors
-1-D model 
-Remove pH - labels
-
--->
-
-<img data-src="figures/aed-alum-diagram.png" class="r-stretch quarto-figure-center"><p class="caption">Box and arrow diagram of the AED alum module.</p><aside class="notes">
-<p>Five processes from the abstract: delivery from inflows, kinetic uptake in the water column, settling, continued binding at the SWI, ageing.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="process-by-process" class="slide level2 smaller">
-<h2>Process by process</h2>
-<table class="caption-top">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>Process</th>
-<th>Representation</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Delivery</td>
-<td>Alum dose carried by treated inflows (dose ratio set per stream)</td>
-</tr>
-<tr class="even">
-<td>Water-column uptake</td>
-<td>Second-order kinetics, Al<sub>r</sub> × PO<sub>4</sub>, temperature (Q<sub>10</sub>) scaling</td>
-</tr>
-<tr class="odd">
-<td>Settling</td>
-<td>Gravitational settling of floc to the bed (w<sub>ala</sub>)</td>
-</tr>
-<tr class="even">
-<td>Sediment binding</td>
-<td>Continued P uptake at the sediment–water interface</td>
-</tr>
-<tr class="odd">
-<td>Ageing</td>
-<td>First-order loss of reactivity (k<sub>age</sub>, water and sediment)</td>
-</tr>
-<tr class="even">
-<td>pH modifier</td>
-<td>Gaussian efficiency response f(pH), peaks near neutral</td>
-</tr>
-</tbody>
-</table>
-<p><span class="math display">\[R_{bind} = k_{20}\,Q_{10}^{(T-20)/10}\,f(pH)\,Al_r\,PO_4\]</span></p>
-<aside class="notes">
-<p>Keep equation small. Emphasise: few parameters, each one has a physical meaning, so each can be tested.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="why-ph-matters" class="slide level2">
-<h2>Why pH matters</h2>
-<div class="columns">
-<div class="column" style="width:42%;">
-<ul>
-<li>Binding efficiency falls away from near-neutral pH</li>
-<li>Rotorua pH varies substantially (summer photosynthesis raises it)</li>
-<li>Module includes a pH modifier; transferable to higher-pH systems</li>
-</ul>
 </div><div class="column" style="width:58%;">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><img data-src="figures/ph_distribution.png" class="quarto-figure quarto-figure-center" alt="Distribution of surface pH from the old (2014 to 2018) and new (2022 to 2026) Lake Rotorua buoys, medians near 7.0 and 7.1"></p>
+<p><img data-src="figures/catchment_overview.jpg" class="quarto-figure quarto-figure-center" alt="Aerial view of the Lake Rotorua catchment"></p>
 </figure>
 </div>
 </div></div>
 <aside class="notes">
-<p>Surface pH (&lt;= 5 m) from the old buoy (2014-2018, n = 1229) and new buoy (2022-2026, n = 13024); figure from website/scripts/nzfss/make_ph_fig.R. Medians 6.95 and 7.10; 5-95% range 6.1-7.7 (old) and 6.4-8.2 (new). New buoy has a longer high-pH tail (summer photosynthesis). Caveat: pH not yet simulated, see Limitations. TODO still open: f(pH) curve overlay.</p>
+<p>So, our question and approach: can we build a mechanistic representation of continuous alum treatment inside a full lake model, and use it to inform dosing decisions?</p>
+<p>We will develop an alum model,</p>
+<p>calibrate and evaluate it on our long data sets, and</p>
+<p>use it to test treatment scheduling alongside future climate scenarios.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section></section>
+<section>
+<section id="the-model" class="title-slide slide level1 center" data-background-color="#1b3a4b">
+<h1>The model</h1>
+<aside class="notes">
+<p>The model we used.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="general-lake-model-glm" class="slide level2">
+<h2>General Lake Model (GLM)</h2>
+
+<img data-src="figures/glm-schematic.jpg" class="r-stretch quarto-figure-center"><p class="caption">Schematic overview of the General Lake Model.</p><aside class="notes">
+<p>We used the 1-dimensional hydrodynamic General Lake Model, GLM, to simulate lake temperature, coupled with the Aquatic EcoDynamics (AED) library to simulate aquatic ecology.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="glm-aed-alum-module" class="slide level2">
+<h2>GLM-AED alum module</h2>
+
+<img data-src="figures/aed-alum-diagram-v2.png" class="r-stretch quarto-figure-center"><p class="caption">Box and arrow diagram of the AED alum module.</p><aside class="notes">
+<p>A new AED alum module was coupled with the model to simulate the main processes.</p>
+<p>Alum is added to the streams. It arrives in two forms to the lake:</p>
+<ol type="1">
+<li>Reactive: ready to bind to P</li>
+<li>Bound to P from the lake</li>
+</ol>
+<p>When in the lake the reactive alum can either:</p>
+<ol type="1">
+<li>Bind with P</li>
+<li>Settle to the lake bed</li>
+<li>Age, and lose its binding capacity</li>
+</ol>
+<p>And over time, bound alum and phosphate get buried in the sediment.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -402,26 +453,8 @@ Remove pH - labels
 <section>
 <section id="calibration-and-evaluation" class="title-slide slide level1 center" data-background-color="#1b3a4b">
 <h1>Calibration and evaluation</h1>
-
-</section>
-<section id="staged-calibration" class="slide level2">
-<h2>Staged calibration</h2>
-<div class="columns">
-<div class="column" style="width:50%;">
-<ol type="1">
-<li>Physics: water balance, temperature, light, oxygen</li>
-<li>Biogeochemistry <strong>before</strong> alum (pre-alum record, ~1990-2005)</li>
-<li>Alum parameters, with the pre-alum fit fixed</li>
-<li>Oxygen / anoxia re-check with alum on</li>
-</ol>
-</div><div class="column" style="width:50%;">
-<ul>
-<li>Targets: lake TP, FRP, chlorophyll, nitrate, bottom DO and anoxic days</li>
-<li>Pre-alum period gives a clean “no treatment” baseline</li>
-</ul>
-</div></div>
 <aside class="notes">
-<p>Key message: separating alum from biology calibration avoids the alum parameters absorbing biology error.</p>
+<p>For model calibration and evaluation.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -434,11 +467,17 @@ Remove pH - labels
           display:block!important;
       }</style></aside>
 </section>
-<section id="what-data-constrain-the-model" class="slide level2 smaller">
-<h2>What data constrain the model?</h2>
-
-<img data-src="figures/calib_obs_periods.png" class="quarto-figure quarto-figure-center r-stretch" style="width:100.0%" alt="Observed lake level, surface temperature, bottom oxygen, total and filterable reactive phosphorus, nitrate and chlorophyll-a from 1990 to 2026, with the pre-alum, calibration and held-out periods shaded"><aside class="notes">
-<p>Figure: website/scripts/nzfss/make_calib_obs_fig.R. Level from the BOPRC record; nutrients and chl-a are integrated samples at Sites 2 and 5 (about 400 samples each since 1990); temperature (surface &lt;= 3 m) and bottom oxygen (&gt;= 17 m) are daily means from the 2003-2007 profiles, the old buoy and the new buoy. Periods: pre-alum baseline to mid-2006, alum calibration 2006-2018, held out 2018-2022; data after mid-2022 are shown but not simulated. High-frequency data start in 2007, nutrients are sparse (roughly monthly) throughout.</p>
+<section id="staged-calibration-1-of-3" class="slide level2 smaller">
+<h2>Staged calibration: 1 of 3</h2>
+<div class="r-stack">
+<p><img data-src="figures/stage1_data.png" alt="Stage 1, physics: lake level, surface temperature and bottom oxygen: observations"></p>
+<p><img data-src="figures/stage1_model.png" class="fragment fade-in" data-fragment-index="1" alt="Stage 1, physics: observations with the best-model simulation overlaid"></p>
+</div>
+<aside class="notes">
+<p>We did a staged calibration.</p>
+<p>First was physics: here are lake level, surface temperature and bottom oxygen.</p>
+<p>The model output shows very good performance at capturing the range and general behaviour.</p>
+<p>It is very good at capturing bottom anoxia in particular.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -451,24 +490,15 @@ Remove pH - labels
           display:block!important;
       }</style></aside>
 </section>
-<section id="how-well-does-it-reproduce-the-lake" class="slide level2">
-<h2>How well does it reproduce the lake?</h2>
-<div class="columns">
-<div class="column" style="width:50%;">
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><img data-src="figures/calib_timeseries.png" class="quarto-figure quarto-figure-center" style="width:88.0%" alt="Observed and simulated surface total phosphorus, filterable reactive phosphorus and chlorophyll-a, 2003 to 2022"></p>
-</figure>
+<section id="staged-calibration-2-of-3" class="slide level2 smaller">
+<h2>Staged calibration: 2 of 3</h2>
+<div class="r-stack">
+<p><img data-src="figures/stage2_data.png" alt="Stage 2, biogeochemistry before alum dosing: observations"></p>
+<p><img data-src="figures/stage2_model.png" class="fragment fade-in" data-fragment-index="1" alt="Stage 2, biogeochemistry before alum dosing: observations with the best-model simulation overlaid"></p>
 </div>
-</div><div class="column" style="width:50%;">
-<ul>
-<li>Calibrated on 2006–2018, evaluated on <strong>2018–2022 (held out)</strong></li>
-<li>TP tracks the long decline after dosing began; chlorophyll-a is simulated at the right level</li>
-<li>Honest misfit: the 2021–22 TP/FRP rebound is <strong>not</strong> reproduced (suggests event-driven external load or alum-P release)</li>
-</ul>
-</div></div>
 <aside class="notes">
-<p>Figure: calibration/all_stage/nzfss_figs.R (member from calibration/all_stage/out_main/best.rds, updated GLM-AED exe). Be upfront about the rebound; it motivates the next-steps slide. FRP is over-predicted before about 2007.</p>
+<p>Stage two was calibrating the biology, chemistry and nutrients before alum dosing, so prior to 2006.</p>
+<p>The results are within the range of observations, and capture seasonality reasonably well.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -481,20 +511,15 @@ Remove pH - labels
           display:block!important;
       }</style></aside>
 </section>
-<section id="annual-tp-and-bottom-water-anoxia" class="slide level2 smaller">
-<h2>Annual TP and bottom-water anoxia</h2>
-<div class="columns">
-<div class="column" style="width:50%;">
-<p><img data-src="figures/calib_annual_tp.png" alt="Annual mean surface TP, observed and simulated"></p>
-</div><div class="column" style="width:50%;">
-<p><img data-src="figures/calib_anoxia.png" alt="Days per year with bottom oxygen below 2 g per cubic metre, observed and simulated"></p>
-</div></div>
-<ul>
-<li>Annual TP: r = 0.58, RMSE 0.009 g P/m³; the post-2016 rise and the 2021–22 rebound are missed</li>
-<li>Bottom DO r = 0.90; anoxic sampling days <strong>167 simulated vs 240 observed</strong>, with the wet years 2008–2011 under-predicted</li>
-</ul>
+<section id="staged-calibration-3-of-3" class="slide level2 smaller">
+<h2>Staged calibration: 3 of 3</h2>
+<div class="r-stack">
+<p><img data-src="figures/stage3_data.png" alt="Stage 3, alum: total and filterable reactive phosphorus: observations"></p>
+<p><img data-src="figures/stage3_model.png" class="fragment fade-in" data-fragment-index="1" alt="Stage 3, alum: observations with the best-model simulation overlaid"></p>
+</div>
 <aside class="notes">
-<p>Numbers from calibration/all_stage/nzfss_figs.R (printed at the end of the run). The earlier “236 vs 239” was the old-exe O member.</p>
+<p>Stage three was calibrating the alum module to phosphorus concentration during the dosing period.</p>
+<p>Again, a relatively good performing model, within the range of observations and also capturing the interannual trend.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -507,33 +532,54 @@ Remove pH - labels
           display:block!important;
       }</style></aside>
 </section>
-<section id="where-does-the-alum-and-p-go" class="slide level2 smaller">
-<h2>Where does the alum and P go?</h2>
+<section id="we-can-estimate-where-the-alum-goes" class="slide level2 smaller">
+<h2>We can estimate where the alum goes</h2>
 <div class="columns">
-<div class="column" style="width:60%;">
-<p><img data-src="figures/alum_fate_P_updated.png" alt="Fate of alum-bound phosphorus: binding, settling, resuspension, burial and outflow"></p>
-</div><div class="column" style="width:40%;">
+<div class="column" style="width:62%;">
+<p><img data-src="figures/alum_fate_Al_v2.png" alt="Aluminium mass balance: dosed streams, reactive Al, Al bound to P, settling, ageing, resuspension, burial and outflow, in tonnes Al per year"></p>
+</div><div class="column" style="width:38%;">
 <ul>
-<li>~52 t Al yr<sup>-1</sup> applied, ~12–17 t P yr<sup>-1</sup> removed <!-- - \~30 mol Al per mol P in the **streams**, \~5 in the lake, 3.5–5 whole system --></li>
-<li>~97% of alum-bound P ends buried</li>
+<li>~53 t Al yr<sup>-1</sup> applied to the <em>Utuhina</em> and <em>Puarenga</em> streams</li>
+<li>Roughly half of the aluminium dosed goes on to bind P; the rest is lost to ageing or settles before it can</li>
 </ul>
-<div class="callout callout-warning callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>Alum ageing</strong></p>
-</div>
-<div class="callout-content">
-<p>Most reactive capacity ages out in the water column before reaching the bed</p>
-</div>
-</div>
-</div>
-<!-- - New module diagnostics: binding \~10, burial \~22 t P yr^-1^, so the reconstruction does **not** yet close (gap \~10 t P yr^-1^) -->
 </div></div>
 <aside class="notes">
-<p>Treat absolute settling and burial as a range; module flux diagnostics are not yet output (closure issue). Say so.</p>
+<p>One of the key results is that we can use this model to estimate where the alum goes.</p>
+<p>On average, about 53 tonnes of alum is applied to both streams annually.</p>
+<p>From our modelling so far, we estimate that roughly half of the aluminium dosed actually binds with phosphorus, while the rest is lost either through ageing or by settling out. But keep in mind this is an estimate.</p>
+<p>(Best one-stage member, mean 2006 to 2022-06: 53.3 t Al/yr applied; of the reactive Al, 46% binds P in the water column, 27% ages out and 22% settles unused. Figure: make_alum_fate_v2.R.)</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="we-can-simulate-p-removal-efficiency" class="slide level2 smaller">
+<h2>We can simulate P-removal efficiency</h2>
+<div class="columns">
+<div class="column" style="width:62%;">
+<p><img data-src="figures/p_alum_fraction.png" alt="Phosphorus available to the lake and where it goes: about 70 percent bound by alum, 18 percent through the outflow, 12 percent other"></p>
+</div><div class="column" style="width:38%;">
+<ul>
+<li>Alum binds ~29 t P yr<sup>-1</sup>, <strong>about 70%</strong> of the P available to the lake (~31 t from the streams and ~11 t released from the sediment)</li>
+<li>Only ~18% leaves through the outflow</li>
+<li>~99% of the alum-bound P ends buried in the sediment</li>
+<li>Model estimate: water-column binding is derived from the bound-P balance, so treat the fraction as a range</li>
+</ul>
+</div></div>
+<aside class="notes">
+<p>We can also simulate phosphate removal efficiency.</p>
+<p>74% of phosphorus loading comes from the streams but also some is released from sediment.</p>
+<p>From our modelling so far, the alum binds approximately 70% of P, and about 18% leaves via the outflow.</p>
+<p>Of what is bound, about 99% remains buried in the sediment.</p>
+<p>Again, these are just model estimates.</p>
+<p>(Figure: make_p_fraction_fig.R; see the caveats on water-column binding in the figure caption.)</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -549,33 +595,36 @@ Remove pH - labels
 <section>
 <section id="using-the-model-for-decisions" class="title-slide slide level1 center" data-background-color="#1b3a4b">
 <h1>Using the model for decisions</h1>
-
+<aside class="notes">
+<p>The aim of this model is to use it to support decision making.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
-<section id="what-the-framework-lets-us-ask" class="slide level2">
-<h2>What the framework lets us ask</h2>
-<ul>
-<li><strong>Scheduling</strong>: frequency and timing of doses (seasonal, flow-proportional, event-based)</li>
-<li><strong>Where P is removed</strong>: water column vs sediment-based removal</li>
-<li><strong>Inflow conditions</strong>: how flow, temperature and pH change treatment outcomes</li>
-<li><strong>Efficiency</strong>: Al applied per unit P removed</li>
-</ul>
-</section>
-<section id="what-does-the-alum-do-on-versus-off" class="slide level2 smaller">
-<h2>What does the alum do? On versus off</h2>
+<section id="scenario-testing-alum-on-v.-off" class="slide level2 smaller">
+<h2>Scenario testing: Alum on v. off</h2>
 <div class="columns">
 <div class="column" style="width:55%;">
 <p><img data-src="figures/alum_on_off.png" alt="Annual mean surface TP and chlorophyll-a with alum as dosed and with no alum, against observations"></p>
 </div><div class="column" style="width:45%;">
 <ul>
-<li>24 calibrated ensemble members, each run with the alum dose as applied and set to zero in every inflow</li>
-<li>2007–2022 mean surface TP: <strong>0.018 vs 0.050 g P/m³</strong>, a <strong>64% reduction</strong> (5–95% range of members: 54–69%)</li>
-<li>Chlorophyll-a: 7.9 vs 9.0 mg/m³, a 10% reduction, but the range spans −36% to +3%, so the effect is <strong>not robust</strong></li>
-<li>Bottom-water anoxia: no consistent change (members differ by −40 to +25 sampling days over 2004–2022)</li>
-<li>Model-based: the lake was dosed, so the “no alum” run has no observations to check against</li>
+<li>2007–2022 mean surface TP: <strong>0.018 vs 0.050 g P/m³</strong>, a <strong>64% reduction</strong></li>
+<li>Chlorophyll-a: 7.9 vs 9.0 mg/m³, a 10% reduction, but the effect is <strong>not robust</strong></li>
 </ul>
 </div></div>
 <aside class="notes">
-<p>S0 vs S1 of rotorua-alum-scenarios.qmd, rerun for the best 24 members of the final one-stage ES-MDA iteration (ranked on calibration score only) on the updated exe: calibration/all_stage/nzfss_ensemble.R, figure in nzfss_figs.R. Bands are the 5-95% range over members, not a full predictive interval (parameter uncertainty only). Anoxia on/off bars are in figures/alum_on_off_anoxia.png if a separate slide is wanted.</p>
+<p>We were able to simulate the historical period with alum dosing, and with no alum dosing.</p>
+<p>Here we can see two very different futures for total phosphorus, with a 64% reduction in total phosphorus compared with a no-alum scenario.</p>
+<p>For chlorophyll-a, there is a relatively small 10% reduction but the effect isn’t as robust.</p>
+<p>(24 calibrated ensemble members, each run with the alum dose as applied and set to zero in every inflow; TP range of members 54 to 69%; chlorophyll-a range −36% to +3%; anoxia: no consistent change. Bands are the 5–95% range over members.)</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -590,47 +639,114 @@ Remove pH - labels
 </section>
 <section id="is-alum-alone-enough" class="slide level2">
 <h2>Is alum alone enough?</h2>
-<ul>
-<li>Next step: scenarios under alternative management
-<ul>
-<li>Alum only</li>
-<li>Alum + catchment load reduction</li>
-<li>Climate-adjusted conditions</li>
-</ul></li>
-<li>Compare against lake water quality targets</li>
-</ul>
-</section>
-<section id="climate-scenarios-preliminary" class="slide level2">
-<h2>Climate Scenarios (preliminary)</h2>
 
-<img data-src="figures/obs_scenarios_physics.png" class="quarto-figure quarto-figure-center r-stretch"></section></section>
+<img data-src="figures/hypothesis_matrix.png" class="quarto-figure quarto-figure-center r-stretch" style="width:92.0%" alt="Hypothesis matrix: management (alum only, alum plus catchment load reduction) against climate (current, climate-adjusted), with the hypothesised response of TP, chlorophyll-a and bottom anoxia in each cell; alum only under current climate is already tested"><aside class="notes">
+<p>One of the biggest questions we are trying to answer: is alum alone enough?</p>
+<p>So far we have tested alum on/off on the current climate.</p>
+<p>Currently we are seeing a decrease in total phosphorus and a decrease in chlorophyll-a, and bottom anoxia has no clear change.</p>
+<p>When we think about future climate, we expect increases in total phosphorus and chlorophyll-a, as a result of an increase in bottom anoxia from warmer, longer stratification.</p>
+<p>When we simulate catchment load reduction, we’d expect things to change in the other direction.</p>
+<p>The next step with this model is to test these interactions: is catchment load reduction plus alum enough to offset potential future climate conditions?</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section></section>
 <section>
 <section id="take-home" class="title-slide slide level1 center" data-background-color="#1b3a4b">
-<h1>Take-home</h1>
-<!--
-## Limitations and next steps {.smaller}
-
-- pH not yet simulated (fixed efficiency in current runs); a prescribed-pH mode would allow calibrating pH~opt~ and σ~pH~
-- Process flux diagnostics (ageing, burial, resuspension) need to be added to the module to close the Al and P budgets
-- Late-period P rebound unexplained
-- Transfer tests on other coagulant-treated lakes
--->
+<h1>Take home</h1>
+<aside class="notes">
+<p>The main take-homes.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
-<section id="key-messages" class="slide level2">
+<section id="key-messages" class="slide level2 smaller" data-background-image="figures/lakeshore.jpg" data-background-opacity="0.25" data-background-color="#1b3a4b">
 <h2>Key messages</h2>
+<div class="columns">
+<div class="column" style="width:62%;">
 <ol type="1">
-<li class="fragment">A process-based alum module in GLM-AED links <strong>dose → floc → P binding → lake outcomes</strong></li>
-<li class="fragment">20+ years of Rotorua dosing allow calibration and evaluation rarely possible elsewhere</li>
-<li class="fragment">Supports decisions on <em>when and how much</em> to dose, and <em>whether alum alone is enough</em></li>
-<li class="fragment">Designed to transfer to any lake considering alum or similar coagulants</li>
+<li class="fragment">A process-based alum module in GLM-AED links: <strong>Al dose → P binding → floc → lake outcomes</strong></li>
+<li class="fragment">20+ years of Rotorua dosing allow calibration and evaluation</li>
+<li class="fragment">Potential to inform decisions on <em>when and how much</em> to dose, and <em>whether alum alone is enough</em></li>
 </ol>
+</div><div class="column" style="width:38%;">
+<p><img data-src="figures/aed-alum-diagram-v2.png" style="width:95.0%"></p>
+<p><img data-src="figures/long_record_tn_tp_alum.png" style="width:95.0%"></p>
+<p><img data-src="figures/alum_on_off.png" style="width:95.0%"></p>
+</div></div>
+<aside class="notes">
+<p>First, we now have a process-based model in GLM-AED that links alum dosing, binding of phosphorus and the flocculation process to overall lake outcomes.</p>
+<p>Second, this unique long-term dataset has been critical to allow calibration and evaluation of this model.</p>
+<p>Third, there is real potential to inform decisions on when and how much to dose, and potentially to tease out the question of whether alum alone is enough.</p>
+<p>One of the unique things about this model is that it can be applied to any lake considering alum or other similar treatments.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
-<section id="acknowledgements-and-contact" class="slide level2" data-background-image="figures/lakeshore.jpg" data-background-opacity="0.4" data-background-color="#1b3a4b">
-<h2>Acknowledgements and contact</h2>
-<p>TODO: funders, partners, Bay of Plenty Regional Council, data providers, co-authors, contact details / QR code to repo or website</p>
-
-
+<section id="acknowledgements" class="slide level2 smaller" data-background-image="figures/ack_bg.jpg" data-background-opacity="0.35" data-background-color="#1b3a4b">
+<h2>Acknowledgements</h2>
+<div class="columns">
+<div class="column" style="width:70%;">
+<p>This work was funded by the Bay of Plenty Regional Council as part of Plan Change 10, and supported by LimnoTrack, University of Waikato and University of Western Australia.</p>
+<p>Data was provided by the Bay of Plenty Regional Council, and co-authors contributed to the model development and analysis.</p>
+<p>Thank you to the Te Arawa Lakes Trust for their ongoing support for our research.</p>
+<p>And Deniz for presenting!</p>
+</div><div class="column centered" style="width:30%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="figures/qr-code.jpg" class="quarto-figure quarto-figure-center" width="200"></p>
+</figure>
+</div>
+<p>Project website</p>
+</div></div>
+<p><img data-src="www/uow-logo.jpg" height="70"> <img data-src="www/bop-logo-v2.jpg" height="70"> <img data-src="www/limnotrack-logo.jpg" height="70"> <img data-src="www/uowa-logo.jpg" height="70"></p>
+<aside class="notes">
+<p>To wrap up, I’d like to acknowledge that this work was funded by the Bay of Plenty Regional Council as part of Plan Change 10.</p>
+<p>The co-authors contributed to model development and analysis.</p>
+<p>Thank you to the Te Arawa Lakes Trust for ongoing support for research, and to Deniz for presenting.</p>
+<p>If you want to find out more, here’s our QR code for the project website.</p>
+<p>Any questions?</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section></section>
+<section>
+
+
+
+</section>
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
@@ -916,6 +1032,44 @@ Remove pH - labels
 
     if (Reveal.isReady()) setupHub(); else Reveal.on('ready', setupHub);
     </script>
+    
+    <script>
+      // htmlwidgets need to know to resize themselves when slides are shown/hidden.
+      // Fire the "slideenter" event (handled by htmlwidgets.js) when the current
+      // slide changes (different for each slide format).
+      (function () {
+        // dispatch for htmlwidgets
+        function fireSlideEnter() {
+          const event = window.document.createEvent("Event");
+          event.initEvent("slideenter", true, true);
+          window.document.dispatchEvent(event);
+        }
+
+        function fireSlideChanged(previousSlide, currentSlide) {
+          fireSlideEnter();
+
+          // dispatch for shiny
+          if (window.jQuery) {
+            if (previousSlide) {
+              window.jQuery(previousSlide).trigger("hidden");
+            }
+            if (currentSlide) {
+              window.jQuery(currentSlide).trigger("shown");
+            }
+          }
+        }
+
+        // hookup for slidy
+        if (window.w3c_slidy) {
+          window.w3c_slidy.add_observer(function (slide_num) {
+            // slide_num starts at position 1
+            fireSlideChanged(null, w3c_slidy.slides[slide_num - 1]);
+          });
+        }
+
+      })();
+    </script>
+
     <script id="quarto-html-after-body" type="application/javascript">
       window.document.addEventListener("DOMContentLoaded", function (event) {
         const tabsets =  window.document.querySelectorAll(".panel-tabset-tabby")
