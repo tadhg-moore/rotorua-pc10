@@ -1,0 +1,576 @@
+---
+title: "Hypsograph sensitivity: does the deep hole matter?"
+subtitle: "GLM-AED on the GNS survey basin cut at 20 to 53.5 m: how deep must the model basin be, and why the deep hole still moves the near-bed oxygen"
+author: "Tadhg Moore"
+date: "2026-12-03"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    fig-width: 9
+    fig-height: 5
+execute:
+  echo: false
+  warning: false
+  message: false
+  cache: false
+---
+
+```{r}
+#| label: setup
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(knitr)
+D <- readRDS(here::here("website", "data", "hyps_test", "report_data.rds"))
+REF <- D$meta$ref; HOLE <- D$meta$hole; BOT_MAX <- D$meta$bot_max
+CUTS <- sort(unique(D$cuts$cut))
+# ordered (sequential) palette: one hue, light (shallow cut) to dark (full basin)
+CUT_COL <- setNames(c("#9ec5f4", "#5fa2ec", "#257de0", "#1a5aa6", "#0f3566"), CUTS)
+cut_f <- function(x) factor(x, levels = CUTS, labels = paste(CUTS, "m"))
+COLS <- setNames(CUT_COL, paste(CUTS, "m"))
+INK2 <- "#666666"; GRID <- "#e6e6e6"
+theme_set(theme_minimal(base_size = 11) + theme(panel.grid.minor = element_blank(), panel.grid.major = element_line(colour = GRID, linewidth = 0.3),
+  strip.text = element_text(face = "bold", hjust = 0), legend.position = "top", legend.justification = "left",
+  plot.title.position = "plot", plot.background = element_rect(fill = "white", colour = NA)))
+LOG_M <- c("bot_nh4_max", "bot_drp_max", "hyp_flux_nh4", "hyp_flux_drp", "ahod")   # scored as log ratios (R/wq_target_metrics.R)
+vol_below <- function(h, z) { h <- h[order(h$depth), ]; if (z >= max(h$depth)) return(0); k <- h$depth > z
+  dd <- c(z, h$depth[k]); aa <- c(approx(h$depth, h$area, z)$y, h$area[k]); sum(diff(dd) * (head(aa, -1) + tail(aa, -1)) / 2) }
+```
+
+# Introduction
+
+Lake Rotorua is a large, shallow, polymictic lake: about 80 km² in area, with a mean depth of about 10 m. Most of the lake bed is a flat basin at 18-22 m. In the south of the lake, a narrow hydrothermal crater (the "deep hole") drops to about 53 m. The hole matters for the model for two reasons:
+
+- **It sets the maximum depth.** GLM is a one-dimensional model, so it represents the lake by its hypsograph (plan area at each depth). The bottom of that hypsograph sets the maximum depth and the thickness of the deepest layers.
+- **It changes the "bottom" layers.** The model's bottom layers are where the oxygen, sediment and nutrient processes that drive internal loading are concentrated. The hole adds very little volume, but it moves those layers deeper and narrows them.
+
+The model has used two basins so far: one cut at 25 m and the current basin cut at 28 m. The move to 28 m was made only so that the model reaches the observations that go down to about 27 m. This page tests how sensitive the model output is to that choice, with one fixed parameter set and the model compared with itself, not with observations:
+
+- **Test 1 (screening, @sec-test1):** five cuts (22, 25, 28, 35 and 53.5 m), three runs each, scored on the calibration target signatures.
+- **Test 2 (truncation, @sec-trunc):** fifteen cuts from 20 to 53.5 m, five runs each, every cut compared directly with the full basin. It asks at what depth shortening the basin starts to change the simulation.
+- **Mechanism (@sec-zones):** why near-bed oxygen and the deep-zone sediment fluxes keep changing until the basin is almost full depth, traced to how GLM averages water over a sediment zone.
+
+The conclusion is in @sec-conclusion.
+
+# Bathymetry and hypsograph
+
+## The GNS survey
+
+The basin comes from the GNS Science multibeam and single-beam survey, gridded at 2 m and gap-filled (`data/processed/bathymetry/lake_rotorua_bathymetry_2m_filled.tif`). The surface is set at the median lake level, 297.63 m a.s.l. @fig-map shows the depths, with contours at the five cut depths.
+
+```{r}
+#| label: fig-map
+#| fig-cap: "Lake Rotorua bathymetry from the GNS survey (40 m cells, deepest 2 m cell in each). Contours at the cut depths tested here (22, 25, 28 and 35 m; the full survey reaches 53.5 m). The deep hole is the closed 35 m contour in the south of the lake; the 22 m contour also encloses a strip of basin floor north-west of Mokoia Island (white)."
+#| fig-height: 6.5
+b <- D$bathy
+ggplot(b, aes(x / 1000, y / 1000)) + geom_raster(aes(fill = depth)) +
+  geom_contour(aes(z = depth, colour = cut_f(after_stat(level))), breaks = CUTS[CUTS < 53], linewidth = 0.45) +
+  scale_fill_gradient("Depth (m)", low = "#eef4fc", high = "#0f3566", limits = c(0, 30), breaks = seq(0, 30, 10), labels = c(0, 10, 20, "30+"),
+                      oob = scales::squish) +
+  scale_colour_manual("Cut depth contour", values = c(`22 m` = "#f47230", `25 m` = "#b8860b", `28 m` = "#d6336c", `35 m` = "#191919"), drop = TRUE) +
+  coord_equal() + labs(x = "NZTM easting (km)", y = "NZTM northing (km)") + theme(legend.position = "right")
+```
+
+## Hypsograph and volume
+
+```{r}
+#| label: hyps-stats
+g <- D$gns; V <- vol_below(g, 0)
+vb <- sapply(c(10, 15, 18, 20, 22, 25, 28, 35), function(z) vol_below(g, z))
+ar <- approx(g$depth, g$area, c(18, 20, 22, 25, 28))$y
+```
+
+@fig-hyps shows the survey hypsograph. Area falls steadily from `r round(max(g$area) / 1e6, 1)` km² at the surface to about `r round(ar[1] / 1e6, 1)` km² at 18 m, then quickly across the basin floor: `r round(ar[3] / 1e6, 1)` km² at 22 m and `r round(ar[4] / 1e6, 2)` km² at 25 m. Below 25 m only the hole remains, a few hectares narrowing to single 4 m² cells below 48 m. Volumes:
+
+- Total: `r round(V / 1e6)` Mm³.
+- Below 20 m: `r round(vb[4] / 1e6, 1)` Mm³ (`r round(100 * vb[4] / V, 1)`%).
+- Below 22 m: `r round(vb[5] / 1e6, 1)` Mm³ (`r round(100 * vb[5] / V, 1)`%).
+- Below 25 m (the hole): `r round(vb[6] / 1e6, 2)` Mm³ (`r round(100 * vb[6] / V, 2)`%).
+
+The hole is therefore a negligible part of the lake's volume, but it extends the depth axis by a factor of two.
+
+```{r}
+#| label: fig-hyps
+#| fig-cap: "Survey hypsograph (left: plan area by depth; right: share of the lake volume below each depth, log scale). Dashed lines: the cut depths."
+#| fig-height: 4.5
+vv <- data.frame(depth = seq(0, 53, 0.25)); vv$share <- sapply(vv$depth, function(z) vol_below(g, z)) / V
+p1 <- ggplot(g, aes(area / 1e6, depth)) + geom_vline(xintercept = 0, colour = GRID) +
+  geom_hline(yintercept = CUTS, linetype = "22", colour = INK2, linewidth = 0.3) + geom_path(colour = "#257de0", linewidth = 0.8) +
+  scale_y_reverse("Depth (m)", breaks = c(0, 10, 20, CUTS)) + labs(x = "Plan area (km²)", title = "Area")
+p2 <- ggplot(vv |> filter(share > 1e-7), aes(share * 100, depth)) + geom_hline(yintercept = CUTS, linetype = "22", colour = INK2, linewidth = 0.3) +
+  geom_path(colour = "#257de0", linewidth = 0.8) + scale_x_log10("Volume below depth (% of lake)", labels = function(x) format(x, scientific = FALSE, drop0trailing = TRUE)) +
+  scale_y_reverse(NULL, breaks = c(0, 10, 20, CUTS)) + labs(title = "Volume below")
+patchwork::wrap_plots(p1, p2)
+```
+
+## The test basins
+
+The five basins of test 1 are listed below; test 2 uses the same construction at 15 depths (@sec-trunc). Each test basin is the survey hypsograph closed to zero area at the cut depth (`get_gns_hyps_model(cut_depth = c)`, `R/fill_bathy.R`). Above the surface (the flood margin), every basin is the same. AEME then resamples each basin onto the model grid. @tbl-cuts lists what each cut keeps.
+
+```{r}
+#| label: tbl-cuts
+#| tbl-cap: "Test basins. Volumes below 20 and 25 m and the plan area of the deepest sediment zone (17.5 m to the bed). The sediment zone heights (m above the bed) move with the bed, so that each zone covers the same depth band in every basin."
+D$cuts |> transmute(`Cut (m)` = cut, `Total volume (Mm³)` = round(vol_total_Mm3, 1), `Below 20 m (Mm³)` = round(vol_below20_Mm3, 2),
+                    `Below 25 m (Mm³)` = round(vol_below25_Mm3, 2), `Area at 17.5 m (km²)` = round(area_17.5_km2, 2),
+                    `Zone 1 area (km²)` = round(zone1_km2, 2), `Zone heights (m above bed)` = zone_heights) |> kable()
+```
+
+Going from 22 to 53.5 m adds only `r round(diff(range(D$cuts$vol_total_Mm3)), 1)` Mm³ (`r round(100 * diff(range(D$cuts$vol_total_Mm3)) / max(D$cuts$vol_total_Mm3), 1)`%) to the lake, and nearly all of it lies between 20 and 25 m. The 22 m cut is the only one that removes a substantial part of the 20-22 m basin floor. That depth band is where the buoy's bottom sensors and the BOT water samples are.
+
+# Test 1: five cuts, scored on the targets {#sec-test1}
+
+## What changes and what is held fixed
+
+The test changes **only the shape of the deepest water column**. Everything else is fixed:
+
+- **Parameters**: one set, `r D$meta$params`, the current best forward run on the 28 m basin. It is not recalibrated per basin. The test measures sensitivity, so we ask how much the output moves when only the basin changes.
+- **Surface and forcing**: the same surface area, flood margin, meteorology, inflows, outflow and alum dosing. The modelled water level, relative to the full surface, is identical in every basin (to within 10⁻⁵ m).
+- **Sediment**: the five sediment zones (0-3.5, 3.5-8, 8-13, 13-17.5 and 17.5 m to the bed) cover the same depth bands in every basin. Their areas are therefore the same, including the deepest zone (`r round(D$cuts$zone1_km2[1], 2)` km²). The parameters per zone (oxygen demand, nutrient release, sediment heat) are also the same. In the deeper basins, zone 1 also covers the walls of the hole, but those add almost no area.
+- **Initial conditions**: an initial profile from the surface to each basin's own bed.
+
+So any change in the output comes from how the bottom water is spread over depth and how it mixes, not from more or less sediment.
+
+## Separating the signal from the model noise
+
+In earlier work we found that GLM-AED reacts chaotically to its parameters (`calibration/hyps28_recal/NOTE_recal28.md`). A run is fully repeatable, but any change, even a 10⁻⁹ relative change in one parameter, gives a different trajectory. Some targets then differ by up to about 1.5 tolerance units. A change of basin will do the same, so one run per basin cannot separate the effect of the basin from that noise.
+
+Each basin was therefore run **three times**:
+
+- **Draw 0:** unperturbed.
+- **Draws 1 and 2:** the sediment flux parameters multiplied by (1 + 10⁻⁹ ε), with ε standard normal.
+
+The spread among the three draws estimates the noise. A basin effect is only treated as real when it is clearly larger than that spread.
+
+## Output metrics and depth windows
+
+The output is scored with the same water-quality target signatures used in the calibration (`R/wq_target_metrics.R`). It is grouped as:
+
+- **Physics:** stratification (density difference greater than 0.2 kg/m³), thermocline depth, surface temperature.
+- **Oxygen and sediment:** bottom DO, summer anoxia, areal hypolimnetic oxygen demand, sediment oxygen demand and nutrient release by zone.
+- **Nutrients:** integrated (0-8 m) TP, TN and chlorophyll, bottom-water NH₄ and DRP maxima, hypolimnetic accumulation, TP export.
+
+Two depth windows keep the metrics comparable across basins:
+
+- **Temperature and DO metrics only use the model down to 20.5 m**, as deep as the buoy chains reach. This is already part of `model_target_inputs()`.
+- **BOT chemistry is capped at `r BOT_MAX` m.** The stored scoring averages the BOT layer over 18-99 m, which in a deep basin includes the hole. Those waters are never sampled: the BOT samples come from 20-22 m. Without the cap, part of the sensitivity would come from where the average is taken, not from the lake (see @sec-botcap).
+
+The hole itself (all water below `r HOLE` m) is reported separately.
+
+**Sensitivity measure.** For each target, the change from the `r REF` m basin is expressed on that target's own scoring scale (@eq-sens). Here $x$ is the target value ($\log x$ for the targets scored as log ratios: AHOD, BOT NH₄/DRP maxima, hypolimnetic accumulation), $\bar x$ is the mean over the three draws, and $\tau$ is the target's tolerance. The tolerance is used only as a yardstick of how big a change matters for calibration; the observations themselves are not used.
+
+$$
+S_{c} = \frac{\bar x_{c} - \bar x_{28}}{\tau}
+$$ {#eq-sens}
+
+So $S = 1$ means that changing the basin from 28 m to $c$ moves the target by as much as its full calibration tolerance. The noise is the standard deviation among draws on the same scale, pooled over basins.
+
+## Results
+
+```{r}
+#| label: sens
+sc <- D$scores |> filter(is.finite(sim)) |> mutate(x = ifelse(metric %in% LOG_M, log(pmax(sim, 1e-6)), sim))
+rx <- sc |> filter(cut == REF) |> group_by(metric) |> summarise(r = mean(x), .groups = "drop")
+sc <- sc |> left_join(rx, by = "metric") |>
+  mutate(d = ifelse(grepl("^month_max", metric), { dd <- (x - r) %% 12; sign(x - r) * pmin(dd, 12 - dd) }, x - r), s = d / tol)
+SENS <- sc |> group_by(metric, label, theme, priority, cut) |> summarise(S = mean(s), sd = sd(s), .groups = "drop")
+NOISE <- SENS |> group_by(metric) |> summarise(noise = sqrt(mean(sd^2, na.rm = TRUE)), .groups = "drop")
+SENS <- SENS |> left_join(NOISE, by = "metric")
+GROUP <- c(Stratification = "Physics", Temperature = "Physics", Oxygen = "Oxygen & sediment", `Internal loading` = "Oxygen & sediment")
+SENS$group <- ifelse(SENS$theme %in% names(GROUP), GROUP[SENS$theme], "Nutrients")
+SENS$group[SENS$metric %in% c("bot_nh4_max", "bot_drp_max", "hyp_flux_nh4", "hyp_flux_drp", "excess_nh4_jf", "excess_drp_jf")] <- "Nutrients"
+SENS$group <- factor(SENS$group, c("Physics", "Oxygen & sediment", "Nutrients"))
+M <- D$metrics |> group_by(metric, cut) |> summarise(m = mean(value), lo = min(value), hi = max(value), sd = sd(value), .groups = "drop")
+mv <- function(k, c) M$m[M$metric == k & M$cut == c]
+```
+
+### Overview
+
+@fig-heat summarises every target. Each cell is $S$, the mean change from the 28 m basin in tolerance units. The right-hand column is the noise between draws on the same scale.
+
+```{r}
+#| label: fig-heat
+#| fig-cap: "Sensitivity of each water-quality target to the basin cut: mean change from the 28 m basin in tolerance units (S, @eq-sens). Right column: noise between draws (SD, tolerance units). Cells where |S| is less than twice the noise are faded. Targets without a model value (Secchi, recent TN) are omitted."
+#| fig-height: 8.5
+plain <- function(x) chartr("₂₃₄", "234", x)
+h <- SENS |> filter(cut != REF) |> mutate(sig = abs(S) > 2 * noise, cutl = paste(cut, "m"), label = plain(label))
+nz <- SENS |> mutate(label = plain(label)) |> distinct(metric, label, group, priority, noise)
+ord <- nz |> arrange(group, priority, metric) |> mutate(lab = paste0(label, " [", metric, "]"))
+h$lab <- factor(paste0(h$label, " [", h$metric, "]"), levels = rev(ord$lab)); nz$lab <- factor(paste0(nz$label, " [", nz$metric, "]"), levels = rev(ord$lab))
+lim <- 1.5
+ggplot(h, aes(factor(cutl, paste(CUTS[CUTS != REF], "m")), lab)) +
+  geom_tile(aes(fill = pmax(pmin(S, lim), -lim), alpha = sig), colour = "white", linewidth = 0.6) +
+  geom_text(aes(label = sprintf("%.2f", S)), size = 2.9, colour = "#191919") +
+  geom_tile(data = nz, aes(x = "noise", y = lab), fill = "#f2f2f2", colour = "white", linewidth = 0.6, inherit.aes = FALSE) +
+  geom_text(data = nz, aes(x = "noise", y = lab, label = sprintf("%.2f", noise)), size = 2.9, colour = INK2, inherit.aes = FALSE) +
+  scale_fill_gradient2("S (tolerance units)", low = "#d6336c", mid = "#f7f7f7", high = "#257de0", midpoint = 0, limits = c(-lim, lim),
+                       breaks = c(-1.5, -1, -0.5, 0, 0.5, 1, 1.5), guide = guide_colourbar(barwidth = unit(14, "lines"), barheight = unit(0.6, "lines"))) +
+  scale_alpha_manual(values = c(`TRUE` = 1, `FALSE` = 0.35), guide = "none") +
+  facet_grid(group ~ ., scales = "free_y", space = "free_y", labeller = labeller(group = c(Physics = "Physics", `Oxygen & sediment` = "Oxygen &\nsediment", Nutrients = "Nutrients"))) +
+  labs(x = "Basin cut (change relative to 28 m)", y = NULL) +
+  theme(panel.grid = element_blank(), legend.position = "top", strip.text.y = element_text(angle = 0, hjust = 0))
+```
+
+```{r}
+#| label: overview-stats
+big <- h |> filter(sig, abs(S) >= 0.5) |> group_by(cut) |> summarise(n = n(), .groups = "drop")
+nb <- function(c) { x <- big$n[big$cut == c]; if (length(x)) x else 0 }
+nt <- n_distinct(h$metric)
+```
+
+Out of `r nt` targets, the number that change by at least half a tolerance, and by more than twice the noise, is:
+
+| Basin | Targets changed |
+|---|---|
+| 22 m | `r nb(22)` |
+| 25 m | `r nb(25)` |
+| 35 m | `r nb(35)` |
+| 53.5 m | `r nb(53.5)` |
+
+Most targets move by less than 0.3 tolerance whichever basin is used. The sensitive ones fall into three groups:
+
+- **The shallow cuts (22 m and 25 m):** bottom oxygen and hypolimnetic accumulation.
+- **The full basin (53.5 m):** summer anoxia and bottom DO.
+- **The recent TP trend:** a noisy target that responds to everything.
+
+The response is **not monotonic** in the cut depth. For example, pre-alum TP falls by about 0.6 tolerance at both 22 m and 35 m but barely at 25 m. A change of basin changes the trajectory as well as shifting it: on top of a systematic effect it adds a sensitivity that, for some targets, is larger than the 10⁻⁹ parameter noise suggests. The systematic effects are the ones that move steadily with the cut depth, described in the sections below.
+
+### Physics
+
+```{r}
+#| label: fig-phys
+#| fig-cap: "Physics metrics by basin. Points: the three draws; bar: mean. Stratification skill (kappa, accuracy) is from daily stratified/mixed classification of the model against the buoy, used here only as a common yardstick between basins."
+#| fig-height: 5.5
+pk <- c(strat_kappa = "Stratification kappa", strat_frac_djf = "Stratified fraction, Dec-Feb", thermo_djf = "Thermocline depth, Dec-Feb (m)",
+        t_bot_bias = "Bottom temperature − buoy (°C)", t_surf_djf = "Surface temperature, Dec-Feb (°C)", strat_spell = "Longest stratified spell (d)")
+dd <- D$metrics |> filter(metric %in% names(pk)) |> mutate(metric = factor(pk[metric], pk), cutl = cut_f(cut))
+ggplot(dd, aes(cutl, value)) + stat_summary(aes(fill = cutl), fun = mean, geom = "col", width = 0.6, alpha = 0.35) +
+  geom_point(aes(colour = cutl), size = 1.8) + facet_wrap(~metric, scales = "free_y", ncol = 3) +
+  scale_fill_manual(values = COLS, guide = "none") + scale_colour_manual(values = COLS, guide = "none") + labs(x = NULL, y = NULL) +
+  coord_cartesian(ylim = NULL) + scale_y_continuous(expand = expansion(c(0.02, 0.08)))
+```
+
+```{r}
+#| label: fig-strat-ts
+#| fig-cap: "Modelled surface-bottom density difference (model to 20.5 m), draw 0 of each basin, two summers. Dashed: the 0.2 kg/m³ stratification threshold."
+#| fig-height: 4.2
+ts <- D$daily |> filter(draw == 0, date >= as.Date("2019-09-01"), date <= as.Date("2021-05-31")) |> mutate(cutl = cut_f(cut))
+ggplot(ts, aes(date, d_rho, colour = cutl)) + geom_hline(yintercept = 0.2, linetype = "22", colour = INK2) + geom_line(linewidth = 0.45) +
+  scale_colour_manual(NULL, values = COLS) + scale_x_date(NULL, date_breaks = "3 months", date_labels = "%b %Y") + labs(y = "Δρ (kg/m³)")
+```
+
+Down to 20.5 m, **the physics hardly depends on the basin once it reaches 25 m or deeper**:
+
+- Surface temperature is identical in every basin.
+- Stratification kappa ranges only `r sprintf("%.3f-%.3f", mv("strat_kappa", 25), mv("strat_kappa", 53.5))` between 25 and 53.5 m, against a noise of about 0.005.
+- The density-difference time series overlie each other (@fig-strat-ts).
+
+The 22 m cut is the outlier. Kappa drops to `r sprintf("%.3f", mv("strat_kappa", 22))`, the summer thermocline is `r sprintf("%.1f", mv("thermo_djf", 22) - mv("thermo_djf", REF))` m deeper than at 28 m (`r sprintf("%.2f", SENS$S[SENS$metric == "thermo_depth_djf" & SENS$cut == 22])` tolerance), and the bottom water is colder. With the bed at 22 m, the deepest layers sit on the bed: they are thinner, lose heat to the sediment and are mixed more completely in each mixing event. The extra 3-6 m of water in the deeper basins acts as a stable reservoir under the 20 m sensor depth. Once it exists, adding the hole changes the temperature structure no further (its effect on oxygen is covered in the next section).
+
+### Oxygen and sediment
+
+```{r}
+#| label: fig-oxy
+#| fig-cap: "Oxygen and sediment metrics by basin. Bottom DO and anoxia from the model to 20.5 m. Sediment fluxes are means over the whole run (zone 1 = 17.5 m to the bed); whole-lake values from the run's extra outputs. Points: draws; bar: mean."
+#| fig-height: 6
+ok <- c(anox_frac_summer = "Summer anoxic fraction (≤ 20.5 m)", do_bot_min = "Annual minimum bottom DO (g/m³)", ahod = "AHOD (g O2/m²/d)",
+        sod_z1 = "SOD zone 1 (g O2/m²/d)", po4_z1 = "P release zone 1 (mg P/m²/d)", nh4_z1 = "NH4 release zone 1 (mg N/m²/d)",
+        x_sod = "Whole-lake SOD (g O2/m²/d)", x_sed_frp = "Whole-lake P release (mg P/m²/d)", x_sed_amm = "Whole-lake NH4 release (mg N/m²/d)")
+dd <- D$metrics |> filter(metric %in% names(ok)) |> mutate(metric = factor(ok[metric], ok), cutl = cut_f(cut))
+ggplot(dd, aes(cutl, value)) + stat_summary(aes(fill = cutl), fun = mean, geom = "col", width = 0.6, alpha = 0.35) +
+  geom_point(aes(colour = cutl), size = 1.8) + facet_wrap(~metric, scales = "free_y", ncol = 3) +
+  scale_fill_manual(values = COLS, guide = "none") + scale_colour_manual(values = COLS, guide = "none") + labs(x = NULL, y = NULL)
+```
+
+```{r}
+#| label: fig-dobot
+#| fig-cap: "Modelled bottom DO (mean of model layers 18-20.5 m), draw 0 of each basin, through the summers of 2019/20 and 2020/21."
+#| fig-height: 4.2
+ggplot(ts, aes(date, do_bot, colour = cutl)) + geom_hline(yintercept = 2, linetype = "22", colour = INK2) + geom_line(linewidth = 0.45) +
+  scale_colour_manual(NULL, values = COLS) + scale_x_date(NULL, date_breaks = "3 months", date_labels = "%b %Y") + labs(y = "Bottom DO (g/m³)")
+```
+
+**Oxygen at 18-20.5 m is the variable most sensitive to the basin, and it changes steadily with the cut depth.** From the 22 m to the 53.5 m basin:
+
+- The annual minimum bottom DO rises from `r sprintf("%.2f", mv("do_bot_min", 22))` to `r sprintf("%.2f", mv("do_bot_min", 53.5))` g/m³, a change of `r sprintf("%.2f", SENS$S[SENS$metric == "do_bot_min" & SENS$cut == 53.5] - SENS$S[SENS$metric == "do_bot_min" & SENS$cut == 22])` tolerance.
+- The summer anoxic fraction falls from `r sprintf("%.3f", mv("anox_frac_summer", 22))` to `r sprintf("%.3f", mv("anox_frac_summer", 53.5))`.
+- The oxygen decline rate and AHOD fall in step.
+
+@fig-dobot shows it: the oxygen sags are the same events in every basin, but they are deeper and longer in the shallow cuts. Zone 1 SOD falls by `r sprintf("%.0f", 100 * (1 - mv("sod_z1", 53.5) / mv("sod_z1", 22)))`% from 22 to 53.5 m, and zone 1 P and NH₄ release rise slightly. Whole-lake fluxes move by 2% (SOD) to 10% (P release).
+
+::: {.callout-important}
+## Mechanism revised
+When test 1 was first written up, this trend was attributed to dilution: more water under each square metre of deep sediment. Test 2 and the GLM source show that this is not the main cause. Below 22 m the cuts remove almost no water, yet the trend continues to 40 m. The cause is how GLM averages the water over a sediment zone (@sec-zones).
+:::
+
+### Nutrients
+
+```{r}
+#| label: fig-nut
+#| fig-cap: "Nutrient metrics by basin (BOT chemistry capped at 22 m). Points: draws; bar: mean."
+#| fig-height: 6
+nk <- c(tp_int_prealum = "Integrated TP, pre-alum (mg/m³)", tp_int_alum = "Integrated TP, alum era (mg/m³)", tp_pause = "Dosing-pause TP response (mg/m³)",
+        x_export_tp = "TP export (t/yr)", chl_int_alum = "Integrated chl-a, alum era (mg/m³)", tn_int_alum = "Integrated TN, alum era (mg/m³)",
+        bot_drp_max = "BOT DRP annual max (mg/m³)", bot_nh4_max = "BOT NH4 annual max (mg/m³)", hyp_flux_nh4 = "Hypolimnetic NH4 accumulation (mg/m²/d)")
+dd <- D$metrics |> filter(metric %in% names(nk)) |> mutate(metric = factor(nk[metric], nk), cutl = cut_f(cut))
+ggplot(dd, aes(cutl, value)) + stat_summary(aes(fill = cutl), fun = mean, geom = "col", width = 0.6, alpha = 0.35) +
+  geom_point(aes(colour = cutl), size = 1.8) + facet_wrap(~metric, scales = "free_y", ncol = 3) +
+  scale_fill_manual(values = COLS, guide = "none") + scale_colour_manual(values = COLS, guide = "none") + labs(x = NULL, y = NULL)
+```
+
+```{r}
+#| label: fig-tp
+#| fig-cap: "Annual mean integrated (0-8 m) TP by basin, July-June years. Lines: mean of the three draws; ribbon: range of the draws."
+#| fig-height: 4.2
+ta <- D$tp_ann |> filter(hy >= 2002, hy <= 2022) |> group_by(cut, hy) |> summarise(m = mean(tp), lo = min(tp), hi = max(tp), .groups = "drop") |> mutate(cutl = cut_f(cut))
+ggplot(ta, aes(hy, m)) + annotate("rect", xmin = 2017.5, xmax = 2020.5, ymin = -Inf, ymax = Inf, fill = "#f2f2f2") +
+  annotate("text", x = 2017.6, y = Inf, label = "Puarenga dosing pause", hjust = 0, vjust = 1.5, size = 3, colour = INK2) +
+  geom_ribbon(aes(ymin = lo, ymax = hi, fill = cutl), alpha = 0.18) + geom_line(aes(colour = cutl), linewidth = 0.6) +
+  scale_colour_manual(NULL, values = COLS) + scale_fill_manual(NULL, values = COLS) + scale_x_continuous("Hydrological year (labelled by June)", breaks = seq(2002, 2022, 2)) +
+  labs(y = "TP, 0-8 m (mg/m³)")
+```
+
+**The lake-scale nutrient targets are insensitive to the basin.** Across all five basins:
+
+- The integrated TP, TN and chlorophyll targets change by at most `r sprintf("%.1f", max(abs(SENS$S[SENS$metric %in% c("tp_int_prealum", "tp_int_alum", "tn_int_alum", "chl_int_alum", "tli3_alum")])))` tolerance.
+- TP export varies by `r sprintf("%.0f", 100 * (max(M$m[M$metric == "x_export_tp"]) / min(M$m[M$metric == "x_export_tp"]) - 1))`% (`r sprintf("%.1f-%.1f", min(M$m[M$metric == "x_export_tp"]), max(M$m[M$metric == "x_export_tp"]))` t/yr).
+- The annual TP series follow each other within a few mg/m³ (@fig-tp).
+- The response to the dosing pause changes by at most about half a tolerance, so the basin does not set it.
+
+The 22 m basin carries slightly less TP (about 0.6 tolerance lower), consistent with its weaker stratification and more frequent mixing.
+
+**Hypolimnetic accumulation does depend on the basin.** Both the NH₄ and the DRP accumulation in the HYP and BOT samples are about half as large in the 22 and 25 m basins as in the 28 m basin. That is about one tolerance, although the NH₄ term is noisy (noise about 0.6). In the shallow cuts the 12-22 m water mixes more often, so it builds up less between mixing events. Beyond 28 m the change is small.
+
+### The capped BOT window {#sec-botcap}
+
+```{r}
+#| label: fig-botcap
+#| fig-cap: "BOT DRP and NH₄ annual maxima with the BOT window capped at 22 m (as sampled) and uncapped (18 m to the bed, as in the stored scores). Points: draws."
+#| fig-height: 4
+bc <- D$metrics |> filter(metric %in% c("bot_drp_max", "bot_drp_max_uncapped", "bot_nh4_max", "bot_nh4_max_uncapped")) |>
+  mutate(var = ifelse(grepl("drp", metric), "BOT DRP max (mg/m³)", "BOT NH4 max (mg/m³)"),
+         win = ifelse(grepl("uncapped", metric), "18 m to bed (stored)", "18-22 m (capped)"), cutl = cut_f(cut))
+ggplot(bc, aes(cutl, value, colour = win, group = win)) + stat_summary(fun = mean, geom = "line", linewidth = 0.6) + geom_point(size = 1.8) +
+  facet_wrap(~var, scales = "free_y") + scale_colour_manual(NULL, values = c(`18-22 m (capped)` = "#257de0", `18 m to bed (stored)` = "#f47230")) +
+  labs(x = NULL, y = NULL)
+```
+
+The stored scoring averages BOT chemistry from 18 m to the bed. In the deeper basins this mostly measures the hole (@fig-botcap). From 22 m to the full basin:
+
+- **Uncapped:** the BOT DRP maximum rises from `r sprintf("%.0f", mv("bot_drp_max_uncapped", 22))` to `r sprintf("%.0f", mv("bot_drp_max_uncapped", 53.5))` mg/m³, and NH₄ from `r sprintf("%.0f", mv("bot_nh4_max_uncapped", 22))` to `r sprintf("%.0f", mv("bot_nh4_max_uncapped", 53.5))` mg/m³.
+- **Capped at 22 m:** the same targets change by no more than the noise, except for a small rise at 53.5 m.
+
+Even on the 28 m basin, the uncapped DRP maximum (`r sprintf("%.0f", mv("bot_drp_max_uncapped", 28))`) is about `r sprintf("%.0f", 100 * (mv("bot_drp_max_uncapped", 28) / mv("bot_drp_max", 28) - 1))`% above the capped value (`r sprintf("%.0f", mv("bot_drp_max", 28))`). Most of the apparent sensitivity of the BOT targets to the basin therefore comes from where the average is taken, not from the lake.
+
+### The hole itself
+
+```{r}
+#| label: fig-prof
+#| fig-cap: "Mean modelled profiles, draw 0 of each basin, 2007-2022: late summer (Jan-Mar) and late winter (Jul-Sep). Dashed: 20.5 m (deepest buoy sensor) and 25 m (top of the hole)."
+#| fig-height: 6
+pv <- c(HYD_temp = "Temperature (°C)", CHM_oxy = "DO (g/m³)", NIT_amm = "NH4 (mg/m³)", PHS_frp = "FRP (mg/m³)")
+pp <- D$prof |> filter(var_sim %in% names(pv)) |> mutate(value = ifelse(var_sim %in% c("NIT_amm", "PHS_frp"), value * 1000, value),
+  var = factor(pv[var_sim], pv), cutl = cut_f(cut))
+ggplot(pp, aes(value, zb, colour = cutl)) + geom_hline(yintercept = c(20.5, HOLE), linetype = "22", colour = INK2, linewidth = 0.3) +
+  geom_path(linewidth = 0.6) + facet_grid(season ~ var, scales = "free_x") + scale_y_reverse("Depth (m)") +
+  scale_colour_manual(NULL, values = COLS) + labs(x = NULL)
+```
+
+```{r}
+#| label: hole-stats
+hs <- D$hole |> filter(date >= as.Date("2007-07-01")) |> mutate(m = as.integer(format(date, "%m"))) |> group_by(cut, var_sim) |>
+  summarise(lo = min(value), hi = max(value), djf = mean(value[m %in% c(12, 1, 2)]), jja = mean(value[m %in% 6:8]), .groups = "drop")
+hv <- function(c, v, f) hs[[f]][hs$cut == c & hs$var_sim == v]
+```
+
+```{r}
+#| label: fig-hole-ts
+#| fig-cap: "Mean temperature and DO of the water below 25 m (the hole), draw 0 of the 28, 35 and 53.5 m basins, 2015-2022."
+#| fig-height: 4.2
+hd <- D$hole |> filter(draw == 0, var_sim %in% c("HYD_temp", "CHM_oxy"), date >= as.Date("2015-07-01"), date <= as.Date("2022-06-30")) |>
+  mutate(var = factor(c(HYD_temp = "Temperature (°C)", CHM_oxy = "DO (g/m³)")[var_sim], c("Temperature (°C)", "DO (g/m³)")), cutl = cut_f(cut))
+ggplot(hd, aes(date, value, colour = cutl)) + geom_line(linewidth = 0.45) + facet_wrap(~var, ncol = 1, scales = "free_y") +
+  scale_colour_manual(NULL, values = COLS) + scale_x_date(NULL, date_breaks = "1 year", date_labels = "%Y") + labs(y = NULL)
+```
+
+In the model, **the hole turns over every winter and stratifies weakly every summer** (@fig-prof, @fig-hole-ts):
+
+- **Temperature:** it follows the seasonal cycle of the bottom water, from about `r sprintf("%.0f", hv(53.5, "HYD_temp", "lo"))` °C in winter to `r sprintf("%.0f", hv(53.5, "HYD_temp", "hi"))` °C at the end of summer, only slightly behind the water above it.
+- **Oxygen:** in winter it is fully oxygenated (`r sprintf("%.0f", hv(53.5, "CHM_oxy", "jja"))` g/m³ in June-August). Each summer it loses oxygen: the mean below 25 m is `r sprintf("%.1f", hv(53.5, "CHM_oxy", "djf"))` g/m³ in December-February, and in most summers the whole hole is anoxic for one to three months, in every basin that includes it. Autumn mixing re-oxygenates it.
+- **Nutrients:** NH₄ and FRP build up in the deepest layers in summer (in the full basin, about 350 and 100 mg/m³ at 40-50 m in January-March) and are mixed away in winter.
+- **Share of the lake's P:** small because the hole's volume is tiny. Averaged over the year it holds `r sprintf("%.2f", mv("tp_hole_share_pct", 53.5))`% of the lake's TP in the full basin and `r sprintf("%.2f", mv("tp_hole_share_pct", REF))`% in the 28 m basin.
+
+So the modelled hole is not a stagnant monimolimnion. It is a small extension of the seasonal hypolimnion that is concentrated in a tiny volume. Its high summer concentrations are what inflate the uncapped BOT metrics (@sec-botcap). Its effect on the rest of the lake comes mainly through the zone 1 sediment fluxes, because its many thin layers dominate the water conditions that GLM gives that zone (@sec-zones). It does not export nutrients in any appreciable quantity, which is why the physics and nutrient budgets change little between 28 and 53.5 m.
+
+Whether the real hole behaves like this is not known. There are no profiles below about 22 m in the calibration data, and a hydrothermal crater may receive geothermal heat or water that the model does not include. The model's representation of the hole is therefore unconstrained, which is a further reason not to give it weight in calibration.
+
+# Test 2: where does shortening the basin start to matter? {#sec-trunc}
+
+```{r}
+#| label: trunc-setup
+TD <- readRDS(here::here("website", "data", "hyps_test", "trunc_data.rds"))
+TT <- TD$tests; TC <- sort(unique(TT$cut))
+tv <- function(q, c, f = "pct") TT[[f]][TT$q == q & TT$cut == c & TT$kind != "series"][1]
+pc <- function(q, c) sprintf("%+.0f%%", tv(q, c))
+```
+
+## Design
+
+Test 1 could not separate 25 m from 28 m: with three runs per basin the smallest possible permutation p-value is 0.1, and five cuts cannot locate a threshold. Test 2 asks a narrower question, **model against model**: how deep must the basin be before cutting it shallower changes the simulation, compared with the full basin and with the same parameters?
+
+- **Basins:** the survey cut at `r paste(TC, collapse = ", ")` m, built as in test 1. The steps are 1 m from 20 to 28 m (the end of the basin floor and the 27 m observations) and wider below. The full basin (53.5 m) is the reference.
+- **Runs:** `r D$meta$params` in every basin, five draws per basin (draw 0 unperturbed, draws 1-4 with the sediment flux parameters multiplied by 1 + 10⁻⁹ ε), 75 runs. Draws 0-2 are the runs of test 1. The comparison covers July 2003 to June 2022.
+- **Quantities defined identically in every basin:**
+  - daily profiles at fixed depths below the surface (1-19.5 m, which every basin has, and 20.5-26 m where the basin is deep enough);
+  - daily means over the **common volume**, the water from 0 to 19.5 m, which is the same water in every basin;
+  - the surface layer and the near-bed layer (17-19.5 m, the buoy's bottom sensors);
+  - stratification (Δρ > 0.2 kg/m³), thermocline depth and heat content;
+  - sediment oxygen demand and nutrient release by zone, whole-lake fluxes and exports.
+- **Statistics:** each cut is compared with the full basin using all 126 ways of splitting the 10 runs into two groups of 5 (smallest p about 0.008). Daily series use an energy-distance test on the RMSD between runs; annual quantities use the difference in means. The size of a shift is reported as a percentage, and as an **effect** in units of the full basin's interannual SD.
+
+## Significance is not the right criterion
+
+```{r}
+#| label: fig-trunc-share
+#| fig-cap: "Share of the compared quantities that differ significantly from the full basin (p ≤ 0.05), by cut and group. Only the 45 m basin is indistinguishable from the full one."
+#| fig-height: 3.8
+sh <- TT |> filter(cut != 53.5) |> group_by(fam, cut) |> summarise(share = mean(p <= 0.05), .groups = "drop") |>
+  mutate(fam = factor(fam, c("Physics", "Oxygen & sediment", "Nutrients & phytoplankton")))
+ggplot(sh, aes(cut, share * 100)) + geom_hline(yintercept = 5, linetype = "22", colour = INK2) + geom_line(colour = "#257de0", linewidth = 0.6) +
+  geom_point(colour = "#257de0", size = 1.8) + facet_wrap(~fam) + scale_x_continuous("Basin cut (m)", breaks = c(20, 25, 30, 35, 40, 45)) +
+  labs(y = "Quantities differing from the full basin (%)") + annotate("text", x = 46, y = 9, label = "chance (5%)", size = 2.8, colour = INK2, hjust = 1)
+```
+
+Almost every quantity differs significantly from the full basin at every cut down to 40 m (@fig-trunc-share). Only the 45 m cut is indistinguishable, and below about 43 m the survey hypsograph is a needle a few square metres wide, so the 45 m and 53.5 m basins are practically the same lake.
+
+This is the model's chaos, as in test 1. A change of basin puts the run on a new trajectory, and the 10⁻⁹ draws do not span that trajectory-level variability, so the test detects shifts that are real but irregular. Chlorophyll in the common volume, for example, shifts by `r pc("chla_common", 28)` at 28 m, `r pc("chla_common", 32)` at 32 m and `r pc("chla_common", 35)` at 35 m. **A systematic truncation effect has to show as a smooth trend with the cut depth and be large enough to matter.** The rest of this section reads the results that way.
+
+## Size of the shifts
+
+```{r}
+#| label: fig-trunc-pct
+#| fig-cap: "Shift of each annual quantity or run total from the full basin (%, mean of five runs per basin), by cut depth. Filled points: p ≤ 0.05 and effect ≥ 0.25 interannual SD. Grey band: ±5%. Near-bed = 17-19.5 m; common volume = 0-19.5 m."
+#| fig-height: 8
+QL <- c(thermo_djf = "Thermocline, Dec-Feb", strat_days = "Stratified days", heat_common = "Heat content, common volume",
+        anoxic_days = "Anoxic days, near-bed", bot_do_min = "Annual min DO, near-bed", sod_z1 = "SOD, zone 1",
+        nh4_z1 = "NH4 release, zone 1", po4_z1 = "PO4 release, zone 1", x_sed_amm = "NH4 release, whole lake",
+        nh4_bot_max = "NH4 annual max, near-bed", frp_bot_max = "FRP annual max, near-bed", tp_common = "TP, common volume",
+        x_export_tp = "TP export", tn_common = "TN, common volume", chla_common = "Chl-a, common volume")
+pp <- TT |> filter(q %in% names(QL), kind != "series", cut != 53.5) |>
+  mutate(q = factor(QL[q], QL), sig = ifelse(kind == "run total", p <= 0.05, affected))
+ggplot(pp, aes(cut, pct)) + annotate("rect", xmin = -Inf, xmax = Inf, ymin = -5, ymax = 5, fill = "#f2f2f2") +
+  geom_hline(yintercept = 0, colour = INK2, linewidth = 0.3) + geom_line(colour = "#257de0", linewidth = 0.5) +
+  geom_point(aes(fill = sig), shape = 21, colour = "#257de0", size = 1.9) + scale_fill_manual(values = c(`TRUE` = "#257de0", `FALSE` = "white"), guide = "none") +
+  facet_wrap(~q, ncol = 3, scales = "free_y") + scale_x_continuous("Basin cut (m)", breaks = c(20, 25, 30, 35, 40, 45)) + labs(y = "Shift from the full basin (%)")
+```
+
+**Physics converges by about 24 m.** The summer thermocline is the only physical quantity with a trend: `r pc("thermo_djf", 20)` at 20 m and `r pc("thermo_djf", 22)` at 22 m, then 2% or less from 24 m with no trend beyond 25 m. Stratified days change by at most 5% at any cut, and heat content not at all.
+
+**Lake-scale nutrients barely depend on the cut.** TP in the common volume and TP export shift by 6% or less at every cut and by about 3.5% or less from 24 m, with no trend. TN changes by 2.4% or less. The near-bed NH₄ and FRP maxima rise sharply in the shallowest cuts (`r pc("nh4_bot_max", 20)` and `r pc("frp_bot_max", 20)` at 20 m), then stay within about 12% with no trend from 24 m.
+
+**Near-bed oxygen and the zone 1 sediment fluxes trend smoothly all the way to 40 m, then match the full basin at 45 m.**
+
+| Quantity | 24 m | 28 m | 35 m | 40 m | 45 m |
+|---|---|---|---|---|---|
+| Anoxic days, near-bed | `r pc("anoxic_days", 24)` | `r pc("anoxic_days", 28)` | `r pc("anoxic_days", 35)` | `r pc("anoxic_days", 40)` | `r pc("anoxic_days", 45)` |
+| Annual minimum DO, near-bed | `r pc("bot_do_min", 24)` | `r pc("bot_do_min", 28)` | `r pc("bot_do_min", 35)` | `r pc("bot_do_min", 40)` | `r pc("bot_do_min", 45)` |
+| SOD, zone 1 | `r pc("sod_z1", 24)` | `r pc("sod_z1", 28)` | `r pc("sod_z1", 35)` | `r pc("sod_z1", 40)` | `r pc("sod_z1", 45)` |
+| NH₄ release, zone 1 | `r pc("nh4_z1", 24)` | `r pc("nh4_z1", 28)` | `r pc("nh4_z1", 35)` | `r pc("nh4_z1", 40)` | `r pc("nh4_z1", 45)` |
+
+: Shift from the full basin of the oxygen and zone 1 quantities. {#tbl-trunc-oxy}
+
+The 40 → 45 m step removes only about 0.03 Mm³ of water, yet it changes zone 1 SOD by about 5% across the whole 11.9 km² zone. Dilution cannot do that, which led to the check in the next section.
+
+# Why the hole steers the deep-zone fluxes {#sec-zones}
+
+```{r}
+#| label: zone-stats
+ZA <- TD$zone_avg; za <- function(c, s, f) ZA[[f]][ZA$cut == c & ZA$season == s]
+# approximate SOD factor from the zone conditions: theta^(T-20) * DO/(K+DO), with the calibrated aed_oxygen values of par_f28_best
+# (theta_sed_oxy = 1.1015, ksed_oxy = 74.46 mmol/m3 = 2.38 g/m3; calibration/all_stage/best_glm_aed_f28/aed/aed.nml)
+fsod <- function(T, O) 1.1015^(T - 20) * O / (74.46 * 32 / 1000 + O)
+bias <- function(c) fsod(za(c, "Dec-Mar", "T_count"), za(c, "Dec-Mar", "DO_count")) / fsod(za(c, "Dec-Mar", "T_area"), za(c, "Dec-Mar", "DO_area")) - 1
+```
+
+## How GLM gives a sediment zone its water
+
+With several sediment zones (`benthic_mode = 2`), GLM-AED computes each zone's fluxes per square metre from one set of overlying-water conditions, then spreads them back over the water layers the zone covers. The conditions come from `copy_to_zone()` in `src/glm_zones.F90` (checked in the GLM source, `C:/Users/mooret/Git/GLM`):
+
+- **The zone gets the plain mean of the layers inside its height range, by layer count.** Temperature, DO and every other water-column variable are summed over the layers whose height lies within the zone and divided by the number of layers. The source itself notes that the average "would ideally be based on volume weighting, rather than count-based".
+- `aed_calculate_benthic()` then computes the zone's SOD and nutrient release from that mean (`glm_aed.F90`). With the calibrated parameters, SOD scales with θ^(T−20) (θ = 1.10) and with DO/(K + DO) (K = 2.4 g/m³), so a colder or less oxygenated mean gives less SOD, while NH₄ release is inhibited by oxygen and rises as the mean DO falls.
+
+GLM layers are between `0.375` and `1.125` m thick (`min_layer_thick`, `max_layer_thick`), whatever their area. So the number of layers in a zone follows its **height range**, not its area. Zone 1 runs from 17.5 m to the bed. In the full basin, that is 36 m of height, most of it the narrow hole.
+
+## What this does in the runs
+
+```{r}
+#| label: tbl-zone
+#| tbl-cap: "Zone 1 (17.5 m to the bed) in draw 0 of the 28 m and full basins, July 2003 to June 2022, from the daily layer profiles. 'Count mean' is what GLM gives the zone; 'area mean' weights each layer by the sediment area under it."
+ZA |> filter(season %in% c("All year", "Dec-Mar")) |> arrange(season, cut) |>
+  transmute(Season = season, `Basin (m)` = cut, `Layers in zone 1` = round(n), `Layers below 22 m` = round(n_deep),
+            `Zone 1 bed area below 22 m (%)` = round(100 * ba_deep),
+            `Temp, count mean (°C)` = round(T_count, 1), `Temp, area mean (°C)` = round(T_area, 1),
+            `DO, count mean (g/m³)` = round(DO_count, 2), `DO, area mean (g/m³)` = round(DO_area, 2)) |> kable()
+```
+
+```{r}
+#| label: fig-zone-do
+#| fig-cap: "Zone 1 DO as GLM sees it (count mean of the zone's layers) and weighted by sediment area, draw 0 of the 28 m and full basins, 2015-2018."
+#| fig-height: 4.2
+zd <- TD$zone_daily |> select(date, cut, `Count mean (GLM)` = DO_count, `Area-weighted` = DO_area) |>
+  pivot_longer(-c(date, cut)) |> mutate(basin = paste(cut, "m basin"))
+ggplot(zd, aes(date, value, colour = name)) + geom_line(linewidth = 0.45) + facet_wrap(~basin, ncol = 1) +
+  scale_colour_manual(NULL, values = c(`Count mean (GLM)` = "#d6336c", `Area-weighted` = "#257de0")) +
+  scale_x_date(NULL, date_breaks = "6 months", date_labels = "%b %Y") + labs(y = "Zone 1 DO (g/m³)")
+```
+
+The full basin's zone 1 has about `r round(za(53.5, "All year", "n"))` layers, `r round(za(53.5, "All year", "n_deep"))` of them below 22 m. Those layers sit over only `r round(100 * za(53.5, "All year", "ba_deep"))`% of the zone's sediment. The 28 m basin has about `r round(za(28, "All year", "n"))` layers, `r round(za(28, "All year", "n_deep"))` below 22 m, over about the same `r round(100 * za(28, "All year", "ba_deep"))`% of the sediment (@tbl-zone).
+
+- **Weighted by sediment area, the two basins' zone 1 water is almost the same.** In summer (December-March) the area mean is `r sprintf("%.1f", za(28, "Dec-Mar", "T_area"))` °C in both, and the DO differs by only `r sprintf("%.1f", abs(za(53.5, "Dec-Mar", "DO_area") - za(28, "Dec-Mar", "DO_area")))` g/m³.
+- **The count mean that GLM uses is not.** In the full basin the cold, anoxic layers of the hole dominate it: in summer it is `r sprintf("%.1f", za(53.5, "Dec-Mar", "T_area") - za(53.5, "Dec-Mar", "T_count"))` °C colder and `r sprintf("%.1f", za(53.5, "Dec-Mar", "DO_area") - za(53.5, "Dec-Mar", "DO_count"))` g/m³ lower in DO than the area mean. In the 28 m basin the bias is `r sprintf("%.1f", za(28, "Dec-Mar", "T_area") - za(28, "Dec-Mar", "T_count"))` °C and `r sprintf("%.1f", za(28, "Dec-Mar", "DO_area") - za(28, "Dec-Mar", "DO_count"))` g/m³.
+- **These biases account for the SOD shift.** With the calibrated θ = 1.10 and K = 2.4 g/m³, the count mean lowers the summer SOD factor by about `r sprintf("%.0f", -100 * bias(53.5))`% in the full basin and `r sprintf("%.0f", -100 * bias(28))`% in the 28 m basin, a difference of about `r sprintf("%.0f", 100 * (1 - (1 + bias(53.5)) / (1 + bias(28))))`%. That is the same direction and order as the `r pc("sod_z1", 28)` difference in annual zone 1 SOD between the 28 m and full basins in test 2. The estimate is for summer only, and it leaves out the feedback: lower SOD leaves more DO, which partly restores the demand. The lower count-mean DO also lifts NH₄ release in the full basin, as observed (`r pc("nh4_z1", 28)` at 28 m).
+- The trend with cut depth follows: every metre of hole adds roughly one more cold, low-oxygen layer to the count, until the hypsograph ends.
+
+The zone 1 SOD, applied over all 11.9 km² of the zone, then sets near-bed oxygen at 17-19.5 m: more SOD in a cut basin gives more anoxic days and a lower minimum DO (@tbl-trunc-oxy).
+
+**So the dependence of near-bed oxygen and the deep sediment fluxes on the cut is an artefact of the zone scheme, not a property of the lake.** In the model, the hole has a large influence on the deep basin floor only because its many thin layers count as much as the layers over the 17.5-22 m floor, which carries most of the zone's sediment.
+
+# Conclusion and choice of basin {#sec-conclusion}
+
+| Group | Depth from which the cut stops mattering | Basis |
+|---|---|---|
+| Physics (stratification, thermocline, heat) | About 24 m | Thermocline within 2% from 24 m; stratified days within 5% at every cut |
+| Lake nutrients (TP, TN, chl-a, TP export) | No practical effect from 23 m | Shifts of 6% or less, irregular |
+| Near-bed NH₄ and FRP maxima | About 24 m | Within about 12% from 24 m, no trend |
+| Near-bed oxygen, zone 1 fluxes | Only at about 45 m (the full basin) | Smooth trend to 40 m; **caused by count-averaging over zone 1** |
+| BOT chemistry, uncapped window | Artefact of where the average is taken | Fixed by capping BOT at 22 m (@sec-botcap) |
+
+**The lake model needs a basin of about 24 m.** Below that depth, nothing that reflects the lake's behaviour depends on the cut. Physics, nutrient budgets and the near-bed nutrient maxima all converge by about 24 m. The only quantities that keep changing are those that the zone averaging ties to the number of layers in the hole.
+
+**Keep the 28 m basin.** It is deeper than the 24 m the physics and nutrients need, it reaches the observations at about 27 m, and it leaves out most of the hole, which inflates the zone 1 averaging bias and has no observations to constrain it. The full basin is not the better choice: its near-bed oxygen differs from the 28 m basin's because the hole's layers dominate the zone 1 conditions, not because it represents the lake better.
+
+Consequences for the calibration:
+
+1. **Calibrated sediment parameters are specific to the basin.** The calibrated zone 1 SOD and nutrient release compensate for the count-averaging bias of the 28 m basin (about `r sprintf("%.0f", -100 * bias(28))`% on summer SOD, before the feedback). They should not be transferred to another hypsograph, or another zone layout, without recalibration.
+2. **The BOT window is capped at 22 m** in `model_target_inputs()` (applied 3 Dec 2026). On the 28 m best run, the capped deep-accumulation targets score clearly worse (hypolimnetic NH₄ z −1.4 → −2.3, BOT NH₄ maximum −0.1 → −1.0): the deep layers had been masking part of the shortfall.
+3. **The zone averaging can be fixed at its source.** Two options, each needing a recalibration of zone 1:
+   - weight the zone mean in `copy_to_zone()` by the sediment area (or volume) of each layer, as the GLM code comment already suggests;
+   - split zone 1 at about 22 m, so that the hole's layers form their own zone with its own, small area.
+
+   With either option, the deep-zone fluxes should no longer depend on how much of the hole is included, and the choice of cut could be made on observation coverage alone.
+
+Caveat: test 2 used one parameter set (`r D$meta$params`). The size of the averaging bias depends on how different the hole's water is from the basin floor's, so it would change somewhat with other SOD parameters.
+
+::: {.callout-note collapse="true"}
+## Files
+
+- **Basins:** `calibration/hyps_test/00_make_bases.R` (15 cuts; writes `hyps_cuts.csv`; the test 1 table is `hyps_cuts_test1.csv`).
+- **Parameter draws:** `calibration/hyps_test/01_make_pars.R` (5 per basin).
+- **Runs:** `calibration/hyps_test/run_hyps_test.sh` (75 runs, about 8 min each), with the per-run extraction `04_extract.R` (`extract/<tag>.rds`).
+- **Test 1 metrics and page data:** `02_analyse.R`, `03_report_data.R` (`website/data/hyps_test/report_data.rds`).
+- **Test 2 analysis:** `05_truncation_analysis.R` (`truncation_tests.csv`, `truncation_critical.csv`, `figs/trunc_*.png`); notes `NOTE_truncation_design.md` and `NOTE_truncation_results.md`.
+- **Zone averaging check:** `06_zone_average_check.R` (`zone_average_check.csv`, `website/data/hyps_test/trunc_data.rds`).
+- **GLM source:** `src/glm_zones.F90` (`copy_to_zone`, `calc_zone_areas`) and `src/glm_aed.F90` (benthic zone loop and flux disaggregation).
+:::
