@@ -71,6 +71,7 @@ tar_source(
     here::here("R", "read_electro_fishing.R"),
     here::here("R", "download_arcgis_layer.R"),
     here::here("R", "read_river_wq.R"),
+    here::here("R", "read_lake_chem_hist.R"),
     here::here("R", "wq_synthesis_helpers.R"),
     here::here("R", "wq_target_metrics.R"),
     here::here("R", "strat_drivers.R"),
@@ -782,6 +783,18 @@ list(
       sf::st_geometry(bb) <- "geometry"
       bb
     }
+  ),
+  tar_target(
+    rotorua_catchment_aerial_raster_file, {
+      r <- aemetools::get_raster_tile(rotorua_catchment_bbox,
+                                 layer_id = 106414,
+                                 zoom = 14, 
+                                 key = Sys.getenv("LINZ_KEY"))
+      outfile <- here::here("data", "processed", "rotorua_catchment_aerial_raster.tif")
+      terra::writeRaster(r, outfile, overwrite = TRUE)
+      outfile
+    },
+    format = "file"
   ),
   
   tar_target(
@@ -2371,6 +2384,18 @@ list(
     format = "file"
   ),
   tar_target(lake_chem_2026, read_lake_chem_2026(lake_chem_2026_file)),
+  # Historical lake chemistry 1965-2022 (NIWA BCT21 1967-93, 1975-77 survey, 1992-94 A-sites, BOPRC LakeWatch/LabStar
+  # Sites 2 & 5 1982-2017, BOPRC export 2016-22; R/read_lake_chem_hist.R). The workbook stays the master record:
+  # the file only fills Site 2/5 dates and variables the workbook lacks (lake_chem_all). BCT21 is kept separate.
+  tar_target(
+    lake_chem_hist_file,
+    file.path(data_raw_dir, "bop_wq", "LakeRotorua_chemistry_1965-2022.csv"),
+    format = "file"
+  ),
+  tar_target(lake_chem_hist, read_lake_chem_hist(lake_chem_hist_file)),
+  tar_target(lake_chem_all, reconcile_lake_chem(lake_chem_2026, lake_chem_hist)),
+  tar_target(lake_chem_bct21, bct21_chem(lake_chem_hist)),
+  tar_target(lake_chem_source_compare, compare_lake_chem_sources(lake_chem_2026, lake_chem_hist)),
   tar_target(
     lake_ctd_2026_file,
     file.path(pc10_data_dir, "Lake Rotorua S2 & S5 Profile data 2001_2026.xlsx"),
@@ -2390,7 +2415,8 @@ list(
   tar_target(alum_al_daily, read_alum_al_kg(alum_dosing_file)),
 
   #* Lake chemistry summaries ----
-  tar_target(wq_lake_long, lake_chem_long(lake_chem_2026)),
+  tar_target(wq_lake_long, lake_chem_long(lake_chem_all)),
+  tar_target(wq_bct21_long, lake_chem_long(lake_chem_bct21)),
   tar_target(wq_periods, list(
     full = c("1990-07-01", "2026-06-30"),
     pre_alum = c("1990-07-01", "2006-06-30"),
@@ -2409,7 +2435,8 @@ list(
       dplyr::group_modify(\(d, k) detect_changepoints(d$date, d$value)) |>
       dplyr::ungroup()
   ),
-  tar_target(lake_tli_annual, tli_annual(lake_chem_2026)),
+  tar_target(lake_tli_annual, tli_annual(lake_chem_all)),
+  tar_target(lake_tli_bct21, tli_annual(lake_chem_bct21) |> dplyr::filter(site == "BCT21 (NIWA)")),
 
   #* Profiles: CTD (2003-2026) and buoys (2007-2026) ----
   tar_target(

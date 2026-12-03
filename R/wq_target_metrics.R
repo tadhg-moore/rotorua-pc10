@@ -136,7 +136,10 @@ log_scale_metrics <- c("bot_nh4_max", "bot_drp_max", "hyp_flux_nh4", "hyp_flux_d
 #'   signatures over, e.g. 2004:2006 for the pre-alum record. Every input is cut to these years, and the
 #'   alum-era cut (hy >= 2007) of the bottom maxima, BOT - INT excess and seasonality is then not applied.
 #'   Metrics whose fixed periods fall outside the years come out NA. NULL (default): the full record as before.
-wq_target_signatures <- function(prof_daily, thermal_daily, chem_long, hod = NULL, hflux = NULL, years = NULL) {
+#' @param hflux_pairs optional data frame (site, variable, date0, date) of the observed qualifying accumulation pairs
+#'   (calibration/wq_targets/obs_hflux_pairs.rds). For model runs: the hyp_flux metrics then use the model's gain (chem_long) on exactly
+#'   these pairs (hflux_on_pairs()) instead of re-selecting pairs on the model's own stratification. NULL: as before.
+wq_target_signatures <- function(prof_daily, thermal_daily, chem_long, hod = NULL, hflux = NULL, years = NULL, hflux_pairs = NULL) {
   out <- list()
   put <- function(m, s) out[[m]] <<- s
   mon <- function(d) as.integer(format(d, "%m"))
@@ -244,14 +247,70 @@ wq_target_signatures <- function(prof_daily, thermal_daily, chem_long, hod = NUL
     s <- .spread_stat(-h$rate); put("do_decline_rate", s)
     put("ahod", .log_stat(h$ahod))
   }
-  if (!is.null(hflux) && nrow(hflux)) {
-    put("hyp_flux_nh4", .log_stat(hflux$flux[hflux$variable == "nh4" & hflux$flux > 0]))
-    put("hyp_flux_drp", .log_stat(hflux$flux[hflux$variable == "drp" & hflux$flux > 0]))
+  # Hypolimnetic accumulation: since 2026-12-02 only pairs stratified throughout ("continuous": daily Δρ on >= 80% of the
+  # days between the two samples and at most one mixed day, the rule of the hyp-flux-class chunk in
+  # website/lake-water-quality-synthesis.qmd and calibration/NOTE_sediment_flux_ranges.md). Gains in interrupted pairs are
+  # release minus an unknown loss to mixing. Obs: classified with the buoy Δρ; model: with its own thermal_daily, so the two
+  # are like for like. options(rotorua.hflux_pairs = "positive") restores the earlier all-positive-pairs definition.
+  # hflux_pairs (model runs, since 2026-12-03): the observed qualifying pairs (freeze_hflux_pairs.R). The model is scored on exactly
+  # these pairs with the observed hypolimnion geometry (hflux_on_pairs(): model HYP/BOT gain x observed h_mean / days), so the term
+  # no longer depends on, or jumps with, the model's own stratification (calibration/hyps28_recal/NOTE_recal28.md).
+  if (!is.null(hflux_pairs)) {
+    pr <- hflux_pairs; if (!is.null(years)) pr <- pr[wq_hy(as.Date(pr$date)) %in% years, , drop = FALSE]
+    hf <- hflux_on_pairs(chem_long, pr)
+    put("hyp_flux_nh4", .log_stat(hf$flux[hf$variable == "nh4"]))
+    put("hyp_flux_drp", .log_stat(hf$flux[hf$variable == "drp"]))
+  } else if (!is.null(hflux) && nrow(hflux)) {
+    hf <- hflux[hflux$flux > 0, , drop = FALSE]
+    if (identical(getOption("rotorua.hflux_pairs", "continuous"), "continuous")) {
+      hf <- hf[hflux_continuous(hf$date0, hf$date, thermal_daily), , drop = FALSE]
+    }
+    put("hyp_flux_nh4", .log_stat(hf$flux[hf$variable == "nh4"]))
+    put("hyp_flux_drp", .log_stat(hf$flux[hf$variable == "drp"]))
   }
 
   vals <- dplyr::bind_rows(lapply(names(out), \(m) tibble::tibble(
     metric = m, value = unname(out[[m]]["value"]), tol = unname(out[[m]]["tol"]), n = unname(out[[m]]["n"]))))
   wq_target_definitions() |> dplyr::left_join(vals, by = "metric")
+}
+
+#' Which sampling pairs were stratified throughout (hypolimnetic accumulation)
+#'
+#' TRUE where the daily density difference `thermal_daily$d_rho` covers at least `min_cov` of the days from
+#' `date0` to `date` and at most `max_mixed` of those days are mixed (`is_stratified()` FALSE).
+hflux_continuous <- function(date0, date, thermal_daily, min_cov = 0.8, max_mixed = 1) {
+  th <- thermal_daily[is.finite(thermal_daily$d_rho), c("date", "d_rho")]
+  th <- stats::aggregate(list(d_rho = th$d_rho), list(date = as.Date(th$date)), mean)
+  vapply(seq_along(date0), function(i) {
+    d0 <- as.Date(date0[i]); d1 <- as.Date(date[i]); x <- th$d_rho[th$date >= d0 & th$date <= d1]
+    length(x) / (as.numeric(d1 - d0) + 1) >= min_cov && sum(!is_stratified(x)) <= max_mixed
+  }, logical(1))
+}
+
+#' The observed qualifying accumulation pairs: positive gain, stratified throughout (hflux_continuous() on the buoy Δρ).
+#' Frozen by calibration/wq_targets/freeze_hflux_pairs.R; used as `hflux_pairs` when scoring model runs.
+hflux_obs_pairs <- function(hflux, thermal_daily) {
+  hf <- hflux[hflux$flux > 0, , drop = FALSE]
+  hf <- hf[hflux_continuous(hf$date0, hf$date, thermal_daily), , drop = FALSE]
+  data.frame(site = hf$site, variable = hf$variable, date0 = as.Date(hf$date0), date = as.Date(hf$date), days = hf$days,
+             h_mean = hf$h_mean, flux_obs = hf$flux)
+}
+
+#' Model accumulation on the observed pairs, with the observed geometry: flux = (C(date) - C(date0)) x h_mean / days, C the
+#' model's mean of the HYP and BOT layers (as hypolimnetic_flux()) and h_mean the observed mean hypolimnion thickness of the
+#' pair. It needs neither the model's stratification nor its thermocline, so it changes smoothly with the parameters
+#' (re-selecting pairs on the model's stratification made the term jump to the NA penalty, and matching the model's own
+#' pairs left most pairs missing when the model was mixed on a sampling date). Pairs outside the model record are dropped;
+#' a non-positive gain is floored at `floor` (mg/m²/d) for the log-scale statistic.
+hflux_on_pairs <- function(chem_long, pairs, floor = 0.1) {
+  cl <- chem_long[chem_long$layer %in% c("HYP", "BOT") & chem_long$variable %in% unique(pairs$variable), , drop = FALSE]
+  if (!nrow(cl)) return(data.frame(variable = character(), flux = numeric()))
+  ch <- stats::aggregate(list(c = cl$value), list(site = cl$site, date = as.Date(cl$date), variable = cl$variable), mean)
+  key <- function(s, d, v) paste(s, as.Date(d), v)
+  c1 <- ch$c[match(key(pairs$site, pairs$date, pairs$variable), key(ch$site, ch$date, ch$variable))]
+  c0 <- ch$c[match(key(pairs$site, pairs$date0, pairs$variable), key(ch$site, ch$date, ch$variable))]
+  f <- (c1 - c0) * pairs$h_mean / pairs$days; ok <- is.finite(f)
+  data.frame(variable = pairs$variable[ok], flux = pmax(f[ok], floor))
 }
 
 #' Score a model run against the observed signatures
@@ -310,10 +369,14 @@ rmse_skill <- function(obs, sim) { ok <- is.finite(obs) & is.finite(sim); sqrt(m
 #'   (bottom layer, stratification, thermocline, anoxia, oxygen depletion) are cut
 #'   here, so a deeper model basin is not compared with a shallower observed one
 #'   (on the 25 m GNS basin this moved the summer thermocline by ~4 m).
+#' @param bot_max deepest model depth (m) in the BOT chemistry layer. BOT samples
+#'   are taken at 20-22 m; without a cap the BOT layer averages in the deep hole on
+#'   deeper basins (on the 28 m basin the uncapped BOT DRP maximum was ~55% higher;
+#'   calibration/hyps_test/NOTE_hyps_test.md). Default 22 m since 2026-12-03 (was 99).
 #' @return list(prof_daily, thermal_daily, chem_long, hod, hflux) ready for
 #'   wq_target_signatures().
 model_target_inputs <- function(sim, obs_chem, hyps, from = as.Date("2000-07-01"),
-                                int_max = 8, hyp_range = c(12, 18), bot_min = 18, buoy_max = 20.5) {
+                                int_max = 8, hyp_range = c(12, 18), bot_min = 18, buoy_max = 20.5, bot_max = 22) {
   sim <- sim[sim$date >= from, ]
   g <- function(v) sim[sim$var_sim == v, c("date", "depth", "value")]
   tmp <- g("HYD_temp"); oxy <- g("CHM_oxy")
@@ -330,7 +393,7 @@ model_target_inputs <- function(sim, obs_chem, hyps, from = as.Date("2000-07-01"
   # chemistry sampled like the observations (mg/m3)
   vmap <- c(tp = "PHS_tp", tn = "NIT_tn", drp = "PHS_frp", nh4 = "NIT_amm", nnn = "NIT_nit", chla = "PHY_tchla")
   mult <- c(tp = 1000, tn = 1000, drp = 1000, nh4 = 1000, nnn = 1000, chla = 1)
-  rng <- list(INT = c(0, int_max), HYP = hyp_range, BOT = c(bot_min, 99))
+  rng <- list(INT = c(0, int_max), HYP = hyp_range, BOT = c(bot_min, bot_max))
   keys <- obs_chem |> dplyr::filter(variable %in% names(vmap), date >= from) |>
     dplyr::distinct(site, layer, date, variable)
   chem <- dplyr::bind_rows(lapply(names(vmap), function(nm) {

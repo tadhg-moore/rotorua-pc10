@@ -36,7 +36,10 @@ format_chem_for_aeme <- function(df) {
     dplyr::mutate(Date = as.Date(Date),
                   DepthFrom = dplyr::coalesce(DepthFrom, 0),
                   # consistent 2010-2019 TP interference correction (R/read_river_wq.R)
-                  `TP (mg/m^3)` = correct_lake_tp(Date, `TP (mg/m^3)`)$tp) |>
+                  .tp_status = correct_lake_tp(Date, `TP (mg/m^3)`)$status,
+                  `TP (mg/m^3)` = correct_lake_tp(Date, `TP (mg/m^3)`)$tp,
+                  # matching DRP adjustment for the samples whose TP is corrected here (R/read_river_wq.R)
+                  `DRP (mg/m^3)` = correct_lake_drp(`DRP (mg/m^3)`, .tp_status %in% "corrected here")) |>
     dplyr::select(AquariusID, Date, DepthFrom,
                   `TP (mg/m^3)`, `TN (mg/m^3)`, `CHLA (mg/m^3)`, `NNN (mg/m^3)`,
                   `NH4-N (mg/m^3)`, `DRP (mg/m^3)`,

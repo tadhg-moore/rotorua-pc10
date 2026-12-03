@@ -36,6 +36,17 @@ store <- here::here("_targets")
 tr <- function(x) targets::tar_read_raw(x, store = store)
 
 chem    <- tr("lake_chem_2026")
+chem_all <- tr("lake_chem_all")      # workbook + historical file (Sites 2 & 5), R/read_lake_chem_hist.R
+bct     <- tr("lake_chem_bct21")     # NIWA BCT21, 1967-1993, surface
+bctl    <- tr("wq_bct21_long")
+tli_b   <- tr("lake_tli_bct21")
+srccmp  <- tr("lake_chem_source_compare")
+drp_fit_share <- srccmp |> filter(variable == "drp", match == "DRP corrected in workbook only" | (date >= as.Date("2015-07-01") & date <= as.Date("2018-09-30") & match == "identical")) |>
+  mutate(pred = pmax(0, round(-1.82249918005904 + 0.93481469334208 * hist, 1))) |>
+  summarise(m = mean(abs(pred - workbook) <= 0.1001)) |> pull(m)
+drp_adj_int <- chem |> filter(layer == "INT", tp_correction == "corrected here", is.finite(drp)) |>
+  summarise(d = mean(drp_supplied - drp)) |> pull(d)
+chist   <- tr("lake_chem_hist")
 lw      <- tr("wq_lake_long")
 ann     <- tr("wq_annual")
 trends  <- tr("wq_trends")
@@ -83,7 +94,7 @@ theme_set(
       panel.grid.minor = element_blank()
     )
 )
-pal_site <- c("Site 2" = "#0072B2", "Site 5" = "#D55E00", "Lake (mean of sites)" = "black")
+pal_site <- c("Site 2" = "#0072B2", "Site 5" = "#D55E00", "Lake (mean of sites)" = "black", "BCT21 (NIWA)" = "grey35")
 pal_layer <- c(INT = "#009E73", HYP = "#E69F00", BOT = "#CC79A7")
 var_lab <- c(tp = "TP (mg/m³)", tn = "TN (mg/m³)", drp = "DRP (mg/m³)", nh4 = "NH4-N (mg/m³)",
              nnn = "NOx-N (mg/m³)", chla = "Chl-a (mg/m³)", secchi = "Secchi (m)",
@@ -187,6 +198,7 @@ rng <- function(d) paste(format(min(d, na.rm = TRUE), "%Y-%m"), "to", format(max
 tibble::tribble(
   ~Dataset, ~Content, ~Period, ~Target,
   "BOPRC lake chemistry (S2 & S5, PC10 Jun-26)", "TP, TN, DRP, NH4, NOx, TKN, chl-a, Secchi, pH, turbidity; integrated (INT), hypolimnion (HYP), bottom (BOT)", rng(chem$date), "`lake_chem_2026`",
+  "Historical lake chemistry, 1965–2022 (NIWA and BOPRC)", "NIWA station BCT21 (surface, 1967–1993), 1975–77 survey (30 sites), 1992–94 A-sites; BOPRC LakeWatch / LabStar and export, Sites 2 & 5. Merged with the workbook (@sec-hist-merge)", rng(chist$date), "`lake_chem_hist`, `lake_chem_all`, `lake_chem_bct21`",
   "BOPRC CTD profiles (S2 & S5)", "Temperature, DO, chl fluorescence, PAR, conductivity, turbidity, 1 m bins, ~monthly", rng(ctd$date), "`lake_ctd_2026`",
   "Old buoy (2007–2022) and new LERNZmp profiler (2022–)", "Daily temperature and DO profiles, 0.5 m bins; new buoy also pH, chl, turbidity, SpC, ORP", rng(bpl$date), "`buoy_profile_long`, `buoy_profile_daily`",
   "Buoy met (old + new)", "Air temp, RH, wind, rain, SW radiation", rng(as.Date(buoymet$Date)), "`all_buoy_met_data`",
@@ -223,10 +235,11 @@ tibble::tribble(
 
 ```{r}
 #| label: fig-annual-int
-#| fig-cap: "Annual (hydrological-year) means of integrated epilimnion samples at Sites 2 and 5. Dashed lines mark the start of Utuhina (June 2006) and Puarenga (January 2010) alum dosing. Years with fewer than 6 sampled months are omitted."
+#| fig-cap: "Annual (hydrological-year) means of integrated epilimnion samples at Sites 2 and 5, and of surface samples at the NIWA station BCT21 (1967–1993, grey; surface grab samples rather than integrated tubes). Dashed lines mark the start of Utuhina (June 2006) and Puarenga (January 2010) alum dosing. Years with fewer than 6 sampled months are omitted."
 #| fig-height: 8
 v <- c("tp", "drp", "pp", "tn", "nh4", "nnn", "org_n", "chla", "secchi")
-ann |>
+bann <- annual_summary(bctl, site, layer, variable)
+bind_rows(ann, bann) |>
   filter(layer == "INT", variable %in% v) |>
   mutate(variable = factor(var_lab[variable], var_lab[v])) |>
   ggplot(aes(hy, mean, colour = site)) +
@@ -237,6 +250,20 @@ ann |>
   labs(x = "Hydrological year", y = NULL, colour = NULL) +
   theme(legend.position = "bottom")
 ```
+
+```{r}
+#| label: bct-numbers
+bdec <- function(v, y0, y1) { x <- bann$mean[bann$variable == v & bann$hy >= y0 & bann$hy <= y1]; if (length(x)) stats::median(x) else NA_real_ }
+bct_tli <- function(y0, y1) stats::median(tli_b$tli3[tli_b$hy >= y0 & tli_b$hy <= y1], na.rm = TRUE)
+```
+
+**Before 1990 (NIWA station BCT21).** The historical file extends the surface record back to 1967 (@sec-hist-merge). Medians of the annual means:
+
+- **TP** was about `r sprintf("%.0f", bdec("tp", 1968, 1979))` mg/m³ in 1968–1979 and `r sprintf("%.0f", bdec("tp", 1980, 1989))` mg/m³ in the 1980s. **DRP** was `r sprintf("%.0f", bdec("drp", 1968, 1979))` and `r sprintf("%.0f", bdec("drp", 1980, 1989))` mg/m³.
+- **TN** was about `r sprintf("%.0f", bdec("tn", 1973, 1979))` mg/m³ in the 1970s and `r sprintf("%.0f", bdec("tn", 1980, 1989))` mg/m³ in the 1980s.
+- **Chl-a** was `r sprintf("%.0f", bdec("chla", 1968, 1979))` and `r sprintf("%.0f", bdec("chla", 1980, 1989))` mg/m³, and **Secchi** `r sprintf("%.1f", bdec("secchi", 1968, 1979))` and `r sprintf("%.1f", bdec("secchi", 1980, 1989))` m.
+- **TLI3** at BCT21 had a median of `r sprintf("%.1f", bct_tli(1973, 1979))` in the 1970s and `r sprintf("%.1f", bct_tli(1980, 1993))` in 1980–1993 (@fig-tli).
+- BCT21 values are surface grab samples rather than 0–6 m integrated tubes, and NIWA rather than BOPRC analyses. Where both were sampled (Secchi from 1982, nutrients 1990–1993), BCT21 TP, TN and Secchi read close to Sites 2 and 5 (@fig-bct-overlap), so the early record can be read alongside the later one, with that caveat.
 
 **Phosphorus.**
 
@@ -322,7 +349,7 @@ trends |>
   - TN is increasing by about 1.5–1.8 %/yr.
   - Chl-a is increasing by about 3–4 %/yr.
   - Secchi depth is decreasing at Site 5.
-- **DRP over the last decade.** The significant DRP increase over 2016–2026 is driven by the many zero values reported in 2015–2019 (@sec-dq). It should not be read as a real increase.
+- **DRP over the last decade.** The significant DRP increase over 2016–2026 is driven by the many zero values reported in 2015–2019, which come from BOPRC's adjustment of those samples (@sec-dq, @sec-hist-merge). It should not be read as a real increase.
 - **TN:TP.** The ratio has risen from about 25 to about 40 (molar). P limitation has strengthened under alum dosing.
 
 ### Bottom waters and internal loading
@@ -369,7 +396,7 @@ ann |>
 
 ```{r}
 #| label: fig-tli
-#| fig-cap: "Annual TLI3 (chl-a, TP, TN) by site, and the lake 3-year rolling mean against the Rotorua target of 4.2. The grey line is TLI4 (including Secchi) for comparison."
+#| fig-cap: "Annual TLI3 (chl-a, TP, TN) by site, and the lake 3-year rolling mean against the Rotorua target of 4.2. The grey line is TLI4 (including Secchi) for comparison. Grey points and the dashed line: TLI3 and its 3-year mean at the NIWA station BCT21 (1973–1993, surface samples)."
 lake_tli <- tli |> filter(site == "Lake (mean of sites)")
 ggplot() +
   geom_hline(yintercept = 4.2, linetype = 2, colour = "darkgreen") +
@@ -378,6 +405,8 @@ ggplot() +
              aes(hy, tli3, colour = site), size = 1.5, alpha = 0.7) +
   geom_line(data = lake_tli, aes(hy, tli3_3yr), colour = "black", linewidth = 1) +
   geom_line(data = lake_tli, aes(hy, tli4_3yr), colour = "grey50", linewidth = 0.6) +
+  geom_point(data = tli_b, aes(hy, tli3, colour = site), size = 1.5, alpha = 0.8) +
+  geom_line(data = tli_b, aes(hy, tli3_3yr), colour = "grey35", linewidth = 1, linetype = "22") +
   annotate("text", x = 1996, y = 4.17, label = "Target 4.2", colour = "darkgreen", hjust = 0, vjust = 1) +
   scale_colour_manual(values = pal_site) +
   labs(x = "Hydrological year", y = "TLI", colour = NULL)
@@ -385,7 +414,8 @@ ggplot() +
 
 **The TLI trajectory.**
 
-- **Peak.** The 3-year TLI3 peaked at 5.0 in 2004–2006.
+- **Before 1993 (BCT21, surface samples).** The 3-year TLI3 rose from about `r sprintf("%.1f", tli_b$tli3_3yr[tli_b$hy == 1976])` in the mid-1970s to `r sprintf("%.1f", max(tli_b$tli3_3yr, na.rm = TRUE))` in `r tli_b$hy[which.max(tli_b$tli3_3yr)]`, and fell to about `r sprintf("%.1f", tli_b$tli3_3yr[tli_b$hy == max(tli_b$hy)])` by `r max(tli_b$hy)`. The fall coincides with the end of treated sewage discharge to the lake in 1991. The lake was therefore about as eutrophic in the mid-1980s as at the 2004–2006 peak.
+- **Peak.** The 3-year TLI3 at Sites 2 and 5 peaked at 5.0 in 2004–2006.
 - **Fall.** It fell steadily with dosing, and from 2013 to 2021 it stayed close to the target (4.10–4.25).
 - **Recent years.** Since 2022 it has stayed at 4.3–4.4.
   - 2022 was the TP excursion year.
@@ -566,7 +596,12 @@ gap_range <- format(range(gap$date[gap$date < as.Date("2016-01-01")]), "%B %Y")
 - **What this analysis does.** The pipeline applies the correction to these samples (`correct_lake_tp()` in `R/read_river_wq.R`, used by `lake_chem_2026` and `chem_aeme`). Samples already corrected by BOPRC are recognised and left alone, and the value as supplied is kept in `tp_supplied`.
   - Every TP value on this page, and in the calibration targets, is the consistently corrected value.
   - The correction lowers annual mean integrated TP by about 1.8–1.9 mg/m³ in 2011–2014, and less in 2010 and 2015, which are only partly affected. The 3-year TLI3 over 2013–2021 is now 4.10–4.25.
-- **DRP.** No correction is given or applied, so the interference remains in DRP for 2010–2019.
+- **DRP.** No DRP correction is published, but the historical file shows that BOPRC adjusted DRP in the workbook in the same samples as TP (July 2015 – September 2018 and July – September 2019). There, the workbook DRP is 1–2 mg/m³ lower than the value in the historical file, floored at 0 (@sec-hist-merge).
+  - **The adjustment fitted.** On the samples held both ways, BOPRC's values follow DRP~adj~ = 0.9348 × DRP − 1.822, rounded to 0.1 mg/m³ and floored at 0. That reproduces `r sprintf("%.0f", 100 * drp_fit_share)` % of the adjusted samples to within 0.1 mg/m³. It is the same kind of linear interference correction as for TP (0.9767 × TP − 1.468).
+  - **What this analysis does.** DRP from August 2010 to June 2015 (and June 2016) was not adjusted by BOPRC, which left a step in July 2015. The pipeline applies the fitted adjustment to the samples whose TP it corrects (`correct_lake_drp()` in `R/read_river_wq.R`) and keeps the supplied value in `drp_supplied`. Every DRP value on this page uses the adjusted record.
+  - **Effect.** Surface DRP in 2010–2015 is mostly 0–2 mg/m³ before adjustment. The adjustment sets most of it to 0, so integrated DRP in 2010/11–2014/15 falls by about `r sprintf("%.1f", drp_adj_int)` mg/m³ on average. Bottom-water DRP is lowered by about 2 mg/m³ plus 7 % of its value.
+  - The DRP correction in @hamill2022tli, if obtained, would be a better basis than this fitted one.
+  - **Model calibration.** The AEME base files used in the calibrations already held DRP adjusted this way for 2010–2015, rounded to 1 mg/m³, so they agree with this fit. `chem_aeme` now applies the same adjustment. The frozen water quality targets (`calibration/wq_targets/obs_inputs.rds`) were refrozen on 30 November 2026 with the adjusted DRP: `hyp_flux_drp` changed from 2.43 to 2.60 mg P/m²/d and `bot_drp_max` from 20.3 to 19.0 mg/m³.
 
 #### Reporting resolution
 
@@ -595,7 +630,7 @@ p1 + p2
 **Lake record.** The lake record has at least three visible reporting regimes:
 
 1. **To about 2014.** Values are whole numbers in mg/m³, with detection limits of 0.5–1 mg/m³.
-2. **2015–2020.** Many DRP values are reported as 0, with occasional −1 values in DRP, NOx and NH₄. TP is reported as non-integer values (e.g. 14.159744 and 16.113176). These are interference-corrected values: 16.113176 is the corrected value of a measured 18 mg/m³ (see the TP correction above).
+2. **2015–2020.** Many DRP values are reported as 0, with occasional −1 values in DRP, NOx and NH₄. The zeros in DRP come from BOPRC's adjustment of the 2015–2018 values, which floors them at 0 (@sec-hist-merge). Since the same adjustment is now applied to 2010–2015 here, those years also have many zeros in @fig-dq. TP is reported as non-integer values (e.g. 14.159744 and 16.113176). These are interference-corrected values: 16.113176 is the corrected value of a measured 18 mg/m³ (see the TP correction above).
 3. **From 2021.** All nutrients are reported to 0.1 mg/m³.
 
 **Effects on trends.**
@@ -614,6 +649,66 @@ p1 + p2
   - Ask BOPRC to apply the lake TP correction to August 2010 – June 2015 at source (this analysis already applies it).
   - Obtain the lake DRP correction from @hamill2022tli.
   - Analyse river TP and DRP within the method periods (before August 2010, August 2010 – September 2019, after October 2019) rather than across them.
+
+#### The historical file and how it was merged {#sec-hist-merge}
+
+The file `LakeRotorua_chemistry_1965-2022.csv` (`lake_chem_hist`, `R/read_lake_chem_hist.R`) combines `r format(nrow(chist), big.mark = ",")` measurements from `r length(unique(chist$dataset))` datasets:
+
+- **NIWA station BCT21**, surface samples and Secchi, 1967–1993;
+- **NIWA surveys**: 30 sites in 1975–1977 and the A-sites in 1989–1994;
+- **BOPRC LakeWatch and LabStar**, Sites 2 and 5, 1982–2017;
+- **BOPRC export**, Sites 2 and 5, 2016–2022.
+
+**How it was merged** (`lake_chem_all`).
+
+- **The BOPRC S2 & S5 workbook stays the master record.** It is the current release, its layers are assigned by BOPRC, and its TP carries the 2010–2019 correction.
+- **The historical file only fills gaps.** A Site 2 or Site 5 value is added only where the workbook has no value of that variable at that site in the same calendar month, in any layer. So a sample is never counted twice when the two sources give it different layers or dates a few days apart. Extra campaigns that BOPRC left out of the workbook, such as weekly sampling in February–May 2019, do not re-weight months that are already sampled.
+- **Added values:**
+  - quarantined values (flagged suspect in the file) are dropped;
+  - values below detection are set to half the reported limit;
+  - several depths in one layer on one date are averaged (Tube and Surface → INT, Shallow and Mid → HYP, Deep and Bottom → BOT);
+  - TP from August 2010 to September 2019 is corrected with `correct_lake_tp()`. The historical file holds the uncorrected values throughout, including 2015–2019, which BOPRC corrected in the workbook.
+- **BCT21 is kept as a separate site** (`lake_chem_bct21`). It is used in @fig-annual-int and @fig-tli, but not in the Site 2 and 5 statistics, trends or calibration targets.
+- The 1975–1977 survey and the A-sites are in `lake_chem_hist` but are not used on this page.
+
+```{r}
+#| label: tbl-hist-compare
+#| tbl-cap: "Samples held by both the workbook and the historical file (Sites 2 and 5, matched by site, date, layer and variable). Share of matched values by agreement class. 'TP / DRP corrected in workbook only' are values from July 2015 – September 2018 and July – September 2019, which BOPRC corrected in the workbook but not in the historical file."
+srccmp |>
+  mutate(variable = ifelse(is.na(var_lab[variable]), variable, var_lab[variable])) |>
+  count(variable, match) |>
+  group_by(variable) |> mutate(n_all = sum(n), pct = 100 * n / n_all) |> ungroup() |>
+  select(-n) |>
+  pivot_wider(names_from = match, values_from = pct, values_fill = 0) |>
+  rename(`Matched (n)` = n_all) |>
+  kable(digits = 0)
+```
+
+```{r}
+#| label: fig-bct-overlap
+#| fig-cap: "BCT21 (NIWA, surface) against Sites 2 and 5 (BOPRC, integrated or near-surface) in the same calendar month, where both were sampled (Secchi from 1982, nutrients and chl-a 1990–1993). Points on the 1:1 line would mean the two records are interchangeable."
+#| fig-height: 3.5
+mon <- function(d) d |> mutate(ym = format(date, "%Y-%m")) |> group_by(site, ym, variable) |> summarise(value = mean(value), .groups = "drop")
+ov <- mon(bctl |> filter(variable %in% c("tp", "tn", "chla", "secchi"))) |> select(ym, variable, bct = value) |>
+  inner_join(mon(lw |> filter(layer == "INT", site %in% c("Site 2", "Site 5"), variable %in% c("tp", "tn", "chla", "secchi"))) |>
+               rename(other = value), by = c("ym", "variable"))
+ov_r <- ov |> group_by(variable) |> summarise(n = n(), ratio = median(bct / other), .groups = "drop")
+ggplot(ov, aes(other, bct, colour = site)) +
+  geom_abline(linetype = 2, colour = "grey50") + geom_point(size = 1.6, alpha = 0.8) +
+  facet_wrap(~ factor(var_lab[variable], var_lab[c("tp", "tn", "chla", "secchi")]), scales = "free", nrow = 1) +
+  scale_colour_manual(values = pal_site) +
+  labs(x = "Site 2 / Site 5, same month", y = "BCT21, same month", colour = NULL)
+```
+
+**What the comparison shows.**
+
+- **Most matched values are identical**: `r sprintf("%.0f", 100 * mean(srccmp$match == "identical"))` % across all variables, and `r sprintf("%.0f", 100 * mean(srccmp$match %in% c("identical", "within 5%")))` % within 5 %.
+- **The differences have known causes:**
+  - **TP in 2015–2019.** The file holds the uncorrected values (`r sum(srccmp$match == "TP corrected in workbook only")` values).
+  - **DRP in the same samples** is 1–2 mg/m³ lower in the workbook than in the file, floored at 0 (`r sum(srccmp$match == "DRP corrected in workbook only")` values). BOPRC evidently adjusted DRP together with TP. That adjustment is the source of the many DRP zeros in 2015–2019 (@fig-dq). This analysis now applies the same adjustment to August 2010 – June 2015 (@sec-dq).
+  - **Bottom samples in 1993–2016.** Where several deep depths were sampled on one date, the file's mean differs from the single depth the workbook keeps as BOT. Most of the remaining NH₄, NOx and TKN differences are of this kind.
+- **Added to Sites 2 and 5**: `r format(sum(chem_all$source != "workbook"), big.mark = ",")` sample rows (site, date and layer), mostly Secchi from 1982 and nutrients before the workbook record starts (1985–1990 at Site 2, 1996 at Site 5). The record at Site 2 now starts in `r format(min(chem_all$date[chem_all$site == "Site 2"]), "%Y")` and at Site 5 in `r format(min(chem_all$date[chem_all$site == "Site 5"]), "%Y")`.
+- **BCT21 against Sites 2 and 5** (same month, up to 1993): the median BCT21 / site ratio was `r paste0(sprintf("%.2f", ov_r$ratio), " for ", c(tp = "TP", tn = "TN", chla = "chl-a", secchi = "Secchi")[ov_r$variable], " (n = ", ov_r$n, ")", collapse = ", ")`. TP, TN and Secchi agree well; chl-a has too few matched months to judge.
 
 ## Buoy and CTD profiles {#sec-profiles}
 

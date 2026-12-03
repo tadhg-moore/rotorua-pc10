@@ -159,13 +159,26 @@ correct_lake_tp <- function(date, tp) {
   list(tp = ifelse(fix, b + a * tp, tp), status = status)
 }
 
+#' DRP adjustment matching BOPRC's 2015-2019 workbook values
+#'
+#' BOPRC adjusted DRP in the same samples as TP (Jul 2015 - Sep 2018 except Jun 2016, Jul-Sep 2019) but
+#' published no DRP formula. Fitted on the samples held both adjusted (workbook) and unadjusted
+#' (LakeRotorua_chemistry_1965-2022.csv; n = 33 above 0, residual SD 0.03 mg/m3, 98% of all matched
+#' samples reproduced within 0.1): adjusted = 0.93481 x DRP - 1.82250, rounded to 0.1 and floored at 0.
+#' @param apply logical, which values to adjust (samples whose TP is corrected in this pipeline)
+correct_lake_drp <- function(drp, apply) {
+  a <- 0.93481469334208; b <- -1.82249918005904
+  ifelse(apply & is.finite(drp), pmax(0, round(b + a * drp, 1)), drp)
+}
+
 #' Lake chemistry from the PC10 Jun-26 "Rotorua S2 & S5 data 1989_2026.xlsx"
 #'
 #' Reads both site sheets, trims the padded headers, and returns one row per
 #' sample with snake-case names (units mg/m^3 except pH, NTU, Secchi m).
 #' `layer` is INT (integrated epilimnion), HYP (discrete hypolimnion) or BOT.
 #' TP is corrected consistently for the 2010-2019 method interference (`correct_lake_tp()`);
-#' `tp_supplied` keeps the value as supplied and `tp_correction` says what was done.
+#' `tp_supplied` keeps the value as supplied and `tp_correction` says what was done. DRP of the samples
+#' whose TP is corrected here gets the matching BOPRC adjustment (`correct_lake_drp()`; `drp_supplied`).
 read_lake_chem_2026 <- function(file) {
   sheets <- readxl::excel_sheets(file)
   sheets <- sheets[grepl("data", sheets, ignore.case = TRUE) &
@@ -188,7 +201,9 @@ read_lake_chem_2026 <- function(file) {
     ) |>
     dplyr::mutate(tp_supplied = tp,
                   tp_correction = correct_lake_tp(date, tp)$status,
-                  tp = correct_lake_tp(date, tp)$tp) |>
+                  tp = correct_lake_tp(date, tp)$tp,
+                  drp_supplied = drp,
+                  drp = correct_lake_drp(drp, tp_correction %in% "corrected here")) |>
     dplyr::arrange(site, layer, date)
 }
 
