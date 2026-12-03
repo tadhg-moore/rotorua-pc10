@@ -164,6 +164,14 @@ list(
     cue = if (identical(Sys.getenv("CI"), "true")) tar_cue(mode = "always") else tar_cue(mode = "never"),
     deployment = "main"
   ),
+  # NZFSS 2026 deck figures and the pptx download (website/figures/nzfss-*.png etc., listed in website/.gitignore): same idea, pushed by push_assets.R
+  tar_target(
+    website_assets_figures_dir,
+    sync_onedrive_folder("rotorua-pc10/website_assets/figures", here::here("website", "figures")),
+    format = "file",
+    cue = if (identical(Sys.getenv("CI"), "true")) tar_cue(mode = "always") else tar_cue(mode = "never"),
+    deployment = "main"
+  ),
   tar_target(
     aeme_onedrive_r_dir,
     sync_onedrive_folder("rotorua-pc10/R", here::here("website", "R")),
