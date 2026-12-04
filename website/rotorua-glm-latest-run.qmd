@@ -96,8 +96,8 @@ perf <- lapply(names(vars), function(v) { p <- pair(v)
 ```{r run-info-table}
 #| echo: false
 data.frame(
-  Field = c("Data source", "Output period (after spin-up)", "Spin-up", "Parameter set", "Calibration / held out", "Forcing", "Executable", "Set-up exported", "Git commit at export", "Run (local)", "Run time", "Scenarios"),
-  Value = c(data_source, paste(format(d0), "to", format(d1)), paste(meta$simulation$spin_up_days, "days (from", meta$simulation$start, ")"), meta$parameter_source,
+  Field = c("Data source", "Output period (after spin-up)", "Spin-up", "Hypsograph", "Parameter set", "Calibration / held out", "Forcing", "Executable", "Set-up exported", "Git commit at export", "Run (local)", "Run time", "Scenarios"),
+  Value = c(data_source, paste(format(d0), "to", format(d1)), paste(meta$simulation$spin_up_days, "days (from", meta$simulation$start, ")"), if (is.null(meta$hypsograph)) "not recorded" else meta$hypsograph, meta$parameter_source,
             paste(meta$calibration_period, "/", meta$held_out_period), meta$forcing, paste(meta$executable[1:2], collapse = "; "),
             paste(meta$exported, "by", meta$exported_by), paste0(meta$git_commit, if (isTRUE(meta$git_dirty)) " (uncommitted changes)" else ""),
             paste(runi$run, "by", runi$run_by), paste(runi$minutes, "min"), meta$scenarios)
@@ -174,7 +174,7 @@ bind_rows(lapply(names(grp), function(v) getv(v) |> filter(depth <= 5) |> group_
 ## Sediment fluxes and alum {#sediment}
 
 ```{r plot-sediment}
-#| fig-cap: "Simulated sediment fluxes by sediment zone (coloured lines) and the lake-wide series written by the model (black), annual means, in the units GLM-AED writes. Zone 5 has no values."
+#| fig-cap: "Simulated sediment fluxes by sediment zone (coloured lines) and the lake-wide series written by the model (black), annual means, in the units GLM-AED writes. Zone 6 (GLM writes one more zone than the model has) has no values."
 #| fig-height: 8
 fl <- c(SDF_Fsed_frp_Z = "Sediment P release (FRP flux)", SDF_Fsed_oxy_Z = "Sediment oxygen demand", ALU_bur_alp_Z = "Alum-bound P buried", ALU_res_alp_Z = "Alum-bound P released")
 z <- sed |> filter(var_sim %in% names(fl), !is.na(zone)) |> group_by(var_sim, zone, yr = as.integer(format(date, "%Y"))) |> summarise(value = mean(value, na.rm = TRUE), .groups = "drop") |> mutate(what = fl[var_sim], zone = factor(zone))
@@ -183,8 +183,12 @@ ggplot() + geom_line(data = z, aes(yr, value, colour = zone), linewidth = 0.5) +
   facet_wrap(~ what, ncol = 1, scales = "free_y") + labs(x = NULL, y = NULL, colour = "Sediment zone") + th
 ```
 
-In this configuration the sediment phosphorus release and oxygen demand are fixed rates per sediment zone (set in `aed.nml`),
-so they do not respond to oxygen or alum. The alum terms are zero before dosing starts.
+The plotted sediment P release and oxygen demand (`SDF_Fsed_*`) are the base rates per sediment zone set in `aed.nml`
+(`aed_sed_const2d`), so they are constant. The oxygen and nutrient modules scale them by temperature and overlying-water oxygen when
+they apply them (for example `theta_sed_oxy` and `ksed_oxy`). The alum terms are zero before dosing starts.
+
+The basin is the GNS survey cut at 28 m, with five sediment zones (zone 1 = 17.5 m to the bed). Why 28 m, and how the cut affects the
+deep-zone fluxes, is on the [hypsograph sensitivity page](hypsograph-sensitivity.qmd).
 
 ## Model performance summary {#performance}
 
