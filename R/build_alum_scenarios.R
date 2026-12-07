@@ -73,7 +73,7 @@ ALUM_FUTURE_SCENARIOS <- list(
   D3 = list(label = "Utuhina only",                phase = 1, scale_Puarenga = 0,   scale_Utuhina = 1),
   D6 = list(label = "Phase-out by 2032 (PC10)",    phase = 1, scale_Puarenga = 1,   scale_Utuhina = 1,
             ramp_to = "2032-06-30"),
-  D8 = list(label = "Trigger: dose when TLI3 > 4.2", phase = 1, scale_Puarenga = 1, scale_Utuhina = 1,
+  D8 = list(label = "Trigger: dose when TLI4 > 4.2", phase = 1, scale_Puarenga = 1, scale_Utuhina = 1,
             trigger = TRUE),
   D4 = list(label = "Puarenga only",               phase = 2, scale_Puarenga = 1,   scale_Utuhina = 0),
   D5 = list(label = "Seasonal, Sep-Mar only",      phase = 2, scale_Puarenga = 1,   scale_Utuhina = 1,
@@ -153,9 +153,9 @@ alum_trigger_decide <- function(tli, hy_next, threshold = 4.2, window = 1, bias 
 #' @param tli data frame hy, tli3
 #' @param hy hydrological years to decide
 #' @return named logical vector by hydrological year (names = hy)
-alum_trigger_years <- function(tli, hy = tli$hy + 1L, threshold = 4.2, window = 1, bias = 0,
+alum_trigger_years <- function(tli, hy = tli$hy + 1L, threshold = 4.2, window = 1, bias = 0, index = "tli3",
                                first_on = TRUE) {
-  on <- vapply(hy, function(y) alum_trigger_decide(tli, y, threshold, window, bias), logical(1))
+  on <- vapply(hy, function(y) alum_trigger_decide(tli, y, threshold, window, bias, index), logical(1))
   on[is.na(on)] <- first_on
   stats::setNames(on, hy)
 }
