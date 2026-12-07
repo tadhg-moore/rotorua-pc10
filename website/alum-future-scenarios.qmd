@@ -1,0 +1,225 @@
+---
+title: "Future alum dosing scenarios for the climate runs"
+subtitle: "Draft for discussion: dose, cost index and the questions each scenario answers"
+date: 2026-12-07
+format:
+  html:
+    toc: true
+    toc-depth: 3
+---
+
+## Purpose
+
+The transient climate runs ([Transient Lake Runs](transient-lake-runs.qmd)) hold alum at one fixed dose. Alum dosing is a large recurring cost, so the climate projections should also show what happens under cheaper or different dosing, and what the lake gains for each tonne of aluminium. This page proposes a set of future dosing scenarios, grounded in the 2006–2026 dosing record. It replaces the A0–A5 list in the [Climate Impact Strategy](climate-impact-strategy.qmd).
+
+We are not presenting exact cost estimates, we are presenting **cost as a relative index**: the scenario's mean tonnes of Al per year divided by business as usual (BAU = 1.0). The litres of product are given too. A NZD column can be added once a $/t Al or $/kL figure is available. The index covers product only. Plant operation, maintenance and consent monitoring are partly fixed costs, so turning a plant off saves more than its share of product. Reduced-dose scenarios save less than their index suggests.
+
+## What the record shows
+
+The dose record is `data/raw/alum_dosing/Rotorua alum dose data February 2026.xlsx` (target `alum_dosing`).
+
+Liquid alum contains 0.0564 kg Al/L (1.323 kg/L × 4.263 % Al), so 1 t Al is about 17.7 kL of product.
+
+| Hydrological year (Jul–Jun) | Puarenga (t Al) | Utuhina (t Al) | Total (t Al) | Product (kL) |
+|---|---:|---:|---:|---:|
+| 2007–2010 mean (Utuhina only) | 0 | 28.8 | 28.8 | 514 |
+| 2012 (peak) | 74.7 | 25.8 | 100.5 | 1,783 |
+| 2013–2018 mean | 45.4 | 20.6 | 66.0 | 1,170 |
+| 2019 (Puarenga stopped Aug 2018) | 6.5 | 25.6 | 32.1 | 569 |
+| 2020 (Puarenga off) | 0 | 26.2 | 26.2 | 465 |
+| 2021 (Puarenga resumed Nov 2020) | 19.9 | 19.7 | 39.6 | 703 |
+| **2022–2025 mean (the BAU reference)** | **47.3** | **27.8** | **75.1** | **1,331** |
+
+Points that shape the scenarios:
+
+- **The Puarenga plant uses about 63 % of the alum.** It is the obvious first saving, and it has already been stopped twice: from Aug 2018 to Nov 2020, and again from May 2026.
+- **The 2018–2020 pause is a natural experiment.** After about a two-year lag, lake TP roughly doubled in 2021–22 (to about 27–32 mg/m³). Summer bottom DRP climbed from about 1 to 34 mg/m³ over three summers. See [Lake WQ synthesis](lake-water-quality-synthesis.qmd).
+- **Model efficiency.** In the calibrated model (see [alum calibration](alum-calibration-stage-1.qmd)):
+  - 1 t Al removes roughly 0.25–0.3 t P over the whole system.
+  - Dosing retains about 15 t P/yr (members range 9–23).
+  - Dosing lowers TLI4 by about 0.6.
+  - Almost all of this happens in the lake, not in the stream: the in-stream reaction removes only about 2 t P/yr.
+- **Consent.** Dosing is consented for about 30 years.
+
+## Is dosing paced to flow?
+
+This check decides how the dose is encoded: as a fixed load or as a fixed concentration.
+
+**Data.**
+
+- Daily dose: from the dosing workbook.
+- Daily flow: the PC10 inflow series. This is flow at the lake end of each stream, not the plants' own meters.
+- Puarenga DRP: sampled monthly at FRI, above the plant. Each sample is paired with the dose on its day.
+
+Script: `calibration/alum/53_dose_pacing.R`. Tables are in `data/alumfuture/dose_pacing_*.csv`.
+
+| Stream, period | Elasticity, whole period | Elasticity, short-term | Dose on high-flow days ÷ local median | Days dose same as day before |
+|---|---:|---:|---:|---:|
+| Utuhina 2006–09 | −0.05 | 0.25 | 1.1 | 34 % |
+| Utuhina 2010–18 | 0.36 | 0.21 | 1.0 | 69 % |
+| Utuhina 2018–26 | 0.48 | 0.06 | 1.0 | 85 % |
+| Puarenga 2010–18 | 0.14 | −0.05 | 1.0 | 60 % |
+| Puarenga 2020–26 | 0.31 | 0.00 | 1.0 | 81 % |
+
+How to read the columns:
+
+- **Elasticity** is the slope of log(dose) against log(flow) on dosing days. 1 means flow-paced and 0 means a fixed dose.
+- **Short-term** elasticity compares each day with its 31-day median, so it picks up response to individual events.
+- **High-flow days** are days with flow above 1.5 × the local median. On these days flow was about 1.9 × the median.
+
+**Findings.**
+
+- **No response to floods since about 2014.** On the median high-flow day the dose did not change, while flow nearly doubled. In recent years the dose is unchanged from the day before on 75–95 % of days. The plants run at manual setpoints that are changed every few weeks.
+- **The only flow pacing was early.** The Utuhina followed events in HY2008 and HY2011–13: short-term elasticity was 0.6–0.9, and dose rose 1.7–1.9× on high-flow days. That operation stopped by HY2014.
+- **Some response between years, none within a year.** Within a year, monthly dose did not follow monthly flow. With year effects removed, monthly elasticity was 0.0 ± 0.1 for the Puarenga and 0.2 ± 0.2 for the Utuhina in 2021–26. Between years there is a weak link: annual tonnes against annual flow give Spearman 0.45 (Utuhina) and 0.58 (Puarenga), with 13–16 years. Setpoints were raised in wet years such as HY2023, but not in proportion to flow.
+- **No DRP pacing at the Puarenga** (149 sample days).
+  - The dose does not follow DRP concentration (Spearman −0.09).
+  - It follows DRP load only weakly (0.22), and about as well as it follows flow (0.24), because DRP load is mostly flow.
+  - The dosed Al:DRP ratio is a median 26 mol/mol (IQR 18–32). This is close to the ratio at which the model's in-stream binding rule reaches its maximum (R = 23).
+
+**Decision for the scenarios.** A fixed daily load, set by day of year, is the right encoding for business as usual: dosing has run at near-constant setpoints since about 2014. A flow-paced or DRP-paced dose would describe a different, automated way of running the plants. It could be added later as its own scenario, but not as BAU.
+
+![Daily flow and dose in HY2023: the dose changes in manual steps and does not respond to floods.](images/alumfuture/dose_pacing_hy2023.png)
+
+![Elasticity of dose to flow by hydrological year.](images/alumfuture/dose_pacing_elasticity.png)
+
+## Scenarios
+
+All scenarios follow the dose record to its end (Feb 2026), then BAU until **1 Jul 2026**, then the scenario. BAU is the mean daily product volume by day of year over hydrological years 2022–2025. Days when the plant was off are included, so normal downtime is part of BAU. The dose is held as a load (L/day), so every climate branch receives the same tonnes of Al and the cost index does not depend on climate. Flow scaling changes only the concentration in the stream.
+
+| Code | Scenario | t Al/yr 2027–50 | t Al/yr 2051–99 | Cumulative t Al 2027–99 | Cost index 2027–50 | Question |
+|---|---|---:|---:|---:|---:|---|
+| **D0** | Stop dosing from Jul 2026 | 0 | 0 | 0 | 0 | How large and how long is the legacy response, and where does the lake settle without alum? |
+| **D1** | BAU: both streams as in 2022–25 | 75.1 | 75.1 | 5,481 | 1.00 | Reference |
+| **D2** | Half dose, both streams | 37.5 | 37.5 | 2,740 | 0.50 | Shape of the dose–response curve (with D0 and D1): is the first or the second half of the dose worth more? |
+| **D3** | Utuhina only (Puarenga off, as now) | 27.8 | 27.8 | 2,027 | 0.37 | What does the Puarenga plant buy? This repeats 2019–20 under future climates |
+| **D6** | Linear phase-out to zero by Jun 2032 (PC10 target year) | 9.3 | 0 | 224 | 0.12 | Can PC10 catchment reductions replace alum, and does the lake hold the target after exit? |
+| **D8** | Trigger: dose at BAU in a year when last year's model TLI4 > 4.2, otherwise off | output | output | output | output | Least-cost dosing that keeps the target, for each climate |
+| D4 | Puarenga only | 47.3 | 47.3 | 3,454 | 0.63 | What does the Utuhina plant buy? |
+| D5 | Seasonal: Sep–Mar only | 45.6 | 45.6 | 3,329 | 0.61 | Does dosing ahead of and during stratification keep most of the benefit? |
+| D7 | Pulsed: 2 years on, 2 years off | 37.6 | 38.3 | 2,780 | 0.50 | Does the sediment alum pool carry the lake through off years? (compare with D2 at the same cost) |
+| D9 | ×1.5 BAU from Jul 2040 | 90.7 | 112.6 | 7,695 | 1.21 | Upper bound: can more alum offset warming? |
+
+**Bold** = phase 1 (the first runs). D4, D5, D7 and D9 are phase 2, to run if phase 1 shows the need.
+
+![Monthly mean dose under each scenario, July 2024 to June 2036 (both streams). The dashed line is 1 July 2026. D8 is drawn with an illustrative alternate-year trigger.](images/alumfuture/alum_scenario_daily_dose.png)
+
+### The trigger scenario (D8)
+
+GLM-AED cannot change its own inflows during a run, so D8 is run in two passes by `calibration/transient/run_trigger_transient.R`.
+
+**Decision pass.** The model runs up to 1 July 2026, then one hydrological year at a time. Each year resumes from the previous year's GLM NetCDF restart file, which carries the full lake, water-quality and benthic state, including the alum pools. After each year:
+
+1. Compute that year's model TLI4 from daily 0–5 m means of chl-a, TP, TN and the light extinction coefficient (Secchi = 1.7 / Kd). Refractory DOP and DON are added back, as in the calibration.
+2. Set the next year's dose: BAU if TLI4 > 4.2, otherwise off. This is done by zeroing or restoring ALU_ala in the Puarenga and Utuhina inflow files.
+
+The decisions are written to `runs/trigger_<tag>.csv`.
+
+**Test (control climate, 2025–2028, three chunks).**
+
+- **Before the first restart:** the chunked run matched a continuous run exactly.
+- **After a restart:** the GLM restart is not bit-exact. Daily TP differed by at most 0.7 % and chl-a by up to 8 % on single days. Annual TLI3 differed by at most 0.01.
+- **Effect:** this can only flip a decision when TLI4 is within about 0.01 of 4.2. The production check reports any such flip.
+- **Run time:** about 10 s of GLM per year, so a 2026–2099 decision pass adds roughly 15–20 minutes to the production run.
+
+**Options:**
+
+- The trigger compares the model's own TLI4. In the historical run (below) it reads 0.07 above the observed TLI4 on average, and it varies less from year to year. `TRIGGER_BIAS` can correct the offset.
+- `TRIGGER_WINDOW=3` gives the 3-year rolling mean that BOPRC reports, which makes the trigger slower and closer to practice.
+
+Non-default trigger settings are refused for now, because they would need their own run tag.
+
+**Possible alternative: a graded or proportional dose.** D8 is kept as an on/off rule. An alternative is to set each year's dose by how far last year's TLI4 was from the target, rather than switching between full dose and none:
+
+- **Stepped:** for example full dose, half dose or none, as tested in the historical demonstration below.
+- **Proportional:** a dose that changes in proportion to the gap from the target.
+
+In the historical test at a target of 4.5, the stepped rule held TLI4 as well as on/off, with the same amount of alum and two changes of dose instead of 11. That would mean steadier plant operation and fewer restarts. For a rule like this to steer, rather than settle on one fixed dose, its band needs to be narrower than ±0.2 TLI4 (about ±0.1), because the model's TLI4 varies by only about 0.09 from year to year. The `graded` mode of `calibration/alum/54_trigger_hindcast.R` shows how such a rule is encoded. It would need to be ported to `run_trigger_transient.R` to be used in the climate runs.
+
+### Historical demonstration (TLI4)
+
+As a test, the trigger rule was applied to the past.
+
+- **Model:** the 28 m forward-best model (`par_f28_best`) on the 2026 PC10 inflows, with the recorded doses and the in-stream reaction, run from 1976 to 2025.
+- **Rule:** from HY2007, each stream gets its *recorded* dose in a year only if the previous year's model TLI4 was above 4.2. Otherwise it gets no dose that year. The rule can only switch the real plants off; it never adds alum.
+- **Two versions:**
+  - the raw model TLI4;
+  - the model TLI4 corrected by its mean offset from the observations (−0.07, HY2007–2025).
+- **Scripts:** `calibration/alum/54_trigger_hindcast.R` and `55_trigger_hindcast_summary.R`.
+
+| HY2007–2025 | Alum (t Al) | Saved | Years dosed | Mean TLI4 | Years TLI4 > 4.2 | Largest TLI4 rise vs recorded |
+|---|---:|---:|---:|---:|---:|---:|
+| Recorded dose (model) | 1,098 | – | 19 | 4.32 | 18 | – |
+| No alum (model) | 0 | 100 % | 0 | 4.70 | 19 | +0.51 |
+| Trigger, model TLI4 | 1,034 | 6 % | 18 (off HY2013) | 4.35 | 18 | +0.21 |
+| Trigger, bias-corrected | 888 | 19 % | 16 (off 2013, 2018, 2024) | 4.39 | 18 | +0.21 |
+| Observed | 1,098 | – | 19 | 4.26 | 10 | – |
+
+**What it shows.**
+
+- **Each year off costs about +0.2 TLI4, and the cost lingers.** After the HY2018 gap, TLI4 was 0.18 higher that year, 0.20 higher the next, and still 0.08 higher two years on. The model carries one year of no dosing into the following one or two years.
+- **The model rarely lets the trigger act.** Under the recorded dose, model TLI4 is above 4.2 in 18 of 19 years, so the trigger seldom switches off. The observed TLI4 was at or below 4.2 in 9 of the 19 years, so a trigger driven by monitoring would have switched off far more often.
+- **The model cannot judge those extra off years.** It reproduces the observed year-to-year variation only weakly (r = 0.55) and has too little variability. It also misses the 2018–20 pause response (see Caveats), so if anything it understates the cost of each off year.
+
+![Model TLI4 under the recorded dose, no alum and the trigger rule, with the observed TLI4 (circles), and the alum applied.](images/alumfuture/trigger_hindcast_tli4.png)
+
+**A looser target (TLI4 4.5): on/off versus graded.** The decision stays annual. Two rules were compared, both using the raw model TLI4:
+
+- **On/off:** the recorded dose when last year's TLI4 was above 4.5, otherwise none.
+- **Graded:** the full dose when last year's TLI4 was at least 0.2 above 4.5. Half the dose when it was within 0.2 of 4.5. None when it was 0.2 or more below. A half dose is passed through the in-stream reaction again, so binding in the stream is recalculated rather than simply halved.
+
+| HY2007–2025 | Alum (t Al) | Saved | Full / half / off years | Changes of dose | Mean TLI4 | Years > 4.5 | Highest TLI4 |
+|---|---:|---:|---|---:|---:|---:|---:|
+| Recorded dose (model) | 1,098 | – | 19 / 0 / 0 | – | 4.32 | 0 | 4.48 |
+| No alum (model) | 0 | 100 % | 0 / 0 / 19 | – | 4.70 | 19 | 4.86 |
+| Trigger 4.5, on/off | 516 | 53 % | 10 / 0 / 9 | 11 | 4.50 | 10 | 4.61 |
+| Trigger 4.5, graded | 517 | 53 % | 0 / 18 / 1 | 2 | 4.49 | 11 | 4.63 |
+
+What the comparison shows:
+
+- **Both rules hold the target.** Each keeps the model's TLI4 at about 4.5 with half the recorded alum.
+- **The on/off rule swings.** It switched 11 times in 19 years. It never stayed off more than two years running, because TLI4 rose above 4.5 within a year of stopping.
+- **The graded rule is steady and does as well.** With the 0.2 band it settled on half dose in 18 of 19 years. It used the same alum and gave the same mean and year-to-year spread of TLI4 (standard deviation 0.09), with two changes instead of 11.
+- **The band was too wide to steer.** The model's TLI4 varies by only about 0.09 a year, so a ±0.2 band rarely moved the rule off half dose. A narrower band, or a dose in proportion to the gap from the target, would be needed for real steering.
+- **The response to dose is close to linear.** Half the alum gave about half the benefit: −0.21 TLI4 compared with −0.38 for the full dose (each measured against no alum).
+
+![The 4.5 trigger rules: on/off and graded, against the recorded dose and no alum.](images/alumfuture/trigger_hindcast_tli4_t45.png)
+
+## What to report for each scenario
+
+- **Dose:** t Al/yr, kL product, cumulative t Al for 2027–50 and 2027–99, and the cost index.
+- **Lake:** annual TLI3 and TLI4, and the share of years above 4.2. Also surface TP, FRP, chl-a, cyanobacteria days, anoxic days, and P export through the Ōhau Channel.
+- **Efficiency:** change in TLI3 (and in TP) per 10 t Al relative to D0, along the D0 → D3 → D2 → D1 → D9 dose ladder, for each GCM and SSP.
+- **Timing (D0, D6, D7, D8):**
+  - years until TLI4 first exceeds 4.2 after a stop;
+  - time for TP to reach 90 % of its no-alum level;
+  - recovery time after dosing resumes.
+
+## Run design
+
+These are transient runs (2015–2099). D0, D6, D7 and D8 are about timing and legacy, which time slices cannot show.
+
+| Phase | Runs |
+|---|---|
+| 1 | 6 scenarios (D0, D1, D2, D3, D6, D8) × (control + 2–3 GCMs × SSP245, SSP585), 1 parameter member |
+| 2 | Phase 2 scenarios, plus 5 posterior members for D0, D1 and D3 on a subset |
+
+How to run a scenario:
+
+```
+ALUM_SCEN=D3 Rscript calibration/transient/run_one_transient.R ACCESS-CM2 ssp585 2015-07-01 2099-06-29
+```
+
+The run tag gains the code (`ACCESS-CM2_ssp585_D3`), the daily output gets an `alum_scen` column, and the annual dose is written to `runs/alumdose_<tag>.csv`. Without `ALUM_SCEN`, runs keep the old fixed 2021-22 concentration. The tables and the figure on this page come from `calibration/transient/alum_scenario_doses.R`.
+
+## Caveats
+
+- **The model underestimates the harm of stopping.**
+  - It misses the 2018–20 pause response: simulated TP falls when the real lake rose by about 14 mg/m³.
+  - Sediment P release is a constant flux, and there is no legacy P pool.
+  - The benthic alum capacity recovers in about a year, where the real lake took about two.
+  - So D0, D3, D6, D7 and D8 are a **lower bound** on the deterioration. They should be read that way until the sediment structure is fixed, or until the staged28 recalibration fits the pause trajectory.
+- **Wait for the recalibration before final runs.** The alum parameters are being recalibrated (staged28 stage 3, not yet run). The current transient base is the older step-3 model on the old inflows.
+- **Catchment loads are historical.** No future PC10 load pathway is applied yet, which matters most for D6. The PC10 N cut from 2032 is still open on the [Transient Lake Runs](transient-lake-runs.qmd) page.
+- **The dose is fixed as a load.** The record supports this (see *Is dosing paced to flow?*): there is no event or DRP pacing since about 2014, and only a weak tendency to raise setpoints in wet years. The scenarios may therefore slightly underestimate the dose, and so the cost, in much wetter futures.
+- **Mar–Jun 2026 is assumed at BAU.** Between the end of the record (Feb 2026) and Jul 2026 the dose is set to BAU, although the Puarenga actually stopped in May 2026. The difference is negligible for the century-scale runs, but D3 effectively describes the current situation.
