@@ -50,6 +50,194 @@ scale_alum_inflows <- function(inflows, scale = 1,
   inflows
 }
 
+# ---- Future dosing scenarios (climate runs) ----------------------------------
+# Documented in website/alum-future-scenarios.qmd. Every scenario is a daily
+# multiplier per stream on the business-as-usual (BAU) dose, which is the mean
+# daily liquid-alum volume by day of year over hydrological years 2022-2025
+# (2021-07-01 to 2025-06-30, zero-dose days included, so plant downtime is
+# kept). The dose is held as a LOAD (L/day), so the annual tonnes of Al, and so
+# the cost index, do not depend on the climate branch's flow.
+
+#' kg Al per litre of liquid alum (density 1.323 kg/L x 4.263 % Al), as in calc_alum_inflow().
+ALUM_KG_AL_PER_L <- 1.323 * 4.263 / 100
+
+#' Scenario definitions. scale_*: multiplier on BAU for each stream. months:
+#' months dosed. ramp_to: date at which a linear ramp from BAU reaches 0.
+#' on_off: c(years on, years off) cycle, counted in hydrological years from
+#' `from`. scale_from: date the scale applies from (BAU before it).
+#' trigger: dose only in hydrological years flagged on (see alum_trigger_years()).
+ALUM_FUTURE_SCENARIOS <- list(
+  D0 = list(label = "Stop dosing",                 phase = 1, scale_Puarenga = 0,   scale_Utuhina = 0),
+  D1 = list(label = "Business as usual",           phase = 1, scale_Puarenga = 1,   scale_Utuhina = 1),
+  D2 = list(label = "Half dose, both streams",     phase = 1, scale_Puarenga = 0.5, scale_Utuhina = 0.5),
+  D3 = list(label = "Utuhina only",                phase = 1, scale_Puarenga = 0,   scale_Utuhina = 1),
+  D6 = list(label = "Phase-out by 2032 (PC10)",    phase = 1, scale_Puarenga = 1,   scale_Utuhina = 1,
+            ramp_to = "2032-06-30"),
+  D8 = list(label = "Trigger: dose when TLI3 > 4.2", phase = 1, scale_Puarenga = 1, scale_Utuhina = 1,
+            trigger = TRUE),
+  D4 = list(label = "Puarenga only",               phase = 2, scale_Puarenga = 1,   scale_Utuhina = 0),
+  D5 = list(label = "Seasonal, Sep-Mar only",      phase = 2, scale_Puarenga = 1,   scale_Utuhina = 1,
+            months = c(9:12, 1:3)),
+  D7 = list(label = "Pulsed, 2 years on / 2 off",  phase = 2, scale_Puarenga = 1,   scale_Utuhina = 1,
+            on_off = c(2, 2)),
+  D9 = list(label = "Climate-compensating x1.5 from 2040", phase = 2, scale_Puarenga = 1.5,
+            scale_Utuhina = 1.5, scale_from = "2040-07-01")
+)
+
+#' Hydrological year (Jul-Jun) labelled by its ending calendar year.
+alum_hy <- function(dates) {
+  dates <- as.Date(dates)
+  as.integer(format(dates, "%Y")) + (as.integer(format(dates, "%m")) >= 7)
+}
+
+#' BAU dose: mean liquid-alum volume (L/day) by day of year for each stream.
+#' @param dosing output of read_alum_dosing() (target `alum_dosing`)
+#' @param ref length-2 dates of the reference period
+#' @return data frame md ("%m-%d", 366 rows), Puarenga, Utuhina (L/day)
+alum_bau_climatology <- function(dosing, ref = as.Date(c("2021-07-01", "2025-06-30"))) {
+  d <- as.data.frame(dosing)
+  d$Date <- as.Date(d$Date)
+  d <- d[!is.na(d$Date) & d$Date >= ref[1] & d$Date <= ref[2], ]
+  md <- format(d$Date, "%m-%d")
+  clim <- function(x) {
+    v <- tapply(x, md, mean, na.rm = TRUE)
+    if (!"02-29" %in% names(v)) v <- c(v, "02-29" = unname(v["02-28"]))
+    v
+  }
+  pu <- clim(d$puarenga_alum_l_per_day); ut <- clim(d$utuhina_alum_l_per_day)
+  all_md <- format(seq(as.Date("2024-01-01"), as.Date("2024-12-31"), "day"), "%m-%d")
+  data.frame(md = all_md, Puarenga = unname(pu[all_md]), Utuhina = unname(ut[all_md]))
+}
+
+#' Annual model TLI3 (Burns) by hydrological year from a daily surface table.
+#' Uses the 0-5 m daily means chl_surf (mg/m3), tp_surf and tn_surf (g/m3), as
+#' written by run_one_transient.R. The refractory DOP/DON that the model totals
+#' leave out are added back (DOPR_GM3 / DONR_GM3 in calibration/step3/step3_common.R).
+#' @param min_days hydrological years with fewer days are dropped
+alum_model_tli3 <- function(daily, dop_r = 0.15 * 30.974 / 1000, don_r = 9 * 14.0067 / 1000,
+                            min_days = 300) {
+  d <- daily[is.finite(daily$chl_surf) & is.finite(daily$tp_surf) & is.finite(daily$tn_surf), ]
+  hy <- alum_hy(d$Date)
+  m <- function(x) tapply(x, hy, mean)
+  a <- data.frame(hy = as.integer(names(m(d$chl_surf))), n_days = as.integer(table(hy)),
+                  chl = m(d$chl_surf), tp = (m(d$tp_surf) + dop_r) * 1000, tn = (m(d$tn_surf) + don_r) * 1000,
+                  row.names = NULL)
+  a$tl_c <- 2.22 + 2.54 * log10(a$chl); a$tl_p <- 0.218 + 2.92 * log10(a$tp); a$tl_n <- -3.61 + 3.01 * log10(a$tn)
+  a$tli3 <- (a$tl_c + a$tl_p + a$tl_n) / 3
+  # TLI4 when the daily table has the surface extinction coefficient: Secchi = 1.7 / Kd (as in
+  # calibration/historical/tli_alum.R), annual mean Secchi, Burns TLs
+  if ("extc_surf" %in% names(d)) {
+    a$secchi <- m(1.7 / d$extc_surf)
+    a$tl_s <- 5.10 + 2.27 * log10(1 / a$secchi - 1 / 40)
+    a$tli4 <- (a$tl_c + a$tl_p + a$tl_n + a$tl_s) / 4
+  }
+  a[a$n_days >= min_days, ]
+}
+
+#' Trigger decision for one hydrological year: dose when the mean TLI3 of the
+#' `window` years before it, plus `bias`, is above `threshold`. NA when none of
+#' those years has a TLI.
+#' @param tli data frame hy, tli3 (alum_model_tli3())
+#' @param bias added to the model TLI3 before the comparison (e.g. to correct a known model bias)
+alum_trigger_decide <- function(tli, hy_next, threshold = 4.2, window = 1, bias = 0, index = "tli3") {
+  x <- tli[[index]][tli$hy %in% (hy_next - window):(hy_next - 1)]
+  if (!length(x)) return(NA)
+  mean(x) + bias > threshold
+}
+
+#' Hydrological years in which the trigger scenario (D8) doses, from a table of
+#' annual TLI3 (one decision per year, as in run_trigger_transient.R). Years
+#' with no earlier TLI take `first_on`. A run's real decisions come from the
+#' chunked decision pass (GLM has no feedback), since each year's TLI depends on
+#' the earlier decisions.
+#' @param tli data frame hy, tli3
+#' @param hy hydrological years to decide
+#' @return named logical vector by hydrological year (names = hy)
+alum_trigger_years <- function(tli, hy = tli$hy + 1L, threshold = 4.2, window = 1, bias = 0,
+                               first_on = TRUE) {
+  on <- vapply(hy, function(y) alum_trigger_decide(tli, y, threshold, window, bias), logical(1))
+  on[is.na(on)] <- first_on
+  stats::setNames(on, hy)
+}
+
+#' Daily dose multiplier on BAU for each dosed stream under a future scenario.
+#' Before `from` the multiplier is 1 (the caller uses the dose record there).
+#' @param dates Date vector
+#' @param code scenario code in ALUM_FUTURE_SCENARIOS
+#' @param from first date of the scenario
+#' @param trigger_on output of alum_trigger_years(), needed for trigger scenarios
+#' @return data frame Date, Puarenga, Utuhina (multipliers)
+alum_schedule <- function(dates, code, from = as.Date("2026-07-01"), trigger_on = NULL) {
+  s <- ALUM_FUTURE_SCENARIOS[[code]]
+  if (is.null(s)) stop("unknown alum scenario ", code, call. = FALSE)
+  dates <- as.Date(dates); from <- as.Date(from)
+  fut <- dates >= from
+  hy <- alum_hy(dates)
+  f <- rep(1, length(dates))                          # common time pattern
+  if (!is.null(s$months))
+    f[fut & !as.integer(format(dates, "%m")) %in% s$months] <- 0
+  if (!is.null(s$ramp_to)) {
+    end <- as.Date(s$ramp_to)
+    r <- 1 - as.numeric(dates - from) / as.numeric(end - from)
+    f[fut] <- f[fut] * pmax(0, pmin(1, r[fut]))
+  }
+  if (!is.null(s$on_off)) {
+    k <- (hy - alum_hy(from)) %% sum(s$on_off)
+    f[fut & k >= s$on_off[1]] <- 0
+  }
+  if (isTRUE(s$trigger)) {
+    if (is.null(trigger_on)) stop("scenario ", code, " needs trigger_on (alum_trigger_years())", call. = FALSE)
+    on <- trigger_on[as.character(hy)]
+    if (anyNA(on[fut])) stop("trigger_on does not cover every hydrological year from ", from, call. = FALSE)
+    f[fut & !on] <- 0
+  }
+  sfrom <- if (is.null(s$scale_from)) from else as.Date(s$scale_from)
+  sc <- dates >= sfrom
+  data.frame(Date = dates,
+             Puarenga = ifelse(sc, s$scale_Puarenga, 1) * f * fut + !fut,
+             Utuhina  = ifelse(sc, s$scale_Utuhina,  1) * f * fut + !fut)
+}
+
+#' Daily liquid-alum dose (L/day) for each stream: the dose record up to its
+#' last date, then BAU x the scenario multiplier. Between the end of the record
+#' and `from` the dose is BAU.
+#' @param dates Date vector (the run's dates)
+#' @param dosing output of read_alum_dosing()
+#' @param code scenario code, or NULL for BAU after the record
+#' @return data frame Date, Puarenga, Utuhina (L/day)
+alum_scenario_dose <- function(dates, dosing, code = NULL, from = as.Date("2026-07-01"),
+                               ref = as.Date(c("2021-07-01", "2025-06-30")),
+                               trigger_on = NULL) {
+  dates <- as.Date(dates)
+  d <- as.data.frame(dosing); d$Date <- as.Date(d$Date); d <- d[!is.na(d$Date), ]
+  clim <- alum_bau_climatology(d, ref)
+  i <- match(format(dates, "%m-%d"), clim$md)
+  m <- if (is.null(code)) data.frame(Puarenga = 1, Utuhina = 1)[rep(1, length(dates)), ] else
+    alum_schedule(dates, code, from = from, trigger_on = trigger_on)
+  rec <- dates <= max(d$Date) & dates >= min(d$Date)
+  j <- match(dates, d$Date)
+  pick <- function(col_rec, col_clim, mult) {
+    v <- clim[[col_clim]][i] * mult
+    v[rec] <- d[[col_rec]][j[rec]]
+    v[rec & is.na(v)] <- 0
+    v
+  }
+  data.frame(Date = dates,
+             Puarenga = pick("puarenga_alum_l_per_day", "Puarenga", m$Puarenga),
+             Utuhina  = pick("utuhina_alum_l_per_day",  "Utuhina",  m$Utuhina))
+}
+
+#' Annual summary of a dose table: t Al and kL of product by hydrological year.
+alum_dose_annual <- function(dose) {
+  hy <- alum_hy(dose$Date)
+  l <- rowsum(cbind(dose$Puarenga, dose$Utuhina), hy)
+  data.frame(hy = as.integer(rownames(l)),
+             t_al_Puarenga = l[, 1] * ALUM_KG_AL_PER_L / 1000,
+             t_al_Utuhina  = l[, 2] * ALUM_KG_AL_PER_L / 1000,
+             t_al = rowSums(l) * ALUM_KG_AL_PER_L / 1000,
+             kL = rowSums(l) / 1000, row.names = NULL)
+}
+
 #' AEME's model_controls call the alum-bound P pool "ALU_alap", but libaed's
 #' aed_alum names it "ALU_alp" (GLM aborts: Cannot find "ALU_alap"). Rename it
 #' in the GLM namelist and inflow files of a built model.

@@ -24,6 +24,11 @@
 #' `alum_mode = "load"` instead replaces the dose *load* (ALU_ala x HYD_flow) by
 #' its mean-by-day-of-year over `alum_ref` and divides by the new flow (the
 #' earlier setting, used with a 2016-2022 reference).
+#' `alum_dose` (a dose scenario, see alum_scenario_dose() in
+#' R/build_alum_scenarios.R) overrides both modes: a data frame of Date and one
+#' L/day column per dosed stream, converted to ALU_ala with calc_alum_inflow()
+#' after the flow is scaled. The dose is then a load, so annual tonnes of Al are
+#' the same in every climate branch.
 #' Other nutrient concentrations are carried over from the source year as-is,
 #' so they reflect that year's historical loading (a known limitation).
 #'
@@ -37,13 +42,16 @@
 #' @param temp_damp fraction of the air-temperature shift given to stream temperature
 #' @param fixed inflows whose flow and temperature do not respond to climate
 #' @param seed RNG seed for substitute source years
+#' @param alum_dose NULL, or data frame Date + one L/day column per stream in
+#'   `alum_names` covering `from` to `to` (overrides `alum_mode`)
+#' @param alum_ratio Al:P capacity multiplier passed to calc_alum_inflow() (target ratio_al_p)
 #' @return named list of inflow data frames on the target dates
 build_transient_inflows <- function(inflows, year_map, deltas = NULL, from, to,
                                     alum_names = c("Puarenga", "Utuhina"),
                                     alum_ref = as.Date(c("2021-07-01", "2022-06-30")),
                                     alum_mode = c("concentration", "load"),
                                     temp_damp = 0.5, fixed = c("Geothermal", "WWTP"),
-                                    seed = 42) {
+                                    seed = 42, alum_dose = NULL, alum_ratio = 1) {
   alum_mode <- match.arg(alum_mode)
   is_leap <- function(y) (y %% 4 == 0 & y %% 100 != 0) | y %% 400 == 0
   inflows$Rainfall <- NULL
@@ -102,7 +110,13 @@ build_transient_inflows <- function(inflows, year_map, deltas = NULL, from, to,
       if (!is.null(f_rain)) out$HYD_flow <- out$HYD_flow * f_rain
       if (!is.null(f_temp)) out$HYD_temp <- out$HYD_temp + temp_damp * f_temp
     }
-    if (alum_mode == "load" && "ALU_ala" %in% names(out) && nm %in% alum_names)
+    if (!is.null(alum_dose) && "ALU_ala" %in% names(out) && nm %in% alum_names) {
+      l <- alum_dose[[nm]][match(dates, as.Date(alum_dose$Date))]
+      if (anyNA(l)) stop("alum_dose does not cover ", from, " to ", to, " for ", nm, call. = FALSE)
+      # HYD_flow is m3/day here (as in the rotorua_inflow_list_matrix target)
+      out$ALU_ala <- ifelse(out$HYD_flow > 0,
+                            calc_alum_inflow(l, out$HYD_flow / 86400) * alum_ratio, 0)
+    } else if (alum_mode == "load" && "ALU_ala" %in% names(out) && nm %in% alum_names)
       out$ALU_ala <- ifelse(out$HYD_flow > 0, out$ALU_ala / out$HYD_flow, 0)
     out
   })

@@ -2559,7 +2559,7 @@ list(
         dplyr::summarise(d_temp = mean(d_temp), d_rho = mean(d_rho), thermo_depth = mean(thermo_depth, na.rm = TRUE),
                          .groups = "drop") |>
         dplyr::mutate(thermo_depth = ifelse(is.nan(thermo_depth), NA_real_, thermo_depth))
-      wq_target_signatures(buoy_events$daily, th, wq_lake_long, hod_events, hyp_flux, years = 2004:2006)
+      wq_target_signatures(prof_daily = buoy_events$daily, thermal_daily = th, chem_long =  wq_lake_long, hod = hod_events, hflux = hyp_flux, years = 2004:2006)
     }
   ),
 

@@ -260,7 +260,7 @@ wq_target_signatures <- function(prof_daily, thermal_daily, chem_long, hod = NUL
     hf <- hflux_on_pairs(chem_long, pr)
     put("hyp_flux_nh4", .log_stat(hf$flux[hf$variable == "nh4"]))
     put("hyp_flux_drp", .log_stat(hf$flux[hf$variable == "drp"]))
-  } else if (!is.null(hflux) && nrow(hflux)) {
+  } else if (!is.null(hflux) && nrow(hflux) && nrow(thermal_daily)) {
     hf <- hflux[hflux$flux > 0, , drop = FALSE]
     if (identical(getOption("rotorua.hflux_pairs", "continuous"), "continuous")) {
       hf <- hf[hflux_continuous(hf$date0, hf$date, thermal_daily), , drop = FALSE]
