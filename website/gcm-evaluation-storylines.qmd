@@ -1,0 +1,168 @@
+---
+title: "GCM evaluation and wetter/drier storylines"
+subtitle: "How the seven downscaled GCMs reproduce Rotorua's past climate, and how they split on future rain"
+date: 2026-12-08
+format:
+  html:
+    toc: true
+    toc-depth: 3
+---
+
+::: {.callout-note}
+## Input to the climate strategy
+This page answers three questions raised about the [Climate Impact Strategy](climate-impact-strategy.qmd):
+
+- Should any GCM, and NZESM in particular, carry more weight?
+- Can the GCMs be grouped into wetter and drier futures?
+- Should rain be summarised over the catchment rather than at the lake?
+
+It uses the climate data only, with no lake runs. The strategy page has not been changed on these points.
+:::
+
+## Summary
+
+- **No GCM is clearly better at Rotorua.** Ranked on 38 measures of how well each GCM reproduces 1985–2014, all seven average between 3.7 and 4.6 out of 7. A model with no real advantage would average 4. The evidence does not support weighting any model.
+- **NZESM is the best on humidity, wind and shortwave**, but the advantage probably comes from its downscaling step rather than the GCM itself. NZESM is the only GCM downscaled with the UM regional model; the other six went through CCAM. Present NZESM as a named storyline (NIWA's Earth system model: hot, with drier summers), not as the headline and not with extra weight.
+- **Against the rain gauges, all seven GCMs are realistic and alike.** ERA5 at the lake is the outlier: it has too few wet days, and its rain on those days is too intense. An earlier finding that NZESM produced too much drizzle came from using ERA5 as the reference.
+- **Grouping into wetter and drier futures is sound if done as storylines.** By 2070–99, 4 of the 27 GCM × SSP runs are wetter, 13 drier and 10 show no clear change. All 4 wetter runs come from one GCM (ACCESS-CM2), and its extra rain falls in summer, not in the May–October recharge season.
+- **Use the catchment mean for rain summaries.** It classifies the same as the lake point in 96 % of cases, because the change is nearly uniform across the catchment. But it is what drives the inflows and the catchment model.
+
+## Data
+
+| Item | Detail |
+|---|---|
+| GCMs | ACCESS-CM2, AWI-CM-1-1-MR, CNRM-CM6-1, EC-Earth3, GFDL-ESM4, NorESM2-MM (downscaled with CCAM); NZESM (downscaled with the UM regional model); NIWA NZ 5 km daily grids |
+| Bias correction | NIWA corrected **rain and temperature** to VCSN (`_bc` files). **Wind, shortwave and humidity are raw** |
+| Lake-point reference | Bias-corrected ERA5 at the lake, the forcing the lake model is calibrated on |
+| Gauge reference | PC10 rain gauges, located from the BOPRC WebPortal (`bop_site_coords` target): Whakarewarewa (1901–), Paraiti at Kaharoa (1985–), Upper Oturoa Rd (2008–), Ngongotaha at Relph Rd (2018–) |
+| Catchment | BOPRC Lake Rotorua surface-water catchment polygons; area-weighted mean over the 5 km cells |
+| Periods | Skill: 1985–2014. Change: 2041–70 and 2070–99 against 1985–2014 |
+
+GCM years run freely: a GCM's 1998 is not the real 1998. So the skill tests compare statistics (means, variability, distributions, persistence, trend), never year-by-year agreement. For rain and temperature, the mean and seasonal cycle mostly test NIWA's bias correction rather than the GCM. Variability, distribution shape, persistence and trend are not fixed by that correction and remain fair tests.
+
+## Historical skill at the lake
+
+![Seasonal cycles at the lake, 1985–2014. NZESM is highlighted.](images/gcm_skill/seasonal_cycle.png)
+
+![Variability and persistence against ERA5. The grey band is 0.8–1.25.](images/gcm_skill/variability_ratios.png)
+
+![Mean rank by variable (1 = best of 7).](images/gcm_skill/rank_heatmap.png)
+
+The **Rain** column of the rank table uses ERA5 as the reference, and the gauge test below replaces it. The **Warm + calm summer** column counts days using ERA5 thresholds on uncorrected GCM wind, so it mostly reflects the shared wind bias; ignore it.
+
+| Variable | What the GCMs share | What separates them |
+|---|---|---|
+| Air temperature | Bias-corrected; seasonal cycle and daily variability close to ERA5 | Little. Year-to-year variability ranges from 0.71 to 1.09 × ERA5 |
+| Wind (raw) | All 30–41 % too weak, so 3–5 × too many calm days. Delta change uses only each GCM's change, so this bias does not reach the lake | NZESM has the only realistic seasonal cycle (r = 0.64 against −0.08 to 0.35 for the others) |
+| Shortwave (raw) | All 18–25 % too high | Year-to-year variability: NZESM 0.93 × ERA5, the others 1.08–1.49 × |
+| Humidity (raw) | Mostly about 9 % too humid | NZESM: bias 3 %, and daily variability 0.89 × ERA5 against about 0.5 × for the CCAM models |
+
+![Air temperature trend 1979–2025 (historical runs, then SSP2-4.5 from 2015).](images/gcm_skill/warming_trend.png)
+
+ERA5 warms at 0.19 °C per decade over 1979–2025. Most GCMs are within the uncertainty of that, including NZESM at 0.25. NorESM2-MM (0.07) is too slow and CNRM-CM6-1 (0.27) on the fast side. Over this period the trend partly reflects each model's own internal variability, so it is weak evidence about climate sensitivity.
+
+**Why NZESM's strengths point to its downscaling.** Its advantages are in humidity, the wind cycle and the variability of shortwave. These are surface and boundary-layer properties, which the regional model largely sets. All six CCAM-downscaled GCMs share the same weaknesses in them, whatever the driving GCM. A comparison of the two regional models driven by the same GCM would be needed to separate the effects, and that run is not available.
+
+## Rain at the gauges
+
+![Rain statistics in the 5 km cell containing each gauge, against the gauge, 1985–2014. Cross: ERA5 at the lake.](images/catchment_rain/rain_skill_gauges.png)
+
+- **The GCMs match the gauges well.**
+  - At Whakarewarewa, wet-day fraction is 0.89–0.92 × the gauge, the 99th percentile 0.93–1.02 × and mean wet-day rain about 1.04 ×.
+  - At Kaharoa almost every statistic is within ±15 %.
+  - NZESM stays within the other GCMs' range, except for day-to-day persistence at Kaharoa, where it is the highest.
+- **ERA5 at the lake is the outlier.** Against Whakarewarewa it has 0.62 × the wet days, a 99th percentile of 1.45 × and an annual wettest day 1.64 × the gauge. Its rain falls on too few days, and those days are too intense. This matters beyond the GCM question: it is the rain the lake model uses for rain on the lake. It may also bias the storm-driven P load wherever ERA5 rain is used. It needs a check of its own (see *Follow-up*).
+- **Persistence is the GCMs' weak point.** A wet day following a wet day is 0.78–0.84 × as likely as at the gauge at Whakarewarewa. Delta change keeps the observed sequence, so this does not reach the lake runs.
+
+### Rain gradient across the catchment
+
+![Rain at the upland and northern gauges divided by rain at Whakarewarewa, on the same days.](images/catchment_rain/rain_gradient.png)
+
+All seven GCMs give the same gradient, because it comes from the VCSN pattern imposed by NIWA's bias correction:
+
+| Site | Gauge ÷ Whakarewarewa | Model cell ÷ Whakarewarewa cell |
+|---|---:|---:|
+| Upper Oturoa Rd (western uplands) | 1.49 | 1.68–1.72 |
+| Paraiti at Kaharoa (north) | 1.32 | 1.54–1.56 |
+| Ngongotaha at Relph Rd (2018–25) | 1.33 | 1.14–1.20 |
+
+The gradient is too steep toward the western uplands and the north, and too flat toward Relph Rd. This affects absolute amounts only. The strategy delivers climate change to the lake as ratios of the catchment model's runs, so the offset cancels there. It would matter if absolute GCM rain were used directly.
+
+## Catchment mean or lake point
+
+![Rain change at the lake-point cell against the catchment mean, 2070–99.](images/catchment_rain/catchment_vs_point.png)
+
+![Ensemble-median annual rain change per 5 km cell, 2070–99. Outline: Lake Rotorua catchment.](images/catchment_rain/rain_change_map.png)
+
+- The wetter/drier class is the same for catchment and point in 96 % of the 162 cases (7 GCMs × SSPs × 2 windows × 3 seasons).
+- Within any one GCM × SSP run, the 2070–99 change differs between cells by a median of 3 percentage points (1.6 to 7.8). Climate change shifts rain almost uniformly across the catchment.
+- The catchment mean carries about 10 % more rain than the lake point (about 1,600 against 1,460 mm/yr), because the uplands are wetter.
+
+**Use the catchment mean for rain summaries and classification.** It is the rain that drives the inflows, it matches what the catchment model will use, and it is less noisy than a single cell. The lake model's own forcing stays at the lake point.
+
+## Wetter/drier classification
+
+**Rule, fixed in advance.** A run is *wetter* if its catchment-mean change exceeds +1 SD, *drier* if below −1 SD, and *no clear change* otherwise. The SD is how much two independent 30-year means of that GCM differ through year-to-year variability alone. It comes from the GCM's own historical run (1960–2014, detrended) and is 3.4–4.9 %.
+
+![Catchment-mean rain change by GCM and season, 2070–99. Grey: ±1 SD (no clear change).](images/catchment_rain/catchment_rain_change_by_gcm.png)
+
+**Annual change, 2070–99 against 1985–2014 (%):**
+
+| GCM | ssp126 | ssp245 | ssp370 | ssp585 |
+|---|---|---|---|---|
+| ACCESS-CM2 | +5.1 wetter | +6.5 wetter | +8.3 wetter | +8.1 wetter |
+| EC-Earth3 | −0.1 | −6.5 drier | −3.1 | −0.6 |
+| GFDL-ESM4 | −0.5 | −3.8 | −13.6 drier | −10.4 drier |
+| NZESM | −1.4 | −2.7 | −18.2 drier | – |
+| NorESM2-MM | −2.0 | −5.7 drier | −7.6 drier | −4.9 drier |
+| AWI-CM-1-1-MR | −2.6 | −8.2 drier | −13.5 drier | −5.0 drier |
+| CNRM-CM6-1 | −2.6 | −9.2 drier | −15.8 drier | −18.8 drier |
+
+Unlabelled cells show no clear change. In total, 4 runs are wetter, 13 drier and 10 show no clear change. NZESM has no SSP5-8.5 run.
+
+**The season changes the story.**
+
+| GCM | May–Oct (recharge), 2070–99 | Summer (DJF), 2070–99 |
+|---|---|---|
+| ACCESS-CM2 | −4 to +3 % (no clear change) | −2 to +32 % |
+| CNRM-CM6-1 | −6 to −22 % | +7 to +15 % |
+| NZESM | +3, −1, −21 % | −7 to −20 % |
+| NorESM2-MM | −4 to −15 % | 0 to +15 % |
+
+- **ACCESS-CM2, the one wetter model, is wetter in summer, not in the recharge season.** It would raise storm runoff and particulate P more than groundwater recharge and baseflow.
+- **At SSP3-7.0 and SSP5-8.5, every GCM except ACCESS-CM2 and EC-Earth3 dries the recharge season by 11–22 %.** Through groundwater, that would cut baseflow and its nutrient load, with a lag of years to decades.
+- **Summer rain often moves the opposite way to annual rain.** CNRM-CM6-1 and NorESM2-MM get wetter summers while their annual rain falls.
+
+### Storylines
+
+| Storyline | Runs | What it represents |
+|---|---|---|
+| Hot, wetter summers | ACCESS-CM2 (all SSPs) | More storm runoff in the stratified season, recharge unchanged |
+| Hot, drier recharge | CNRM-CM6-1, GFDL-ESM4, AWI-CM-1-1-MR at SSP3-7.0 / SSP5-8.5 | Less groundwater recharge and baseflow, with mixed summer rain |
+| NIWA Earth system model: hot, drier summers | NZESM | Drier summers in every SSP; strong drying at SSP3-7.0 |
+| Moderate, little rain change | EC-Earth3; SSP1-2.6 runs | Warming without a clear rain signal |
+
+The warmest model (ACCESS-CM2, +4.6 °C at SSP5-8.5) is also the only wetter one. Comparing wetter and drier groups directly would mix rain with extra warming. Show the storylines on a warming × rain plot, or compare runs at similar warming.
+
+## Doing this soundly
+
+1. **Classify on climate inputs, never on the lake result.** Grouping by the worst TLI4 would be circular.
+2. **State the window and season with every label.** A GCM can be wetter in one window or season and drier in another.
+3. **Classify each GCM × SSP run, not each GCM.** GFDL-ESM4 is −0.5 % at SSP1-2.6 but −13.6 % at SSP3-7.0.
+4. **Present storylines as conditional, not as likelihoods.** "If the future has wetter summers, the lake does X" is sound. "The future is probably drier" is not, because seven GCMs are not a probability sample.
+5. **Report group sizes.** The wetter group is one GCM.
+6. **Give no GCM extra weight without evidence of skill.** None of the measures here provides it.
+
+## Follow-up
+
+- **ERA5 rain at the lake.** Compare ERA5 rain with the gauges at hourly and daily scale (day boundary, wet-day frequency, intensity), and check what it means for the lake's rain input and any rain-driven load. ERA5 rain before 1979 already failed the homogeneity check on the strategy page.
+- **Storyline figure.** Plot warming against catchment rain change, one point per GCM × SSP, coloured by the lake outcome. The [example suite](climate-chain-example.qmd) can provide a first version, with the caveat that its inflows are placeholders.
+- **Site coordinates.** 74 of the project's 100 BOPRC site identifiers, mostly spot-gauging sites, are not on the portal's public location list. They need coordinates from BOPRC directly if they are mapped.
+
+## Files
+
+| What | Where |
+|---|---|
+| Skill against ERA5 | `calibration/transient/forcing_compare/03_gcm_skill.R` → `data/gcm_skill/`, `images/gcm_skill/` |
+| Catchment rain, classification, gauge skill, gradient | `calibration/transient/forcing_compare/04_catchment_rain.R` → `data/catchment_rain/`, `images/catchment_rain/` |
+| Site coordinates | targets `bop_site_ids`, `bop_site_coords` (`R/bop_site_coords.R`, `R/get_location_coords.R`) → `data/processed/bop_site_coords.csv` |

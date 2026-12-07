@@ -19,8 +19,14 @@ source("scripts/include_img.R")
 
 library(targets)
 library(dplyr)
+library(tidyr)
 library(ggplot2)
 ```
+
+::: {.callout-note}
+## Method page
+This page documents how the climate forcing is built. The plan, decisions and status of the climate work are on the [Climate Impact Strategy](climate-impact-strategy.qmd); where the two differ, the strategy holds.
+:::
 
 [`cmip6-processing.qmd`](cmip6-processing.qmd) and [`cmip6-visualisation.qmd`](cmip6-visualisation.qmd) extract and plot the **raw, absolute** CMIP6/CCAM values at the lake point (`gcm_point_data_df`). Raw GCM output is not suitable for directly driving a sub-daily lake model: it carries its own absolute-level biases (mean offset, distorted seasonal cycle, wrong wind climatology) that would land straight in simulated stratification, ice and evaporation, and it is daily on a coarse grid with no sub-daily information.
 
@@ -110,7 +116,7 @@ This corrected daily series is what every GCM/scenario's delta-change signal is 
 
 ## 3. CMIP6 monthly delta-change factors, and inter-GCM variability
 
-For each of the 7 downscaled GCMs (`ACCESS-CM2`, `AWI-CM-1-1-MR`, `CNRM-CM6-1`, `EC-Earth3`, `GFDL-ESM4`, `NZESM`, `NorESM2-MM`) and each SSP (`ssp126`/`ssp245`/`ssp370`/`ssp585`, `NZESM` has no `ssp585` run), `compute_gcm_monthly_deltas()` reads that GCM's own already-cropped netCDFs directly at the lake point and computes a monthly change factor -- **additive** for temperature and shortwave, **multiplicative (ratio)** for the bounded/skewed fields (rainfall, wind, humidity) -- for three future windows against a 1995-2014 historical reference.
+For each of the 7 downscaled GCMs (`ACCESS-CM2`, `AWI-CM-1-1-MR`, `CNRM-CM6-1`, `EC-Earth3`, `GFDL-ESM4`, `NZESM`, `NorESM2-MM`) and each SSP (`ssp126`/`ssp245`/`ssp370`/`ssp585`, `NZESM` has no `ssp585` run), `compute_gcm_monthly_deltas()` reads that GCM's own already-cropped netCDFs directly at the lake point and computes a monthly change factor -- **additive** for temperature and shortwave, **multiplicative (ratio)** for the bounded/skewed fields (rainfall, wind, humidity) -- for three future windows against a 1985-2014 historical reference (`scenario_ref_years`).
 
 The dominant source of uncertainty in this workflow, once the downscaling chain and delta-change method are fixed, is *which GCM* drives the projection. The figure below makes that spread explicit for the end-of-century window:
 
@@ -163,7 +169,7 @@ annual |>
 
 ## 4. Delta-changed baseline and hourly disaggregation
 
-`scenario_daily_met` applies each GCM/scenario/window's monthly deltas to the corrected daily baseline (`apply_gcm_delta_to_baseline()`), and `scenario_hourly_met` disaggregates the result to hourly with `metscale::disaggregate_met_to_hourly()`, borrowing the within-day shape of `era5_corrected_hourly` (method of fragments) and reconstructing shortwave from clear-sky solar geometry -- identical to steps 3-4 of `vignette("scenario-workflow")`, just run once per combination of `scenario_delta_grid` (7 GCM × 4 SSP × 3 windows, minus `NZESM`/`ssp585` = 83 combinations).
+`scenario_daily_met` applies each GCM/scenario/window's monthly deltas to the corrected daily baseline (`apply_gcm_delta_to_baseline()`), and `scenario_hourly_met` disaggregates the result to hourly with `metscale::disaggregate_met_to_hourly()`, borrowing the within-day shape of `era5_corrected_hourly` (method of fragments) and reconstructing shortwave from clear-sky solar geometry -- identical to steps 3-4 of `vignette("scenario-workflow")`, just run once per combination of `scenario_delta_grid` (7 GCM × 4 SSP × 3 windows, minus `NZESM`/`ssp585` = 81 combinations).
 
 That is enough runs (each disaggregating 20-30 years to hourly) that, like `gcm_ts_summary` and `tutira_cmip6_files` elsewhere in this pipeline, both targets are gated with `cue = tar_cue(mode = "never")` so a routine `tar_make()` does not trigger them. Build them explicitly with:
 
@@ -179,10 +185,12 @@ These time-slice runs are the **fixed-climate** set: each window is a snapshot o
 
 The lake's response to a nutrient reduction (e.g. an N cut from 2032) is **path-dependent**: sediment legacy stores, alum dosing and flushing mean the state in any year depends on the whole history of loads *and* climate before it. Three disconnected time slices cannot represent that -- stitching them together would also put steps in the forcing at the window boundaries. The transient workflow instead builds **one continuous 2005-2099 series per GCM/SSP** (2005-2014 is the 10-year spin-up before `sim_periods$ssp$start`), so the climate warms gradually while the loads change. It runs alongside the time-slice set, which stays as the fixed-climate sensitivity.
 
+*Production design (see the [strategy](climate-impact-strategy.qmd#sec-timeline)):* the lake and catchment models run real weather to 30 June 2026 and branch on 1 July 2026, so the transient forcing is needed only from 2026, and the 2005–2014 shuffled spin-up described below applies to the pilot runs only. The control holds the deltas at their 2026 level; a no-delta run is kept as the catchment delivery baseline.
+
 It follows the same bias-correct → delta-change → disaggregate chain, with three changes, all in `R/scenario_climate_workflow.R`:
 
 1.  **Weather:** `build_transient_year_map()` assigns every simulated year a real, complete ERA5 baseline year (`complete_years()`; shuffled cycles, so every source year is used about equally often and a weather year is not repeated at a fixed lag the way a simple loop would). Leap-year targets only draw leap-year sources, so no 29 February is invented or dropped. The mapping depends only on `transient_weather_seed`, so **every GCM/SSP sees identical weather** and differences between runs are the climate signal alone. `build_transient_weather()` stitches the years together on the target dates.
-2.  **Deltas that evolve:** `compute_gcm_transient_deltas()` replaces the three fixed windows with a 30-year window sliding along each GCM's own `historical` → SSP run, giving a monthly delta for every year, against the same 1995-2014 reference as the slices. It reads each GCM's point series once and averages locally, rather than re-reading the netCDFs per year.
+2.  **Deltas that evolve:** `compute_gcm_transient_deltas()` replaces the three fixed windows with a 30-year window sliding along each GCM's own `historical` → SSP run, giving a monthly delta for every year, against the same 1985-2014 reference as the slices. It reads each GCM's point series once and averages locally, rather than re-reading the netCDFs per year.
 3.  **A no-delta control:** `scenario = "control"` applies no deltas to the same weather sequence (stationary baseline climate), the reference for separating a nutrient effect from a climate effect.
 
 `apply_transient_deltas_to_baseline()` then applies the year-and-month delta to each day (the same add/ratio rules, clipping and `expand_met()` as the slices), and `disaggregate_scenario_met()` disaggregates to hourly with wind handled as a plain scalar, exactly as in step 4.
@@ -213,7 +221,7 @@ tar_read(gcm_transient_deltas_df) |>
   mutate(variable = ifelse(variable == "MET_tmpair", "Air temperature (°C)", "Rainfall (%)")) |>
   tidyr::pivot_wider(names_from = decade, values_from = txt) |>
   arrange(variable, scenario) |>
-  knitr::kable(caption = "Transient annual-mean change vs. the 1995-2014 reference by decade: GCM-ensemble mean (min–max across GCMs).")
+  knitr::kable(caption = "Transient annual-mean change vs. the 1985-2014 reference by decade: GCM-ensemble mean (min–max across GCMs).")
 ```
 
 The figure and table above appear once the transient targets have been built.
@@ -245,29 +253,203 @@ targets::tar_make(names = "scenario_transient_hourly_met")
 -   **Deltas are piecewise-constant by month**, as in the slices, so there is a small step at each month boundary.
 -   **One GCM member per GCM:** the 30-year window averages out most, but not all, of each model's internal variability.
 
+## 6. Approaches to building future forcing, illustrated
+
+The figures below are built from the pipeline's own targets (`era5_corrected_daily_baseline`, `gcm_monthly_deltas_df`, `gcm_transient_deltas_df`, `transient_year_map`, `gcm_point_data_std_df`). They use annual-mean air temperature and the two GCMs at the ends of the warming range under SSP585 (`NorESM2-MM`, low; `ACCESS-CM2`, high). Each figure reads the current targets store, so it follows the weather pool and reference period as they are rebuilt.
+
+```{r}
+#| label: fig-data
+#| code-fold: true
+
+baseline <- tar_read(era5_corrected_daily_baseline) |>
+  mutate(Date = as.Date(Date), year = as.integer(format(Date, "%Y")),
+         month = as.integer(format(Date, "%m")))
+deltas    <- tar_read(gcm_monthly_deltas_df)
+tdeltas   <- tar_read(gcm_transient_deltas_df)
+ymap      <- tar_read(transient_year_map)
+gcm_raw   <- tar_read(gcm_point_data_std_df)
+ref_years <- tar_read(scenario_ref_years)
+windows   <- tar_read(time_periods)
+inflows   <- tar_read(pc10_daily_flow)
+
+full_years <- seq(min(baseline$year) + 1, max(baseline$year) - 1)
+base_yr <- baseline |>
+  filter(year %in% full_years) |>
+  group_by(year) |>
+  summarise(temp = mean(MET_tmpair), rain = sum(MET_pprain), .groups = "drop")
+# Slice baseline = the GCM reference years, so baseline and reference match
+base_30 <- baseline |> filter(year %in% ref_years) |> mutate(year_d = year)
+ref_lab <- sprintf("%d–%d", min(ref_years), max(ref_years))
+
+# Complete calendar years with a paired inflow record (the weather pool for transient runs)
+inflow_rng  <- range(as.Date(inflows$date))
+paired_years <- seq(as.integer(format(inflow_rng[1], "%Y")) + 1,
+                    as.integer(format(inflow_rng[2], "%Y")) - 1)
+
+gcm_pair <- c(low = "NorESM2-MM", high = "ACCESS-CM2")
+scn <- "ssp585"
+gcm_cols <- c("NorESM2-MM" = "#2c7fb8", "ACCESS-CM2" = "#d95f0e")
+
+# Apply monthly (or year-by-month, for transient) deltas to a daily baseline,
+# using the same add / ratio rule as apply_gcm_delta_to_baseline()
+shift_daily <- function(dat, d, by_year = FALSE) {
+  out <- dat
+  for (v in c("MET_tmpair", "MET_pprain")) {
+    dv <- d |> filter(variable == v)
+    key  <- if (by_year) paste(out$year_d, out$month) else out$month
+    keyd <- if (by_year) paste(dv$year, dv$month) else dv$month
+    f <- dv$delta[match(key, keyd)]
+    out[[v]] <- if (dv$kind[1] == "ratio") out[[v]] * f else out[[v]] + f
+  }
+  out
+}
+```
+
+**Which ERA5 years are used for what.** The delta method adds a GCM's future-minus-reference change to ERA5 weather. For the slices the ERA5 baseline is the GCM reference period itself (orange), so both describe the same climate. The transient runs draw weather years from the part of the record that has a paired inflow series (blue). The rest of the record is used for variability and hindcast checks only.
+
+```{r}
+#| label: fig-baseline
+#| fig-cap: "Annual mean air temperature of the bias-corrected ERA5 record in the targets store. Orange: the GCM reference period (`scenario_ref_years`), also the slice baseline. Blue: complete years with a paired inflow record, the pool the transient weather years are drawn from. Years outside both are not used in paired lake runs."
+#| fig-width: 8
+#| fig-height: 3.5
+
+ref_rng <- range(ref_years)
+ggplot(base_yr, aes(year, temp)) +
+  annotate("rect", xmin = min(paired_years) - 0.5, xmax = max(paired_years) + 0.5,
+           ymin = -Inf, ymax = Inf, fill = "#2c7fb8", alpha = 0.12) +
+  annotate("rect", xmin = ref_rng[1] - 0.5, xmax = ref_rng[2] + 0.5,
+           ymin = -Inf, ymax = Inf, fill = "#d95f0e", alpha = 0.18) +
+  geom_line(colour = "grey30") + geom_point(colour = "grey30", size = 1.2) +
+  labs(x = NULL, y = "Annual mean air temperature (°C)",
+       subtitle = sprintf("Orange: reference / slice baseline %s. Blue: paired inflow years %d–%d.",
+                          ref_lab, min(paired_years), max(paired_years))) +
+  theme_bw()
+```
+
+**Why delta-change.** Only the monthly level is changed, so the weather sequence the lake model sees (storm timing, calm spells, the order of wet and dry months) is real ERA5 weather.
+
+```{r}
+#| label: fig-weather
+#| fig-cap: "Daily air temperature for one ERA5 year, unchanged and with the 2071–2100 SSP585 monthly deltas of the lowest- and highest-warming GCM applied."
+#| fig-width: 8
+#| fig-height: 3.8
+
+yr_show <- 2008
+d0 <- baseline |> filter(year == yr_show) |> select(Date, month, MET_tmpair)
+shifted <- lapply(gcm_pair, function(g) {
+  d <- deltas |> filter(gcm == g, scenario == scn, window == "2071-2100",
+                        variable == "MET_tmpair")
+  d0 |> mutate(MET_tmpair = MET_tmpair + d$delta[match(month, d$month)],
+               series = paste0(g, " (", scn, ", 2071–2100)"))
+}) |> bind_rows()
+cols <- c("ERA5 baseline" = "grey40",
+          setNames(unname(gcm_cols[gcm_pair]),
+                   paste0(gcm_pair, " (", scn, ", 2071–2100)")))
+bind_rows(mutate(d0, series = "ERA5 baseline"), shifted) |>
+  ggplot(aes(Date, MET_tmpair, colour = series)) +
+  geom_line(linewidth = 0.4) +
+  scale_colour_manual(values = cols, name = NULL) +
+  labs(x = NULL, y = "Daily air temperature (°C)",
+       subtitle = paste0("ERA5 ", yr_show, ": same days, same weather, shifted level")) +
+  theme_bw() + theme(legend.position = "bottom")
+```
+
+**Three ways to build future forcing.** (A) raw GCM output carries its own weather and bias, and is not used to drive the lake; (B) delta-change **time slices** reuse the same 30 ERA5 years for every window, so each window is a fixed climate and the cost is three 30-year runs per GCM and SSP; (C) delta-change **transient** (the primary design) applies a delta that evolves each year to one continuous run (`gcm_transient_deltas_df` and `transient_year_map`, which supply a different real weather year to each target year). Only C can show timing and legacy effects, which is what the alum scenarios D0, D6, D7 and D8 are about.
+
+```{r}
+#| label: fig-approaches
+#| fig-cap: "Annual mean air temperature under three ways of building future forcing (SSP585, lowest and highest-warming GCM). Grey: bias-corrected ERA5. In B the 30 baseline weather years are placed at each window's dates for illustration only; the model keeps the original ERA5 dates."
+#| fig-width: 8
+#| fig-height: 8
+
+# A. raw GCM output
+raw <- gcm_raw |>
+  mutate(year = as.integer(format(date, "%Y"))) |>
+  filter(gcm %in% gcm_pair, scenario %in% c("historical", scn), year %in% 1977:2099) |>
+  group_by(gcm, year) |> filter(n() >= 360) |>
+  summarise(temp = mean(tas), .groups = "drop")
+if (max(raw$temp) > 100) raw$temp <- raw$temp - 273.15
+cA <- raw |> mutate(approach = "A. Raw GCM output", series = gcm, seg = gcm)
+
+# B. time slices: baseline weather x window delta
+cB <- lapply(gcm_pair, function(g) {
+  lapply(names(windows), function(w) {
+    d <- deltas |> filter(gcm == g, scenario == scn, window == w)
+    s <- shift_daily(base_30, d) |> group_by(year) |>
+      summarise(temp = mean(MET_tmpair), .groups = "drop")
+    yrs <- seq(windows[[w]][1], windows[[w]][2])
+    n <- min(length(yrs), nrow(s))
+    tibble(year = yrs[seq_len(n)], temp = s$temp[seq_len(n)],
+           series = g, seg = paste(g, w))
+  }) |> bind_rows()
+}) |> bind_rows() |>
+  mutate(approach = "B. Delta-change time slices (fixed-climate complement)")
+
+# C. transient: year-mapped weather x evolving annual delta
+tw <- lapply(seq_len(nrow(ymap)), function(i) {
+  baseline |> filter(year == ymap$source_year[i]) |> mutate(year_d = ymap$target_year[i])
+}) |> bind_rows()
+cC <- lapply(gcm_pair, function(g) {
+  d <- tdeltas |> filter(gcm == g, scenario == scn)
+  shift_daily(tw, d, by_year = TRUE) |> group_by(year = year_d) |>
+    summarise(temp = mean(MET_tmpair), .groups = "drop") |>
+    mutate(series = g, seg = g)
+}) |> bind_rows() |>
+  mutate(approach = "C. Delta-change transient (primary)")
+
+panels <- c("A. Raw GCM output", "B. Delta-change time slices (fixed-climate complement)",
+            "C. Delta-change transient (primary)")
+cdat <- bind_rows(cA, cB, cC) |> mutate(approach = factor(approach, panels))
+era5 <- tidyr::crossing(base_yr |> select(year, temp),
+                        approach = factor(panels, panels))
+
+ggplot() +
+  geom_line(data = era5, aes(year, temp), colour = "grey55", linewidth = 0.4) +
+  geom_line(data = cdat, aes(year, temp, colour = series, group = seg), linewidth = 0.5) +
+  facet_wrap(~approach, ncol = 1) +
+  scale_colour_manual(values = gcm_cols, name = NULL) +
+  labs(x = NULL, y = "Annual mean air temperature (°C)") +
+  theme_bw() + theme(legend.position = "bottom")
+```
+
+**Signal against internal variability.** Because every window reuses the same 30 weather years, the baseline box shows year-to-year variability and each shifted box shows the climate signal on top of it. Temperature shifts clearly exceed variability from mid-century. Rainfall does not: the monthly ratios are noisy at a single grid point (individual GCM-months reach ratios of 2 to 4), so annual rainfall in a window can be well outside the baseline range for some GCMs and the sign differs between GCMs. This is why the [strategy](climate-impact-strategy.qmd) smooths the rainfall deltas before they scale inflow, and treats rain-driven results with more caution than temperature-driven ones.
+
+```{r}
+#| label: fig-signal
+#| fig-cap: "Distribution of annual mean air temperature and annual rainfall (as a percentage of the baseline-period mean) for the baseline and for each SSP245 and SSP585 window; each box pools the 30 baseline weather years across all GCMs."
+#| fig-width: 8
+#| fig-height: 6
+
+sig <- lapply(c("ssp245", "ssp585"), function(sc) {
+  lapply(names(windows), function(w) {
+    lapply(unique(deltas$gcm), function(g) {
+      d <- deltas |> filter(gcm == g, scenario == sc, window == w)
+      if (!nrow(d)) return(NULL)
+      shift_daily(base_30, d) |> group_by(year) |>
+        summarise(temp = mean(MET_tmpair), rain = sum(MET_pprain), .groups = "drop") |>
+        mutate(grp = paste(sc, w, sep = "\n"))
+    }) |> bind_rows()
+  }) |> bind_rows()
+}) |> bind_rows()
+b30 <- base_30 |> group_by(year) |>
+  summarise(temp = mean(MET_tmpair), rain = sum(MET_pprain), .groups = "drop") |>
+  mutate(grp = "baseline")
+lv <- c("baseline", paste(rep(c("ssp245", "ssp585"), each = 3), names(windows), sep = "\n"))
+bind_rows(b30, sig) |>
+  mutate(rain = 100 * rain / mean(b30$rain), grp = factor(grp, lv)) |>
+  pivot_longer(c(temp, rain), names_to = "metric") |>
+  mutate(metric = recode(metric, temp = "Annual mean air temperature (°C)",
+                         rain = paste0("Annual rainfall (% of ", ref_lab, " mean)"))) |>
+  ggplot(aes(grp, value)) +
+  geom_boxplot(outlier.size = 0.6, fill = "grey90") +
+  facet_wrap(~metric, scales = "free_y", ncol = 1) +
+  labs(x = NULL, y = NULL) +
+  theme_bw() + theme(axis.text.x = element_text(size = 7))
+```
+
 ## How this feeds into the lake model
 
-For long-term nutrient-loading questions, use `scenario_transient_hourly_met`, one branch per row of `transient_delta_grid`. `scenario_hourly_met` (one branch per GCM/scenario/window) remains the input for fixed-climate sensitivity runs. The intended path from here into a model run is:
-
-1.  `AEME::add_met(aeme, met = scenario_transient_hourly_met[[i]])`, where `i` is the row of `transient_delta_grid` for the GCM/SSP of interest (e.g. `which(grid$gcm == "ACCESS-CM2" & grid$scenario == "ssp245")`), in place of the placeholder `gcm_point_data_std_df`-based forcing in `setup_aeme()`.
-2.  `AEME::set_time()` with `sim_periods$ssp` (2015-07-01 to 2099-06-30, 10-year spin-up -- the met starts in 2005 so the spin-up is covered).
-3.  `AEME::build_aeme()` / `AEME::run_aeme()` as for the calibration runs in `aeme_glm4`.
-
-**What is still missing before a transient simulation is meaningful for nutrients:** the met is only half the forcing.
-
--   **Inflows and loads for 2005-2099.** `setup_aeme()` currently removes the inflows, so a run built that way has no catchment loading at all. A transient run needs a flow and nutrient-load series for the whole period, including the N-reduction pathway (e.g. a step from 2032), and a decision on how stream flows respond to the rainfall deltas (for example scaling the historical flow series by the same monthly rainfall ratio, or modelling it explicitly).
--   **Alum dosing** after the calibration period needs a defined assumption.
--   **Lake level / outflow** handling over 95 years should be checked in a short run first.
-
-**Design choices for continuous runs:**
-
--   **One uninterrupted run per GCM/SSP plus `control`**, with a single spin-up and no restarts, so sediment, alum and thermal memory carry through the whole period. Report each scenario as *difference from `control`* (same weather, no deltas): the lake drifts even under constant forcing, and the control isolates the climate effect from that drift.
--   **No GCM bias correction is needed.** A delta is future minus the same model's reference period, so the model's mean bias cancels; the only bias correction is ERA5 against the buoy. GCM-direct forcing (using each GCM's own daily series) would need a trend-preserving correction such as quantile delta mapping, and would lose real weather sequencing. It is worth a single-GCM side test only if changing variability or extremes is the question, because delta-change leaves storm and heatwave frequency unchanged.
--   **Do not use raw GCM historical weather for the past.** A free-running GCM historical run is not the real 1960-2014 weather and cannot be validated; its information is already used through the deltas. If a longer hindcast is wanted (say from 1960), use real bias-corrected ERA5 with no deltas up to the end of the observations, then shuffled ERA5 plus deltas measured against a recent-observation baseline. This needs inflows, loads and alum back to the start date.
--   **Make inflows non-stationary too**: scale flow by the monthly rainfall ratio, shift inflow temperature by the air-temperature delta, and keep climate-only and loads-only arms so the nutrient and climate effects can be separated.
--   Weather is shared across GCM/SSP branches, so it cancels in scenario-minus-control comparisons; extra weather seeds are an optional check, not a requirement.
-
-A sensible first set of **test simulations** is the `control` plus one GCM under a low and a high SSP (e.g. `ssp126` and `ssp585`), first over a short horizon (say 2015-2040) with loads held at the present baseline, to check the runs are stable and the climate signal comes through in the temperature and stratification output. The 2032 N-reduction step and the long-horizon runs can follow once the inflow/loads series exist. With 28 branches the same `pattern = map(transient_delta_grid)` branching extends to a per-branch `AEME::run_aeme()` target, and the GCM-variability figure above is then the basis for interpreting how much of the simulated spread is driven by GCM choice, scenario, or the nutrient pathway versus lake-model internal dynamics.
+`run_one_transient.R` (and `run_trigger_transient.R` for D8) read one branch of `scenario_transient_hourly_met`, build weather-paired inflows with `build_transient_inflows()`, and run GLM-AED once per branch; see [Pilot transient runs](transient-lake-runs.qmd). The fixed-climate `scenario_hourly_met` set is optional. What still has to change before production runs (model version, inflows, spin-up, weather pool) is listed on the [strategy page](climate-impact-strategy.qmd#sec-ready).
 
 ## Caveats
 

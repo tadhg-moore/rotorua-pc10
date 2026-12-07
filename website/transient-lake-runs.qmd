@@ -17,6 +17,11 @@ have_runs <- all(file.exists(file.path(runs_dir, c("daily_none_control.rds",
                                                    "daily_ACCESS-CM2_ssp585.rds"))))
 ```
 
+::: {.callout-note}
+## Pilot runs on the old setup
+The runs on this page used the step-3 model, inflows to June 2022, a 540-day spin-up on shuffled weather from 2005 (production runs instead branch on 1 July 2026 from a real-weather historical run, against a control with deltas held at their 2026 level), inflows scaled by the lake's monthly rain ratio (production runs will take catchment-model inflows instead), a fixed recent alum dose and stratification defined as a surface-to-bottom difference of at least 1 °C. The production runs will change all of these (see the [Climate Impact Strategy](climate-impact-strategy.qmd#sec-ready)), so treat the numbers here as design evidence, not results. Further branches (NZESM, NorESM2-MM, other ACCESS-CM2 SSPs) have also been run on this setup but are not yet written up here.
+:::
+
 [`climate-scenario-workflow.qmd`](climate-scenario-workflow.qmd) builds the meteorological forcing. This page describes how that forcing is turned into **continuous 2015--2099 lake simulations** that carry the lake's memory (sediment P, alum, thermal inertia) through the whole period, instead of three fixed time slices. It records the design decisions, the pipeline, the first test results, and what is still open before the parameter-ensemble runs.
 
 ## 1. Why continuous runs, and the design decisions
@@ -70,7 +75,7 @@ The meteorology half is documented in section 5 of the [scenario workflow](clima
 
 -   The inflow records end 2022-06-30, but 9 of the 95 simulated years take weather from 2022--2025. Those years use a seeded substitute source year with a flow record, so their flow is not paired with that year's weather.
 -   Nutrient concentrations are carried over from the source year, so they reflect *that year's historical loading*, not present-day loading.
--   Alum dosing after the calibration period is assumed constant at its recent mean (no future dosing policy yet).
+-   Alum dosing after the calibration period is assumed constant at its recent mean. The D0–D9 dosing scenarios now replace this (`ALUM_SCEN`, see [Future alum dosing scenarios](alum-future-scenarios.qmd)).
 -   No future nutrient-reduction pathway (e.g. an N cut from 2032) is applied; this is a climate-only run.
 
 ### 2.2 The run driver (`calibration/transient/run_one_transient.R`)
@@ -228,11 +233,7 @@ What the ensemble shows:
 
 ## 5. What is still open
 
-1.  **Parameter uncertainty (done for 8 members).** See section 4. Remaining: more members if the chlorophyll range needs tightening, and a physics-parameter ensemble, since the posterior members barely vary the physics.
-2.  **More GCMs.** The three runs use ACCESS-CM2 only (the warmest model). `NorESM2-MM` sits at the cool end; both are needed to bracket the GCM spread. Extending to all 28 branches is feasible now that each run leaves about 50 MB.
-3. **Forcing beyond climate.** Future nutrient loads (including an N-reduction pathway), a defined post-calibration alum policy, and lake-level/outflow rules.
-4.  **Optional hindcast.** A 1960-to-present run on real bias-corrected ERA5 (no deltas), followed by the transient period with deltas measured against a recent-observation baseline, would give a validatable historical period. It needs inflows, loads and alum back to 1960.
-5.  **Variability change.** Delta-change keeps variability fixed; a bias-corrected GCM-direct side test is the route if storm or heatwave frequency matters.
+The next steps (more GCMs, alum scenarios, a hindcast, a physics-parameter ensemble, and the changes to model version, inflows, spin-up and outputs needed first) are now planned in one place: the [Climate Impact Strategy](climate-impact-strategy.qmd#sec-ready).
 
 ## 6. Files
 

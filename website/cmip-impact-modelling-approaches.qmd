@@ -19,7 +19,7 @@ This document summarises how impact-model studies use GCM output from CMIP, with
 ## Provenance
 The literature sections were compiled from searches in November 2026. Citations were checked against abstracts, publisher pages and preprints, not full texts. Verify details (page numbers, authorship, exact claims) before citing. Items I did not open directly are listed in @sec-verify.
 
-@sec-ours is not literature: it describes this project's own pipeline and results. The results there are preliminary (one GCM, one parameter set unless stated) and will be superseded by the parameter-ensemble runs. Detail and diagnostics are on the [climate-scenario workflow](climate-scenario-workflow.qmd) and [transient lake runs](transient-lake-runs.qmd) pages.
+@sec-ours is not literature: it describes this project's own pipeline and pilot results, which used an older model setup and will be superseded. The plan itself is on the [Climate Impact Strategy](climate-impact-strategy.qmd). Detail and diagnostics are on the [climate-scenario workflow](climate-scenario-workflow.qmd) and [transient lake runs](transient-lake-runs.qmd) pages.
 :::
 
 # Pipelines at a glance
@@ -182,7 +182,7 @@ We chose **delta change on locally bias-corrected weather as the primary method*
 flowchart TD
   E[ERA5-Land hourly] --> BC[Bias-correct against the lake buoy<br/>metscale]
   BC --> BASE[Corrected baseline<br/>daily and hourly]
-  G[CMIP6 daily GCM point series<br/>7 GCMs, SSP1-2.6 to SSP5-8.5] --> D[Monthly deltas vs 1995-2014<br/>30-year sliding window, evolving every year]
+  G[CMIP6 daily GCM point series<br/>7 GCMs, SSP1-2.6 to SSP5-8.5] --> D[Monthly deltas vs 1985-2014<br/>30-year sliding window, evolving every year]
   BASE --> W[Shuffled real ERA5 years<br/>same weather for every branch]
   W --> M[Delta-changed weather<br/>disaggregated to hourly]
   D --> M
@@ -211,11 +211,11 @@ flowchart TD
 
 ## Design decisions
 
-- **Continuous runs, not time slices.** The lake carries memory (sediment phosphorus, alum, thermal inertia), so one uninterrupted simulation per GCM and SSP is used, with a single spin-up and no restarts. The deltas evolve year by year from a sliding 30-year window along the GCM's own historical-to-scenario trajectory, against a fixed 1995--2014 reference.
+- **Continuous runs, not time slices.** The lake carries memory (sediment phosphorus, alum, thermal inertia), so one uninterrupted simulation per GCM and SSP is used, with a single spin-up and no restarts. The deltas evolve year by year from a sliding 30-year window along the GCM's own historical-to-scenario trajectory, against a fixed 1985--2014 reference.
 - **A control run.** The control is the same run on the same weather with no deltas. The lake drifts under constant forcing, so every result is reported as **scenario minus control**, never as absolute values.
 - **Shared real weather.** Years of ERA5 weather are shuffled with a fixed seed and the same sequence is used in every branch, so weather noise largely cancels in scenario minus control and real storm, wind and diurnal structure is kept.
-- **Weather-paired inflows.** Each day's inflow comes from the same ERA5 source year as its weather, with flow scaled by the monthly rainfall delta and stream temperature shifted by half the air-temperature delta (an assumed damping, not fitted). Alum dosing is held at its recent mean.
-- **Outputs.** Daily surface and bottom temperature, bottom oxygen, surface chlorophyll-a and nutrients, lake level and water balance, plus **stratified days** (surface minus bottom temperature of at least 1 °C) and **anoxic days** (bottom oxygen below 2 mg/L) per water year.
+- **Weather-paired inflows.** Each day's inflow comes from the same ERA5 source year as its weather, with flow scaled by the monthly rainfall delta and stream temperature shifted by half the air-temperature delta (an assumed damping, not fitted). Alum dosing was held at its recent mean in these pilot runs; the D0–D9 scenarios replace it.
+- **Outputs.** Daily surface and bottom temperature, bottom oxygen, surface chlorophyll-a and nutrients, lake level and water balance, plus **stratified days** (surface minus bottom temperature of at least 1 °C in the pilot runs; the production runs use a density difference above 0.2 kg/m³) and **anoxic days** (bottom oxygen below 2 mg/L) per water year.
 
 ## The GCM-direct side test
 
@@ -254,15 +254,11 @@ Scenario minus control, 30-year means:
 - **No ISIMIP arm.** ISIMIP3b adjusts to a 0.5° reanalysis-based reference (W5E5) at daily resolution, whereas we have a local buoy record. We did not judge a second, coarser pipeline worth building, so we cannot quantify how much conclusions depend on the choice of forcing pipeline against ISIMIP. The GCM-direct side test is the second arm instead, and it varies the method of using the GCM, not the reference dataset.
 - **No differential split-sample test yet.** Teutschbein and Seibert's test of the ERA5-to-buoy correction (for example cold versus warm years) has not been done.
 - **One impact model.** Model-structure uncertainty is not sampled. The parameter ensemble covers parameter uncertainty within GLM-AED only.
-- **Climate only.** No future nutrient-reduction pathway or alum policy is applied.
+- **Climate only.** No future nutrient-reduction pathway is applied yet; alum policy is now covered by the D0–D9 scenarios.
 
 ## Still to do
 
-1. **Parameter ensemble (8 members done).** A larger ensemble, and one that also varies physical parameters, since the posterior members mostly vary biogeochemistry.
-2. **More GCMs.** NorESM2-MM at the cool end, to bracket the GCM spread, and then the remaining branches. Consider the hot-model literature (Rahimpour Asenjan et al., 2023; Massoud et al., 2023) before weighting or culling.
-3. **Route the GCM's own rain into stream flow** so the GCM-direct test also covers hydrology, which needs a simple rainfall-runoff relation.
-4. **Run the GCM-direct side test for two or three GCMs** (not NZESM, see above) and report the stratification and anoxia range it implies. Admitting NZESM would need the 360-day conversion in `R/standardise_to_gregorian.R` changed to repeat days within each month instead of interpolating, and its dropped 29/30 February source days handled.
-5. **Differential split-sample test** of the ERA5-to-buoy correction.
+The remaining work (more GCMs, the QDM test on 2–3 GCMs, a physics-parameter ensemble, the differential split-sample test) is planned on the [Climate Impact Strategy](climate-impact-strategy.qmd).
 
 # Open questions and items to verify {#sec-verify}
 

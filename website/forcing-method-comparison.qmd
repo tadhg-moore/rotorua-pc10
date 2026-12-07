@@ -1,0 +1,182 @@
+---
+title: "Forcing method comparison: sliding deltas, year-by-year deltas and QDM"
+subtitle: "Biases each method adds to the GCM signal, tested on the climate data alone"
+date: 2026-12-08
+format:
+  html:
+    toc: true
+    toc-depth: 3
+---
+
+::: {.callout-note}
+## Input to an open decision
+This page tests two open questions on the [Climate Impact Strategy](climate-impact-strategy.qmd) before anything there changes:
+
+1. Do the 30-year sliding-window deltas impose an artificial, smoothed trend, and would year × month deltas keep internal variability better?
+2. Should QDM (GCM-direct) stay as a second forcing arm?
+
+No lake runs were used. Every method is compared on the daily forcing it would hand to the lake and catchment models.
+:::
+
+## What was compared
+
+| Code | Method | Weather sequence | Change signal |
+|---|---|---|---|
+| **SW** | 30-yr sliding-window monthly deltas (current) | Shuffled ERA5 years (pool 1979–2025, seed 42), met and inflows matched | GCM monthly mean, 30-yr window around each year vs 1985–2014 |
+| **YM** | Year × month deltas | Same shuffled ERA5 years | That GCM year's own monthly anomaly vs 1985–2014 (ratios capped 0.1–10) |
+| **QDM** | Quantile delta mapping, GCM-direct | The GCM's own daily weather | Change at each quantile, mapped onto the ERA5 1985–2014 distribution |
+| RAW | Uncorrected GCM daily | GCM | **The target:** the GCM's own projected change |
+
+All 27 GCM × SSP branches were run (QDM 24: NZESM is excluded, as in the pipeline). The deltas use the pipeline rules: temperature and shortwave additive; rain, wind and humidity as ratios. The SW deltas match `gcm_transient_deltas_df`.
+
+**How change is measured.** A method is biased if its change differs from the GCM's own change (RAW).
+
+- For RAW and QDM, change is the future window minus the same series in 1985–2014.
+- For SW and YM, change is the scenario minus the no-delta shuffled series in the same window. Both use the same source years, so the difference is the delta alone.
+- Threshold counts (hot, calm, warm-calm days) use each series' own 1985–2014 quantiles. The counts therefore change only through the climate signal, not through GCM bias.
+- The shuffled methods were repeated on 10 year maps to measure sampling noise.
+
+Scripts: `calibration/transient/forcing_compare/01_compare_methods.R` (builds the forcing, about 25 min) and `02_summarise.R` (tables and figures). Tables are in `data/forcing_compare/`.
+
+## Q1: does the sliding window impose an artificial trend?
+
+**No.** The trend comes from the GCM. The 30-year window removes the GCM's year-to-year noise, and the shuffled real years put real year-to-year weather back in.
+
+![Annual air temperature anomaly for two branches. SW follows a smoothed path through the GCM's own trajectory (dashed); YM and QDM follow the GCM's year-to-year path.](images/forcing_compare/ts_temp_anomaly.png)
+
+| Air temperature, 2027–2099 (median over branches) | RAW | SW | YM | QDM | ERA5 |
+|---|---:|---:|---:|---:|---:|
+| Trend (°C/decade) | 0.31 | 0.29 | 0.32 | 0.31 | |
+| Trend minus RAW (°C/decade) | | −0.01 (−0.05 to +0.02) | +0.01 | −0.00 | |
+| Change 2070–99 minus RAW (°C) | | −0.05 (−0.11 to +0.05) | 0.00 | −0.01 | |
+| Annual SD about the smooth trend (°C) | 0.34 | 0.49 | 0.62 | 0.26 | 0.40 |
+| SD of 10-year means about the trend (°C) | 0.10 | 0.11 | 0.14 | 0.08 | 0.08 |
+
+- **The trend is reproduced.** SW loses at most 0.05 °C/decade against the GCM, and the 2070–99 change is within 0.1 °C in every branch.
+- **The one real artefact is at the end of the century.** The window is cut at 2099, so by 2085–99 the SW delta averages only the last 15–29 years and lags the GCM: −0.10 °C in the median branch and −0.35 °C at worst. This is a known, fixable edge effect. A local-linear fit or extrapolating the last window's trend would remove it.
+- **SW does not remove decadal variability.** Its 10-year means wander about the trend (SD 0.11 °C) as much as the GCM's (0.10 °C) and ERA5's (0.08 °C). Those decades come from the sampled real years, not from the GCM.
+
+## Year × month deltas double-count variability
+
+Each real year already carries its own anomaly. YM adds a GCM year's anomaly on top, and the two are out of phase, so the variances add.
+
+![Variability by method at 1985–2014 (circle) and 2070–99 (triangle). Lines: observed ERA5.](images/forcing_compare/variability_levels.png)
+
+| Variability (median over branches) | ERA5 1985–2014 | ERA5 pool | SW | YM | QDM | RAW |
+|---|---:|---:|---:|---:|---:|---:|
+| Interannual SD, air temp (°C) | 0.43 | 0.42 | 0.44 | **0.58** | **0.28** | 0.37 |
+| Interannual SD, wind (m/s) | 0.23 | 0.22 | 0.21 | **0.30** | 0.22 | 0.15 |
+| Monthly anomaly SD, air temp (°C) | 0.82 | 0.85 | 0.87 | **1.19** | **0.68** | 0.87 |
+| Monthly anomaly SD, wind (m/s) | 0.65 | 0.65 | 0.64 | **0.94** | 0.65 | 0.47 |
+| Daily anomaly SD, air temp (°C) | 1.81 | 1.84 | 1.84 | 2.01 | 1.81 | 2.33 |
+| Lag-1 autocorrelation, daily temp | 0.72 | 0.73 | 0.73 | 0.77 | **0.64** | 0.67 |
+
+Values are for 1985–2014. The 2070–99 values are close to these for every method.
+
+- **YM inflates variability already in the reference period.** Interannual temperature SD is up 35 %, monthly temperature SD 45 %, and wind 30–45 %. The result is about √(ERA5² + GCM²), the signature of two independent sources of variability added together. It also makes daily weather more persistent. For the lake, this means more extreme warm, calm and cold months than have been observed, before any climate change.
+- **YM gains no information.** A GCM's wet year 2063 has no physical link to the real year sampled for 2063, so the GCM year's own anomaly is noise in this context.
+- **YM is not a cleaner trend.** Its mean change equals RAW, but so does SW's to within 0.05 °C. The only difference is the added noise.
+- **YM breaks the met–inflow pairing.** The inflow comes from the real source year, but the met then carries a different year's anomaly. It also needs ratio caps: 366 GCM months had rain ratios beyond 0.1–10.
+
+**Conclusion on Q1: keep the 30-year sliding window, and fix its end-of-century truncation.**
+
+## QDM: what the second arm adds and what it distorts
+
+QDM is the only method here that changes the *shape* of the daily distribution. That is why it was kept: delta change cannot alter variability or extremes.
+
+![Change in 2070–99 in rainfall extremes, dry spells and warm-calm days. RAW is the target.](images/forcing_compare/change_extremes.png)
+
+| Change 2070–99 (median over branches) | RAW (target) | SW | YM | QDM |
+|---|---:|---:|---:|---:|
+| Mean rain (%) | −3.4 | −3.7 | −3.8 | **−0.0** |
+| Rain 99th percentile (%) | +6.9 | **−3.7** | +2.7 | +11.1 |
+| Annual max 1-day rain (%) | +15.5 | **+0.7** | +29 | +23 |
+| Share of rain on days above the reference 99th percentile (points) | +5.4 | **−0.7** | +5.6 | +8.6 |
+| Longest dry spell (days) | −0.1 | +0.3 | **+3.5** | +0.4 |
+| Hot days (> reference 95th percentile) /yr | +59 | +70 | +71 | +71 |
+| Warm and calm summer days /yr | +12.8 | +15.2 | +15.9 | +14.3 |
+
+SW and YM hot-day counts are measured against the no-delta series' thresholds, which is why they sit slightly above RAW.
+
+**What delta change misses: heavier rain.** The GCMs make heavy rain heavier even where total rain falls: about +7 % at the 99th percentile and +15 % in the annual 1-day maximum. SW scales every day in a month by the same ratio, so heavy-rain days follow the mean and the intensification disappears. This is the one systematic bias of SW. It matters for the catchment model, because storms carry most of the particulate P.
+
+**What QDM distorts.**
+
+- **Mean rain change is lost.** QDM's rain change is about 0 % where the GCMs project −3.4 %: a wet bias of +6.6 points (range +1.6 to +14.6). A likely cause is the wet-day frequency mismatch: the GCMs rain on 35 % of days, ERA5 on 24 %. Quantile mapping then does not preserve the mean. This has not been diagnosed further. Summer rain shows the same wet bias.
+- **Variability is too low.** QDM inherits the GCM's weather sequence, so interannual temperature variability is about a third below ERA5 (0.28 vs 0.43 °C), monthly variability is about 17 % low, and daily temperature persistence is lower (0.64 vs 0.72). QDM matches each month's daily distribution, but not the year-to-year or multi-day structure.
+- **No inflow can be paired.** QDM weather has no matching historical inflow year, so it can drive the lake only once the catchment model is driven by the same QDM weather.
+
+So QDM is not a clean reference either. The earlier pilot found about 25 % fewer anoxic days under QDM than under delta change. That gap may come partly from QDM's lower variability and persistence (fewer long warm, calm spells) rather than from a projected change in variability.
+
+**Note:** `build_qdm_daily_met()` in `R/qdm_gcm_direct.R` defaults to `ref_years = 1995:2014`. The deltas and this comparison use 1985–2014, so align the two if QDM is kept.
+
+## Means: all three methods agree
+
+![Change in mean climate, 2070–99. RAW is the target.](images/forcing_compare/change_means.png)
+
+Air temperature, summer temperature, wind and shortwave changes match RAW in every method and branch: temperature to within 0.15 °C, wind to within about 1 %, and shortwave to within 0.7 W/m². The exceptions are QDM's rain (above) and a −0.5 W/m² shortwave bias in QDM. These biases are small next to the spread between GCMs: an SD of 0.5 °C, 7 % rain and 1.8 % wind across GCMs within one SSP.
+
+## Sampling noise of the shuffled year map
+
+SW and YM changes are measured against the no-delta series on the same year map, so the delta itself is independent of the seed. The weather the lake actually sees is not:
+
+![The no-delta shuffled series on 10 year maps. Blue: seed 42, the production map.](images/forcing_compare/seed_noise.png)
+
+- **A 30-year window can be unrepresentative.** In the production map (seed 42), 2070–99 is about 9 % wetter than the pool (1517 vs 1394 mm/yr) and its interannual rain SD is among the highest of the 10 maps. 2027–56 is about 6 % drier.
+- **The noise cancels in scenario minus control, but not completely.** Any response that is non-linear in rain (catchment P delivery, flushing, mixing) changes with the background climate it is computed in. A wet late-century window could make a drying scenario look milder than it is.
+- **Shuffling removes year-to-year persistence.** The lag-1 autocorrelation of annual temperature is −0.1 to −0.2 in the shuffled series, against +0.1 to +0.2 in ERA5 and the GCMs. Runs of warm or dry years (multi-year droughts, ENSO phases) are broken up. Every shuffled method shares this.
+
+## Summary of biases
+
+| Bias | SW (current) | YM | QDM |
+|---|---|---|---|
+| Mean change (temp, wind, shortwave) | None (≤ 0.05 °C) | None | None |
+| Mean rain change | None | None | **Wet by +6.6 points** |
+| Trend | ≈ GCM; **lags by about 0.1 °C after 2085** (window cut at 2099) | = GCM | = GCM |
+| Interannual and monthly variability | ≈ observed; cannot change it | **+35–45 %** (double-counted) | **−17 to −35 %** (GCM's) |
+| Daily persistence | ≈ observed | Higher | Lower |
+| Projected change in variability | Not represented (GCM change is small: SD −11 % to +10 %) | Partly | Represented |
+| Heavy-rain intensification | **Missed** (+1 % vs +15 % in the 1-day maximum) | Noisy (+29 %) | Represented (+23 %) |
+| Pairing with historical inflows | Yes | Broken | None |
+| Sampling noise of the year map | Rain ±8 % per 30-yr window; no year-to-year persistence | Same | None (GCM sequence) |
+
+## Adopted method (8 December 2026) {#sec-adopted}
+
+Decided after this comparison and recorded on the [Climate Impact Strategy](climate-impact-strategy.qmd):
+
+- **The 30-year sliding window (SW) is kept**, and year × month deltas are not used.
+- **The window stays centred** (y−14 to y+15). A trailing window would lag the GCM trend by about 15 years of warming: −0.3 °C (SSP245) to −0.9 °C (SSP585) by 2084.
+- **The scenarios end on 30 June 2084**, the last year with a full window, instead of patching the truncated windows of 2085–99. The late reporting window becomes 2055–84.
+- **A heavy-rain intensity factor is added to SW** (SWR, `R/rain_intensity.R`). Each ERA5 wet day is scaled by the GCM's change at its quantile: seasonal, same window and reference as the deltas, frequency-matched GCM wet days, and the mean rain above the 95th percentile for the top of the distribution. The factor is then normalised so the monthly mean change equals the SW delta. NZESM keeps the plain ratio, because its daily rain is interpolated.
+
+**Check of the adopted method, 2055–84 (median over the 24 branches with a factor; bias = method − RAW):**
+
+![Rain changes 2055–84 under SW, SW + rain factor (SWR) and QDM. RAW is the target.](images/forcing_compare/adopted_rain_2055_84.png)
+
+| Change 2055–84 | RAW (target) | SW | SWR (adopted) | QDM |
+|---|---:|---:|---:|---:|
+| Mean rain (%) | −3.7 | −3.5 | −3.5 | +1.9 |
+| Bias in mean rain (points) | | +0.5 | +0.8 | **+5.9** |
+| Rain 99th percentile (%) | +4.9 | −1.0 | +2.4 | +7.7 |
+| Annual max 1-day rain (%) | +14.8 | +0.9 | +6.9 | +21.5 |
+| Share of rain on days above the reference 99th percentile (points) | +5.7 | −0.2 | +2.5 | +7.4 |
+| Median bias, annual max 1-day rain (points) | | −10.1 | **−4.9** | +5.6 |
+| Median bias, share above 99th percentile (points) | | −4.8 | **−2.1** | +1.7 |
+| Air temp (°C) / wind (%) | +2.0 / −3.6 | +2.0 / −3.4 | +2.0 / −3.5 | +2.0 / −3.7 |
+
+- **The monthly mean change is untouched.** Mean rain bias stays under 1 point, against +5.9 for QDM. Temperature, wind and shortwave are unchanged.
+- **About half of the missing intensification comes back.** The heavy-rain bias of SW is roughly halved, and it is now smaller than the GCM spread (SD about 6.5 points in the annual maximum within one SSP).
+- **The top of the distribution is still understated.** The factor uses mean rain above the 95th percentile, while annual-maximum days sit near the 99.5th, where the GCMs intensify more. Pooling the tail over the whole year (more days) to estimate a separate factor above the 99th percentile would take it further. This has not been tested.
+- **The wet-day share falls slightly more than under SW** (−0.7 against −0.4 points; RAW −0.8). Light days are scaled down to keep the monthly mean, and some drop below 1 mm, which is in the direction of the GCMs.
+- **End to end:** a smoke run of the chain (ACCESS-CM2 SSP585, D1) ran to 1 July 2084 with the factor. Its 2055–84 lake means are within noise of the earlier run (TLI4 +0.007), because the lake sees the factor only through rain on the lake surface. The heavy-rain change reaches the inflows once the catchment model is driven by the same factors.
+
+## Recommendation for the decision
+
+*As recommended before the decision; items 1–4 are now adopted (above), with the window end handled by stopping in 2084 rather than refitting.*
+
+1. **Keep the 30-year sliding-window deltas (SW) as the method.** It does not impose an artificial trend, its mean changes are unbiased, and its variability is the observed variability.
+2. **Do not adopt year × month deltas.** They add noise rather than signal: variability inflated by 35–45 % and the met–inflow pairing broken.
+3. **Fix the sliding window's end of century.** Replace the truncated running mean with a local-linear fit (or extrapolate the last full window's trend) so that 2085–2099 does not lag.
+4. **Add heavy-rain intensification to SW, rather than keeping QDM as an arm.** A quantile-dependent rain factor (the GCM's change at each daily quantile, applied to the shuffled ERA5 days) keeps the real sequence and the inflow pairing while restoring the intensification that SW misses. This is QDM's one real advantage, without its rain-mean and variability biases. Test that it keeps the monthly mean change.
+5. **Keep QDM only as a diagnostic, if at all.** QDM has its own biases, so its earlier "25 % fewer anoxic days" is not a clean measure of the variability effect. If it is kept, align its reference period to 1985–2014 and correct the mean-rain bias first.
+6. **Control the year-map sampling.** Either choose a year map whose 30-year windows match the pool's mean and variance (a stratified or screened shuffle), or run 2–3 maps on a few branches to show how much of a result is weather sequence. The strategy already proposes the latter (P6).
