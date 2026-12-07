@@ -397,9 +397,9 @@ list(
     deployment = "main"
   ),
   tar_target(
-    rotorua_era5_50yr_hr_file,
-    sync_onedrive_file("rotorua-pc10/data/processed/rotorua_era5_hourly_1972-2026.csv",
-                       here::here("data", "processed", "rotorua_era5_hourly_1972-2026.csv")),
+    rotorua_era5_76yr_hr_file,
+    sync_onedrive_file("rotorua-pc10/data/processed/rotorua_era5_hourly_1950-2026.csv",
+                       here::here("data", "processed", "rotorua_era5_hourly_1950-2026.csv")),
     format = "file",
     cue = if (identical(Sys.getenv("CI"), "true")) tar_cue(mode = "always") else tar_cue(mode = "never"),
     deployment = "main"
@@ -1832,7 +1832,7 @@ list(
 
   #* Reference/future windows for delta-change (matches scenario_batch_rotorua.R) ----
   # 30-year reference (WMO normal), ending at the last CMIP6 historical year. Changed from
-  # 1995:2014 (20 years) on 2026-11-09. The ERA5 baseline starts in 1972 (rotorua_era5_50yr_hr_file,
+  # 1995:2014 (20 years) on 2026-11-09. The ERA5 baseline starts in 1972 (rotorua_era5_76yr_hr_file,
   # to July 2026), so the reference-period GCM-direct (QDM) mapping, which needs both series, covers 1985-2014.
   tar_target(
     scenario_ref_years, 1985:2014
@@ -1850,7 +1850,7 @@ list(
   tar_target(
     era5_hourly_met,
     # 1972-2026 (July) file; extend_file only adds rows later than its last row (none now that the main file runs to 2026)
-    read_era5_hourly_met(rotorua_era5_50yr_hr_file, lat = lake_meta$latitude,
+    read_era5_hourly_met(rotorua_era5_76yr_hr_file, lat = lake_meta$latitude,
                          lon = lake_meta$longitude, tz = scenario_tz,
                          extend_file = rotorua_era5_hr_file)
   ),
