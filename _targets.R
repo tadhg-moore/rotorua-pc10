@@ -52,6 +52,7 @@ tar_source(
     here::here("R", "calc_alum_inflow.R"),
     here::here("R", "sync_aeme_onedrive.R"),
     here::here("R", "scenario_climate_workflow.R"),
+    here::here("R", "rain_intensity.R"),
     here::here("R", "plot_gcm_delta_variability.R"),
     here::here("R", "summarise_climate_extremes.R"),
     here::here("R", "plot_climate_extremes.R"),
@@ -76,7 +77,9 @@ tar_source(
     here::here("R", "wq_target_metrics.R"),
     here::here("R", "strat_drivers.R"),
     here::here("R", "zone_release.R"),
-    here::here("R", "fill_bathy.R")
+    here::here("R", "fill_bathy.R"),
+    here::here("R", "get_location_coords.R"),
+    here::here("R", "bop_site_coords.R")
   )
 )
 # Set target options
@@ -308,12 +311,47 @@ list(
   # (https://envdata.boprc.govt.nz/Data/Location/Summary/Location/FL230406/Interval/Latest)
   # Lat/lon (WGS84) -38.04399712, 176.33084006; NZTM 1892304 E, 5784064 N; elevation 280 m (as listed on the portal)
   tar_target(
-    ohau_site_sf,
-    sf::st_as_sf(
-      data.frame(site_code = "FL230406", site_name = "Ohau Channel at SH33",
-                 lon = 176.33084006, lat = -38.04399712),
-      coords = c("lon", "lat"), crs = 4326
+    ohau_site_sf, get_location_coords(identifier = "FL230406")
+  ),
+
+  # All BOPRC (AQUARIUS) sites used in the project: identifiers from the raw file names,
+  # the BulkExport URLs and the lake chemistry / river WQ site tables; coordinates from the
+  # BOPRC WebPortal (one cached branch per site, so only new identifiers are fetched).
+  tar_target(
+    bop_site_ids,
+    collect_bop_site_ids(
+      data_raw_dir,
+      rotorua_level_data_url, rotorua_flow_data_url, ohau_wq_url,
+      ngongotaha_flow_url, puarenga_sh30_flow_url, waingaehe_flow_url, kuirau_flow_url,
+      chem_sites$Site, river_wq_sites$site_id
+    ),
+    cue = tar_cue(mode = "always")    # cheap; picks up new raw files
+  ),
+  tar_target(
+    bop_site_coords_branch, get_location_coords_safe(bop_site_ids),
+    pattern = map(bop_site_ids),
+    iteration = "list"
+  ),
+  tar_target(
+    bop_site_coords,
+    bind_bop_site_coords(
+      bop_site_coords_branch,
+      fallback = rbind(
+        chem_sites |> dplyr::transmute(identifier = sub("_.*", "", Site), site_name = LocationName, Easting, Northing) |>
+          dplyr::distinct(identifier, .keep_all = TRUE) |>
+          sf::st_as_sf(coords = c("Easting", "Northing"), crs = 2193),
+        river_wq_sites |> dplyr::transmute(identifier = site_id, site_name = location) |> sf::st_transform(2193)
+      ),
+      ids = bop_site_ids
     )
+  ),
+  tar_target(
+    bop_site_coords_file, {
+      out <- here::here("data", "processed", "bop_site_coords.csv")
+      readr::write_csv(sf::st_drop_geometry(bop_site_coords), out)
+      out
+    },
+    format = "file"
   ),
   
   # Ohau Channel weir (lake outflow control structure), WGS84
@@ -570,7 +608,7 @@ list(
     sim_periods, list(
       "historical" = list(start = "1984-07-01", stop = "2014-06-30",
                           spin_up = (365 * 10)),
-      "ssp" = list(start = "2015-07-01", stop = "2099-06-30",
+      "ssp" = list(start = "2015-07-01", stop = "2084-06-30",   # last full 30-yr delta window
                    spin_up = (365 * 10)
       )
     )
@@ -2154,7 +2192,7 @@ list(
 
   #* 4. Delta-changed daily baseline + hourly disaggregation, per GCM x
   #     scenario x window -- 7 GCM x 4 SSP x 3 windows (minus NZESM/ssp585)
-  #     = 83 combinations, each disaggregating ~20-30 years to hourly. Follows
+  #     = 81 combinations, each disaggregating ~20-30 years to hourly. Follows
   #     the same "expensive, skip by default" convention as gcm_ts_summary /
   #     tutira_cmip6_files above: set cue = tar_cue(mode = "always") locally
   #     (or tar_make(names = "scenario_hourly_met")) to actually run it.
@@ -2211,10 +2249,12 @@ list(
   #      loads rather than sit at three fixed time slices (section 4 above,
   #      kept as the fixed-climate sensitivity set). See
   #      website/climate-scenario-workflow.qmd. ----
-  # 2005-2099 = the 10-year spin-up before sim_periods$ssp$start (2015-07-01)
-  # plus the run to 2099-06-30.
+  # 2005-2084 = the 10-year spin-up before sim_periods$ssp$start (2015-07-01)
+  # plus the run to 2084. It ends with the last year whose 30-yr delta window is
+  # complete (GCM series end in 2099, window y-14..y+15); later windows are
+  # truncated and lag the GCM trend (website/forcing-method-comparison.qmd).
   tar_target(
-    transient_years, 2005:2099
+    transient_years, 2005:2084
   ),
   tar_target(
     transient_window_length, 30
@@ -2239,6 +2279,19 @@ list(
   ),
   tar_target(
     gcm_transient_deltas_df, dplyr::bind_rows(gcm_transient_deltas)
+  ),
+  # Heavy-rain intensification on top of the monthly rain ratio (R/rain_intensity.R):
+  # each GCM's change at each wet-day quantile, same window and reference as the deltas.
+  tar_target(
+    era5_rain_reference,
+    rain_obs_reference(era5_corrected_daily_baseline$Date,
+                       era5_corrected_daily_baseline$MET_pprain * 1000, scenario_ref_years)
+  ),
+  tar_target(
+    gcm_rain_factors_df,
+    compute_rain_factors_all(gcm_point_data_std_df, era5_rain_reference, cmip_scenarios,
+                             target_years = transient_years,
+                             window_length = transient_window_length)
   ),
   tar_target(
     gcm_transient_delta_plot, {
@@ -2266,7 +2319,8 @@ list(
       era5_corrected_daily_baseline, transient_year_map, gcm_transient_deltas_df,
       gcm = transient_delta_grid$gcm, scenario = transient_delta_grid$scenario,
       lat = lake_meta$latitude, lon = lake_meta$longitude,
-      elev = lake_meta$elevation, tz = scenario_tz),
+      elev = lake_meta$elevation, tz = scenario_tz,
+      rain_factors_df = gcm_rain_factors_df, rain_ref = era5_rain_reference),
     pattern = map(transient_delta_grid),
     iteration = "list"
   ),

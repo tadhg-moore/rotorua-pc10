@@ -204,13 +204,19 @@ apply_gcm_delta_to_baseline <- function(baseline, deltas, lat, lon, elev, tz) {
 #' @param vars AEME `MET_*` names (must be in [GCM_DELTA_KIND])
 #' @param hist_end last year of the `historical` experiment
 #' @param end_year last year of the SSP experiments
+#' @param full_window_only drop target years whose window is cut short by the end of
+#'   the GCM record (window y-14..y+15 needs data to y+15: with series ending in 2099,
+#'   the last full year is 2084). The truncated windows lag the GCM trend by about
+#'   0.1 degC in 2085-99 (website/forcing-method-comparison.qmd), so the scenario
+#'   period ends with the last full window instead.
 #' @return data frame: gcm, scenario, year, variable, month, kind, hist_value,
 #'   fut_value, delta, n_years (years actually found in the window)
 compute_gcm_transient_deltas <- function(gcm, cmip6_files, lon, lat, scenarios,
                                          ref_years, target_years,
                                          window_length = 30,
                                          vars = names(GCM_DELTA_KIND),
-                                         hist_end = 2014, end_year = 2100) {
+                                         hist_end = 2014, end_year = 2100,
+                                         full_window_only = TRUE) {
   gcm_files <- cmip6_files[grepl(paste0("_", gcm, "_"), cmip6_files, fixed = FALSE)]
   if (!length(gcm_files)) {
     warning("no CMIP6 files found for GCM: ", gcm, call. = FALSE)
@@ -259,7 +265,12 @@ compute_gcm_transient_deltas <- function(gcm, cmip6_files, lon, lat, scenarios,
                                   fut_value - hist_value)
       ) |>
       dplyr::select(gcm, scenario, year, variable, month, kind,
-                    hist_value, fut_value, delta, n_years)
+                    hist_value, fut_value, delta, n_years) |>
+      dplyr::filter(!full_window_only | n_years == window_length) |>
+      # a year is kept only if every variable and month has its full window
+      dplyr::group_by(year) |>
+      dplyr::filter(!full_window_only | dplyr::n() == length(vars) * 12) |>
+      dplyr::ungroup()
   }) |> dplyr::bind_rows()
 }
 
@@ -331,8 +342,14 @@ build_transient_weather <- function(baseline, year_map) {
 #' @param deltas one gcm/scenario of [compute_gcm_transient_deltas()]
 #'   (columns `variable`, `year`, `month`, `delta`, `kind`); `NULL` gives the
 #'   no-delta control (stationary baseline climate)
+#' @param rain_factors that branch's [compute_rain_quantile_factors()] (R/rain_intensity.R),
+#'   or `NULL` for the plain monthly rain ratio. With factors, the monthly rain ratio is
+#'   redistributed by intensity (heavy days follow the GCM's change in heavy rain) while
+#'   the monthly mean change stays the delta's.
+#' @param rain_ref [rain_obs_reference()] of the ERA5 baseline; needed with `rain_factors`
 #' @inheritParams apply_gcm_delta_to_baseline
-apply_transient_deltas_to_baseline <- function(weather, deltas, lat, lon, elev, tz) {
+apply_transient_deltas_to_baseline <- function(weather, deltas, lat, lon, elev, tz,
+                                               rain_factors = NULL, rain_ref = NULL) {
   out <- weather
   if (!is.null(deltas) && nrow(deltas)) {
     key <- paste(as.integer(format(out$Date, "%Y")), as.integer(format(out$Date, "%m")))
@@ -341,6 +358,11 @@ apply_transient_deltas_to_baseline <- function(weather, deltas, lat, lon, elev, 
       f  <- dv$delta[match(key, paste(dv$year, dv$month))]
       if (anyNA(f)) stop("missing transient deltas for ", v, call. = FALSE)
       kind <- unname(as.character(dv$kind[1]))
+      if (v == "MET_pprain" && !is.null(rain_factors) && nrow(rain_factors)) {
+        if (is.null(rain_ref)) stop("rain_factors need rain_ref", call. = FALSE)
+        f <- rain_intensity_multiplier(as.Date(out$Date), out[[v]] * 1000,
+                                       dv[, c("year", "month", "delta")], rain_factors, rain_ref)
+      }
       out[[v]] <- if (identical(kind, "ratio")) out[[v]] * f else out[[v]] + f
     }
   }
@@ -353,15 +375,24 @@ apply_transient_deltas_to_baseline <- function(weather, deltas, lat, lon, elev, 
 #' @param year_map output of [build_transient_year_map()]
 #' @param deltas_df all GCMs/scenarios of [compute_gcm_transient_deltas()]
 #' @param gcm,scenario which trajectory; `scenario = "control"` applies no deltas
+#' @param rain_factors_df all GCMs/scenarios of [compute_rain_quantile_factors()]
+#'   (columns gcm, scenario, year, season, tau, factor), or `NULL` for plain monthly
+#'   rain ratios. A branch with no factors (NZESM: interpolated daily rain) falls back
+#'   to the plain ratio.
+#' @param rain_ref [rain_obs_reference()] of `baseline`
 build_transient_daily_met <- function(baseline, year_map, deltas_df, gcm, scenario,
-                                      lat, lon, elev, tz) {
+                                      lat, lon, elev, tz,
+                                      rain_factors_df = NULL, rain_ref = NULL) {
   weather <- build_transient_weather(baseline, year_map)
   d <- if (identical(scenario, "control")) {
     NULL
   } else {
     deltas_df[deltas_df$gcm == gcm & deltas_df$scenario == scenario, ]
   }
-  apply_transient_deltas_to_baseline(weather, d, lat, lon, elev, tz)
+  rf <- if (is.null(rain_factors_df) || identical(scenario, "control")) NULL else
+    rain_factors_df[rain_factors_df$gcm == gcm & rain_factors_df$scenario == scenario, ]
+  apply_transient_deltas_to_baseline(weather, d, lat, lon, elev, tz,
+                                     rain_factors = rf, rain_ref = rain_ref)
 }
 
 #' Disaggregate a scenario's daily met to hourly, wind as a plain scalar
