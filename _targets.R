@@ -2140,8 +2140,8 @@ list(
     },
     format = "file"
   ),
-  # VCSN at the agent nearest the lake vs raw and bias-corrected ERA5, under
-  # three day-window conventions (end09 = NIWA climate day)
+  # VCSN at the agent nearest the lake vs raw and bias-corrected ERA5: "niwa" =
+  # each variable on its VCSN window (others kept for reference)
   tar_target(
     vcsn_era5_pairs_lake,
     vcsn_era5_pairs(vcsn_daily, vcsn_agents, era5_hourly_met, era5_corrected_hourly,
