@@ -49,6 +49,7 @@ The airport and PC10 stations were chosen from BOPRC/NIWA's larger station netwo
 
 ::: callout-note
 **Wind units.** Buoy wind is in m/s and is extrapolated to 10 m (from 2 m on the new buoy and 1.5 m on the old one). A duplicated knots→m/s conversion was being applied to buoy wind that was already in m/s, scaling it by 0.514; it was removed in `buoy_to_aeme_met()` (and the old-buoy equivalent) in October 2026. Before the fix the buoy's mean 10 m wind was \~2.8 m/s; it is now \~5.4 m/s. That change moves ERA5's apparent wind bias from \~−0.2 m/s to \~−2.8 m/s, so **every wind result on this page reflects the corrected series**, and earlier versions of this page that reported a small ERA5 wind bias were wrong. Separately, the buoy's own rain had a unit bug, fixed in `rotorua_buoy_met_data`: before 2023-10-23 it logged rain in mm/10 min, while later records use mm.
+:::
 
 ```{r}
 #| label: comparison-stats
@@ -773,6 +774,184 @@ era5_rain_corrected <- metscale::apply_met_bias_correction(era5_eqm, bc_rain_sca
 :::
 
 Caveats: hourly timing is unchanged (r stays ≈ 0.5) — this corrects the *distribution*, not when rain falls. The quantile map caps ERA5 extremes at the buoy's observed maximum, and the extreme daily tail ends up somewhat heavier than the MetService gauge shows.
+
+## VCSN: NIWA's gridded daily climate
+
+The Virtual Climate Station Network (VCSN) is NIWA's daily climate on a 0.05° grid (about 5 km), interpolated from the station network. It is the dataset NIWA bias-corrected its downscaled CMIP6 rain and temperature to, so it is the natural reference for the catchment-scale climate work. Before using it there, this section checks it against ERA5 at the lake and against the PC10 rain gauges.
+
+-   **Data.** The data were exported from the NIWA portal and shared by C. McBride on 8 Dec 2026, and are synced to `data/raw/vcsn`.
+-   **Coverage.**
+    -   29 cells around the lake, 21 of them inside the catchment.
+    -   Rain runs from 1960; minimum and maximum temperature, 09:00 humidity and PET (Penman) from 1972; wind (24 h mean at 10 m) from 1997. All run to November 2026.
+    -   Solar radiation is not in the delivery.
+-   **Pipeline.** The targets are `vcsn_dir`, `vcsn_daily`, `vcsn_agents`, `vcsn_daily_file` (`data/processed/vcsn/`) and `vcsn_era5_pairs_lake` / `vcsn_era5_stats`; the functions are in `R/vcsn.R`.
+-   **Figures and tables.** These come from `calibration/transient/forcing_compare/05_vcsn_vs_era5.R`.
+
+::: callout-warning
+**Two export files are mislabelled.** The file named for cell 27342 (PET) holds cell 27343, and the file named for cell 27344 (rain) is a second copy of cell 27343. The reader uses the cell number inside each file, so 27343 is read correctly and 27344 has no rain until it is re-exported.
+:::
+
+![VCSN cells coloured by 1985–2014 mean annual rain, with the PC10 rain gauges (triangles), the lake point used for ERA5 (×) and the cell nearest it (outlined).](images/vcsn_era5/vcsn_agents_map.png)
+
+### Dates and day windows
+
+The portal's dates are one day early. Its `validityTime` stamps are in UTC: "01/01/2026 12:00:00" is midnight NZST on 2 January. With that corrected, each variable lines up best with hourly ERA5 on the same day, under NIWA's usual daily windows:
+
+```{r}
+#| label: vcsn-day-convention
+#| echo: false
+conv <- read.csv("data/vcsn_era5/vcsn_day_convention.csv")
+vl <- c(tmin = "Min. temperature", tmax = "Max. temperature", rain = "Rain", wind10 = "Wind speed (10 m)",
+        pet = "PET (Penman)", rh09 = "Relative humidity")
+conv |> arrange(match(var, names(vl))) |> transmute(Variable = vl[var], `Window (NZST) for date D` = sub("on the date", "", paste(window, "on D")),
+                  `Daily r with ERA5` = round(r, 3)) |>
+  knitr::kable()
+```
+
+The PC10 gauge totals are dated by the morning the 09:00 day ends, so a gauge's date is one day after the VCSN date for the same rain.
+
+![Correlation with corrected ERA5 when ERA5 is shifted by whole days. A peak at 0 confirms each window.](images/vcsn_era5/vcsn_alignment.png)
+
+### VCSN against ERA5 at the lake
+
+The comparison uses the VCSN cell nearest the lake point (cell 27879, 1.5 km away), 1972–2025. Each variable is compared on its own window.
+
+```{r}
+#| label: vcsn-era5-stats
+#| echo: false
+st <- read.csv("data/vcsn_era5/vcsn_era5_stats.csv")
+ord <- c("tmin", "tmax", "rain", "wind10", "rh09", "pet")
+st |> mutate(var = factor(var, ord)) |> arrange(var, desc(era5_src)) |>
+  transmute(Variable = vl[as.character(var)], ERA5 = era5_src,
+            `VCSN mean` = round(mean_vcsn, 2), `ERA5 mean` = round(mean_era5, 2),
+            `Daily r` = round(r_daily, 2), `Anomaly r` = round(r_anom, 2), `SD ratio` = round(sd_ratio, 2),
+            `Annual r` = round(r_annual, 2),
+            `Trend VCSN /decade` = round(trend_vcsn_dec, 3), `Trend ERA5 /decade` = round(trend_era5_dec, 3)) |>
+  knitr::kable()
+```
+
+-   **Temperature.** Day-to-day timing agrees closely (r 0.95 for minimum, 0.98 for maximum temperature). The level differences are land versus over-lake, and the corrected ERA5 follows the over-lake buoy:
+    -   Nights are 2.3 °C warmer in corrected ERA5.
+    -   VCSN has about 13 frost days a year at this cell; corrected ERA5 has none.
+    -   The day-to-night range is 9.4 °C in VCSN and 6.5 °C in ERA5.
+-   **Wind.** VCSN's land wind (3.7 m/s) sits between raw ERA5 (2.5 m/s) and the buoy-corrected ERA5 (5.4 m/s), with daily r 0.79.
+-   **Humidity.** Daily r is 0.83. VCSN 09:00 humidity is about 5 % higher than ERA5 in summer.
+-   **PET.** VCSN PET agrees with FAO-56 evaporation computed from ERA5 (r 0.95, 2.4 against 2.3 mm/day).
+-   **Rain.** Corrected ERA5 is 19 % below VCSN at the lake (3.6 against 4.5 mm/day). Raw ERA5 is closer in the mean (4.2 mm/day) and correlates better day to day (0.86 against 0.78).
+-   **Trends.** The trends agree for temperature and PET, but VCSN humidity rises 0.38 % per decade and VCSN wind 0.08 m/s per decade while ERA5's are flat. Changes in the station network behind VCSN are a possible cause; this was not tested here.
+
+![Monthly means at the lake, 1985–2014 (wind 1997–2025).](images/vcsn_era5/vcsn_seasonal.png)
+
+![Annual means at the lake.](images/vcsn_era5/vcsn_annual.png)
+
+![Quantiles of daily values, ERA5 against VCSN. Dashed: 1:1.](images/vcsn_era5/vcsn_quantiles.png)
+
+### Rain against the gauges
+
+Each gauge is compared with the VCSN cell that contains it. ERA5 is the lake point, as used for the lake model. Only days with both values are used.
+
+```{r}
+#| label: vcsn-rain-skill
+#| echo: false
+rs <- read.csv("data/vcsn_era5/rain_skill_gauges.csv")
+sl <- c(gauge = "Gauge", vcsn = "VCSN", era5_raw = "ERA5 raw", era5_corr = "ERA5 corrected")
+rs |> mutate(gauge = factor(gauge, c("Whakarewarewa", "Paraiti at Kaharoa", "Upper Oturoa Rd", "Ngongotaha at Relph Rd")),
+             src = factor(src, names(sl))) |> arrange(gauge, src) |>
+  transmute(Gauge = as.character(gauge), Source = sl[as.character(src)], Years = n_years,
+            `mm/yr` = round(mean_mm), `Wet days` = round(wet_frac, 2), `p99 (mm)` = round(p99, 1),
+            `Annual max 1-day (mm)` = round(rx1), `Longest dry spell (d)` = round(dry_spell, 1),
+            `Daily r` = round(r_daily, 2), `Monthly r` = round(r_monthly, 2)) |>
+  knitr::kable()
+```
+
+-   **VCSN matches the gauges well.** At Whakarewarewa (66 years) it is within 5 % on the annual total, wet days, the 99th percentile, the annual maximum and the longest dry spell, with daily r 0.82 and monthly r 0.95.
+-   **ERA5 matches less well.** Raw ERA5 rains too often and too lightly. Corrected ERA5 has too few wet days (0.68×), annual maxima 1.6 times too large and dry spells 1.3 times too long. Its daily r against the gauges is 0.58–0.64.
+-   **VCSN misses some local detail.** It puts Paraiti at Kaharoa 17 % too wet and Ngongotaha at Relph Rd 19 % too dry. It also misses the Ngongotaha upland boost: Relph Rd gets 1.33 times Whakarewarewa's rain on the same days, VCSN 1.06 times. That gauge has only 8 years of record.
+
+![Rain statistics divided by the gauge's (1 = matches). The grey band is 0.8–1.25.](images/vcsn_era5/vcsn_rain_skill_gauges.png)
+
+```{r}
+#| label: vcsn-representative
+#| echo: false
+rp <- read.csv("data/vcsn_era5/lake_agent_representativeness.csv")
+rp |> mutate(var = factor(var, ord)) |> arrange(var) |>
+  transmute(Variable = vl[as.character(var)], `Cells in catchment` = n_agents, `Lake cell` = round(lake_agent, 2),
+            `Catchment mean` = round(catch_mean, 2), `Lowest cell` = round(min, 2), `Highest cell` = round(max, 2),
+            `Daily r, lake cell vs catchment mean` = round(r_lake_vs_catchment, 3)) |>
+  knitr::kable(caption = "Mean daily values, 1997–2025: the lake cell against all VCSN cells in the catchment.")
+```
+
+Across the catchment, cell totals range from about 1,420 to 2,275 mm/yr (1997–2025). Day to day, the lake cell tracks the catchment mean closely (r 0.99 or more) for every variable.
+
+### What this means for the lake model
+
+-   **VCSN is not a lake forcing on its own.** It describes the land, it is daily, and it has no solar radiation. ERA5 corrected to the buoy remains the hourly forcing.
+-   **VCSN rain is the better rain reference.** On the six VCSN cells over the lake it averages 1,538 mm/yr (2002–2025), against 1,368 mm/yr for the corrected ERA5 in the stage 1 forcing (×1.12, varying from 0.90 to 1.53 by year).
+-   **Duplicate ERA5 hours are dropped.** The comparisons in this section remove duplicate ERA5 hours: the 1950–2026 ERA5 file carries a second copy of each hour, 12 h out, in 1968–80 and 2023–25. That fix is not yet in the pipeline.
+
+### Lake test: VCSN rain in the lake model
+
+The test asks whether VCSN rain on the lake gives a better lake water balance than the corrected ERA5 rain.
+
+-   **Model.** The accepted stage 1 physics member (staged28 m0) was run over 2001–2026 twice, identical except for the rain.
+    -   ERA5: the stage 1 forcing as built.
+    -   VCSN: each 09:00 day rescaled to the VCSN total, keeping ERA5's hourly pattern. On days ERA5 has essentially no rain (below 0.05 mm) but VCSN has some, the VCSN total is spread evenly over the day.
+-   **Why the outflow is a fair test.** In stage 1 the only outflow is the Ohau weir, so the simulated weir outflow can be checked against the measured Ohau Channel flow (2011–2026).
+-   **Inputs held fixed.** The catchment inflows (PC10) are the same in both runs; only the rain falling on the lake changes.
+-   **Noise.** Each case was run five times with a 1e-9 change to one parameter, the same noise test as the stage 1 re-rank, and the table gives the means.
+-   **Scripts.** `calibration/transient/forcing_compare/06_vcsn_rain_lake_test.R` and `06b_noise_draws.R`.
+
+```{r}
+#| label: vcsn-lake-test
+#| echo: false
+nz <- read.csv("data/vcsn_era5/lake_test_noise_summary.csv")
+mn <- nz[nz$stat == "mean", ]; rownames(mn) <- mn$run
+rows <- list(
+  c("Rain on the lake, 2002–25 (mm/yr)", 1368, 1538),
+  c("Ohau outflow bias (m³/s; observed mean 17.8)", round(mn["era5", "q_bias"], 2), round(mn["vcsn", "q_bias"], 2)),
+  c("Ohau outflow daily r", round(mn["era5", "q_r"], 3), round(mn["vcsn", "q_r"], 3)),
+  c("Ohau outflow daily RMSE (m³/s)", round(mn["era5", "q_rmse"], 2), round(mn["vcsn", "q_rmse"], 2)),
+  c("Level bias, 2003–18 (cm)", round(100 * mn["era5", "lvl_bias"], 1), round(100 * mn["vcsn", "lvl_bias"], 1)),
+  c("Level RMSE, 2003–18 (cm)", round(100 * mn["era5", "lvl_rmse"], 1), round(100 * mn["vcsn", "lvl_rmse"], 1)),
+  c("Level bias, 2018–26 (cm)", round(100 * mn["era5", "val_lvl_bias"], 1), round(100 * mn["vcsn", "val_lvl_bias"], 1)),
+  c("Level RMSE, 2018–26 (cm)", round(100 * mn["era5", "val_lvl_rmse"], 1), round(100 * mn["vcsn", "val_lvl_rmse"], 1)),
+  c("Stratification κ / DJF κ, 2003–18", sprintf("%.3f / %.3f", mn["era5", "kappa"], mn["era5", "kappa_djf"]),
+    sprintf("%.3f / %.3f", mn["vcsn", "kappa"], mn["vcsn", "kappa_djf"])),
+  c("Stage 1 score, phi (calibration / validation)", sprintf("%.3f / %.3f", mn["era5", "phi"], mn["era5", "phi_val"]),
+    sprintf("%.3f / %.3f", mn["vcsn", "phi"], mn["vcsn", "phi_val"])))
+knitr::kable(setNames(as.data.frame(do.call(rbind, rows)), c("", "ERA5 rain", "VCSN rain")),
+             caption = "Mean of 5 noise draws per case. Draw standard errors: phi about 0.01; outflow and level below 0.01 % of the values shown.")
+```
+
+```{r}
+#| label: vcsn-lake-test-annual
+#| echo: false
+#| fig-height: 4
+#| fig-cap: "Annual mean Ohau Channel outflow, measured and simulated with each rain (single runs), 2011–2025."
+qa <- read.csv("data/vcsn_era5/lake_test_ohau_annual.csv")
+obs <- qa[qa$run == "era5", c("y", "obs")]; names(obs)[2] <- "v"; obs$who <- "Measured"
+sim <- transform(qa[c("y", "sim", "run")], who = ifelse(run == "era5", "ERA5 rain", "VCSN rain"))
+names(sim)[2] <- "v"
+d <- rbind(obs, sim[c("y", "v", "who")])
+ggplot(d, aes(y, v, colour = who)) + geom_line(linewidth = 0.8) + geom_point(size = 1.8) +
+  scale_colour_manual(values = c(Measured = "#1a1a1a", `ERA5 rain` = "#f47230", `VCSN rain` = "#257de0"), name = NULL) +
+  labs(x = NULL, y = "Outflow (m³/s)") + theme_bw(base_size = 11) +
+  theme(panel.grid.minor = element_blank(), legend.position = "top")
+```
+
+-   **VCSN rain closes the water balance better.**
+    -   VCSN adds 0.48 m³/s of rain on the lake, about 13 % more.
+    -   With it, the simulated weir outflow is within 1.2 % of the measured Ohau flow, against 3.6 % low with ERA5 rain.
+    -   The daily outflow error falls by 42 % and daily r rises from 0.965 to 0.987.
+    -   The gain is largest in the years ERA5 is driest relative to VCSN (2013–16, 2018, 2023). In those years the ERA5 run under-predicts the annual outflow by 0.6–1.5 m³/s, and the VCSN run is within 0.3 m³/s.
+    -   2025 goes the other way: VCSN is the drier source that year (0.91 × ERA5) and under-predicts the outflow by 0.7 m³/s.
+    -   The level fits better after 2018 (bias −0.8 → 0 cm, RMSE 5.6 → 5.0 cm).
+-   **The stage 1 physics score gets slightly worse** (phi 0.290 → 0.328, about 3 standard errors), for two reasons:
+    -   The 2003–18 level bias rises from +2.8 to +4.1 cm, because the extra rain lifts the lake slightly while the weir's crest factor stays as fitted.
+    -   DJF stratification κ falls from 0.635 to 0.600.
+
+    m0 was calibrated with ERA5 rain, so some of this is the price of changing one input under a fixed calibration. The crest factor was left fixed in stage 1, so freeing it would absorb the level bias.
+-   **Implication.** VCSN rain is the more defensible rain for the lake water balance. Adopting it means replacing the rain in the hourly forcing, refitting stage 1 physics (with the weir crest factor), and carrying it into the climate baseline (the deltas apply to rain as ratios).
 
 ## How this improves lake model forcing
 
