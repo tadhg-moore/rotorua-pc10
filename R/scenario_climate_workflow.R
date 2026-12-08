@@ -31,6 +31,24 @@ read_era5_hourly_met <- function(file, lat, lon, tz = "Etc/GMT-12",
   era5$Date <- as.POSIXct(era5$Date, tz = "UTC", format = "%Y-%m-%dT%H:%M:%SZ")
   attr(era5$Date, "tzone") <- tz
   era5 <- era5[!is.na(era5$Date), ]
+  # The 1950-2026 file has a second row for every hour from 1968 on: all-NA in 1981-2022, and in
+  # 1968-80 and Jan 2023 - Aug 2025 the same ERA5 values 12 h out (local time written as UTC; night
+  # shortwave of up to ~770 W/m2). The correct copy is the first in file order, so drop all-NA rows
+  # and keep the first row per hour, then check that no shifted data are left.
+  met_cols <- setdiff(names(era5), "Date")
+  n0 <- nrow(era5)
+  era5 <- era5[rowSums(!is.na(era5[met_cols])) > 0, ]
+  era5 <- era5[!duplicated(era5$Date), ]
+  era5 <- era5[order(era5$Date), ]
+  if (nrow(era5) < n0) message("read_era5_hourly_met: dropped ", n0 - nrow(era5),
+                               " all-NA or duplicated hourly rows")
+  if ("MET_radswd" %in% met_cols) {
+    hr <- as.integer(format(era5$Date, "%H", tz = tz))
+    night <- era5$MET_radswd[hr %in% 0:3]
+    if (mean(night > 50, na.rm = TRUE) > 0.001)
+      stop("read_era5_hourly_met: shortwave > 50 W/m2 between 00:00 and 03:00 local in ",
+           round(100 * mean(night > 50, na.rm = TRUE), 2), "% of night hours; time-shifted rows remain")
+  }
   # Source file stores MET_pprain in mm/hour; every other AEME MET_pprain
   # series in this pipeline (buoy, airport, PC10) is metres accumulated
   # over the row's own timestep, so convert here once rather than carrying
