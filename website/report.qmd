@@ -1,0 +1,578 @@
+---
+title: "Integrated modelling for Lake Rotorua"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    df-print: kable
+  docx:
+    toc: false
+    reference-doc: report-template.docx
+    filters:
+      - docx-tables.lua
+    execute:
+      echo: false
+---
+
+<!--
+Drafting notes
+- Numbers are static text, taken from the website pages named in the `src:` comments.
+- Site numbers (volume, catchment area, residence time, alum totals) come from
+  calibration/report/01_site_numbers.R -> calibration/report/site_numbers.csv, alum_annual.csv.
+- [TBC] marks values that still need to be filled in from the final ensemble or a rendered page.
+-->
+
+# Executive Summary
+
+## Purpose and context
+
+This project develops an integrated catchment–lake modelling framework for Lake Rotorua to support the review and implementation of Plan Change 10 (PC10). It aims to improve understanding of nutrient dynamics, groundwater–surface water interactions and internal lake feedbacks under current and future conditions. In particular, it addresses the PC10 requirement to rerun the lake model with recent data and to assess the efficacy and risks of alum dosing.
+
+## Approach
+
+Lake Rotorua was simulated from 1976 to 2022 with the one-dimensional hydrodynamic–biogeochemical model GLM-AED. The model included a purpose-built aluminium (alum) module, and its inputs were the 2026 PC10 catchment loads. It was calibrated against more than 30 years of lake monitoring data using an ensemble data-assimilation method (ES-MDA). The lake biology was first calibrated on the pre-alum period (before June 2006) with the alum module switched off. The alum parameters were then fitted on the alum era (2006–2018), so that they target the change that dosing caused rather than compensating for biological error. The years 2018–2022 were held out to test the model on conditions it had not seen. Model skill was scored against 30 observation-based targets, grouped by the Concept–State–Process–System (CSPS) framework. The calibrated ensemble was then used to estimate what the lake would have been like without alum dosing, to screen which parameters control the model's predictions, and to provide the basis for PC10 load scenarios and CMIP6 climate projections.
+
+## Key findings
+
+Lake water quality improved markedly after alum dosing began. Total phosphorus (TP) fell from about 40 mg/m³ in 2006 to 11–20 mg/m³ from 2011/12, and the three-year TLI3 fell from a peak of 5.0 (2004–2006) to about 4.1–4.25 (2013–2021). When Puarenga dosing paused from September 2018 to November 2020, lake TP roughly doubled, to 27–33 mg/m³ in 2021–22, and recovered only after about two summers of renewed dosing. External loads were low at the time, so the response points to internal (sediment) phosphorus release.
+
+The calibrated model reproduces water temperature, stratification, bottom-water oxygen and the long-term TP decline. It does not reproduce the 2021–22 TP rebound, which is a structural limitation of the fixed sediment phosphorus flux. Without alum, modelled 2007–2022 mean surface TP would have been about 64% higher than with alum (0.050 vs 0.018 g P/m³; member range 54–69%), whereas the effect on chlorophyll-a is smaller and not robust (−10%) [TBC: final ensemble values]. Modelled external loads vary widely between years (TN 380–815 t/yr, TP 28–60 t/yr), and wet years exceed both the 435 t N/yr and 37 t P/yr targets. [TBC: climate change findings from the transient climate ensemble on the final members.]
+
+## Implications for PC10
+
+[TBC once the load and climate scenarios are complete.] The implications to be drawn out are that the lake's current state depends on continuous alum dosing, which combination of N and P loads meets TLI 4.2 without alum, and how far climate warming shifts that target.
+
+# Policy context
+
+Policy WL 3B(c) of the Bay of Plenty Regional Policy Statement sets a sustainable catchment nitrogen load for Lake Rotorua of 435 t N/yr, to be reached by 2032. That load was derived as the level needed to return the lake to its target trophic level index (TLI) of 4.2. PC10 gives effect to this through the Lake Rotorua nutrient management rules. Nitrogen losses from pastoral land are reduced in stages (Table LR 1), with reductions measured from the 755 t N/yr load estimated by the ROTAN catchment model in 2011 and allocated using Overseer. Phosphorus, which is mostly lost diffusely and from critical source areas, is managed through discharge rules, non-regulatory programmes and farm Nutrient Management Plans. The policy framework also sets a nominal external phosphorus load of 37 t P/yr.
+
+PC10 is explicitly adaptive. It recognises that the targets rest on models and on data that keep changing, and it therefore requires a review of the 435 t N/yr target, the 37 t P/yr nominal load, and any other N and P load combinations that modelling shows would meet a TLI of 4.2. That review may include (i) rerunning the lake model and testing its ability to reproduce recent years, (ii) reviewing ROTAN and Overseer, (iii) reviewing the assumptions and inputs behind the lake and catchment models, (iv) assessing the efficacy and risks of alum dosing and of land-based P mitigation, and (v) scenario and sensitivity runs.
+
+This work addresses four of those items. For item (i), a new lake model (GLM-AED) is calibrated on 1976–2022 forcing and evaluated on years held out from calibration. For item (iii), the lake inputs are reviewed, including the 2026 PC10 catchment loads, the meteorological forcing, the bathymetry and corrections to the lake monitoring record. For item (iv), the alum effect is quantified with an explicit alum module and a no-alum counterfactual, and the risks of interrupted dosing are examined. For item (v), a sensitivity analysis is carried out and the model is set up for load and climate scenarios. Reviewing the catchment models (ROTAN and Overseer; item ii) is outside the scope of this report, and their outputs enter here only through the PC10 2026 load sets.
+
+# Introduction
+
+Lake Rotorua became eutrophic during the 20th century, as wastewater discharge (until 1991) and pastoral intensification of the catchment raised nutrient loads. Because much of the catchment drains through groundwater, nitrogen loads respond to changes in land use only after a delay of years to decades. The TLI peaked in the early 2000s at about 4.8–5.0, accompanied by cyanobacterial blooms, low water clarity and summer bottom-water anoxia.
+
+Bay of Plenty Regional Council (BOPRC) began dosing aluminium sulphate (alum) into two inflowing streams as an interim measure: the Utuhina from 2006 and the Puarenga from 2010. The lake improved quickly, and since about 2012 the TLI has been close to the 4.2 target. That improvement, however, depends on ongoing dosing rather than on reduced catchment loads alone, and the dosing pause of 2018–2020 showed how quickly the lake responds when dosing stops.
+
+PC10 requires the lake model behind the 435 t N/yr target to be reviewed against recent data. Earlier lake modelling for Rotorua (DYRESM-CAEDYM; ERI reports 49, 123 and 128) supported the original targets. The most recent of these (McBride et al. 2019, ERI 128) calibrated DYRESM-CAEDYM on the pre-alum years 2001–2007 and ran a 6 × 6 matrix of 36 catchment N and P load scenarios. Even the lowest load scenario (382 t N/yr, with proportionally reduced P) gave a TLI of 4.29, and only combined N and P reductions came close to the 4.2 target. Running the pre-alum calibration through the alum era over-predicted lake nutrients and chlorophyll-a, and the alum effect was estimated as equivalent to a reduction of about 50% in sediment nutrient release. That report recommended five priorities for the next round of modelling: climate change effects on load delivery and in-lake processes; an ensemble of models with different representations of internal loading, including dynamic sediment models; additional food-web groups; more rigorous uncertainty analysis carried through to the scenarios; and coupled catchment–lake modelling. Since then, high-frequency buoy records (2007–present), a corrected lake TP record, new PC10 catchment load estimates (McBride 2026) and jar-test and field data on alum (Sanila MSc 2026) have become available. An integrated model that combines catchment loads, lake physics, sediment–water exchange and the alum treatment is needed to separate the effects of external loads, internal loads, alum and climate.
+
+This report addresses four questions:
+
+1. Can a calibrated lake model reproduce the observed state of Lake Rotorua, including the alum era and recent years?
+2. How effective has alum dosing been, and what are the risks of stopping it?
+3. Which combinations of catchment N and P loads are consistent with a TLI of 4.2?
+4. How might climate change alter the lake's response to those loads?
+
+# Methods
+
+## Site description
+
+<!-- src: calibration/report/site_numbers.csv; alum-dosing-sanila-msc-thesis.qmd; ohau-weir-glm-setup.qmd; ph-data.qmd -->
+
+Lake Rotorua is a relatively shallow, eutrophic, polymictic lake in the Bay of Plenty, Aotearoa New Zealand (LERNZmp lake ID 11133). The hypsograph from the latest high-resolution bathymetric survey gives a surface area of 80.3 km², a volume of about 833 Mm³ (0.83 km³) at the median lake level of 279.86 m (Moturiki datum) and a mean depth of 10.4 m. Most of the lake is shallower than 25 m, but a small, deep hole near the hydrothermal vents reaches 53.5 m. Mokoia Island lies in the centre of the lake.
+
+The lake drains north through the Ōhau Channel to Lake Rotoiti. Lake level is controlled by the Ōhau Channel weir, which has a 4.6 m-wide low section at 278.17 m and a 21.4 m-wide high section at 279.32 m; the high section carries 0–3 removable stoplogs, operated to keep the lake within its consented range. Lake water has low alkalinity (about 19 mg CaCO₃/L) and is poorly buffered, so pH can swing during algal blooms, which matters for alum chemistry.
+
+The surface-water catchment covers about 418 km² of land, or about 500 km² including the lake. The groundwater catchment (GNS groundwater sub-catchments) is about 455 km², reflecting groundwater divides that do not match the topographic ones. Inflows to the lake (streams, groundwater and geothermal) average about 477 Mm³/yr over 2007/08–2025/26, excluding rain on the lake. The water residence time (V/inflow) is therefore about 1.7 years, ranging from about 1.3 years in the wettest year to 2.3 years in the driest. The mean Ōhau outflow is about 561 Mm³/yr, which includes the net rain–evaporation surplus and gives a flushing time of about 1.5 years.
+
+### Catchment dynamics
+
+<!-- src: rotorua-inflows-alum.qmd; pc10-loads-2026.qmd; lake-water-quality-synthesis.qmd (inflow sections); enso-lake-rotorua.qmd -->
+
+Nine major streams drain into Lake Rotorua. Their shares of mean inflow over 2007/08–2025/26 are:
+
+| Inflow | Share of inflow |
+|---|---|
+| Hamurana | 17.5% |
+| Puarenga | 14.6% |
+| Ngongotaha | 12.4% |
+| Utuhina | 12.1% |
+| Awahou | 10.7% |
+| Waiteti | 8.6% |
+| Waiohewa | 3.0% |
+| Waiowhiro | 2.4% |
+| Waingaehe | 1.7% |
+
+Ungauged inflows make up the rest. They are split into a slow (groundwater) component (3.6%) and a quick (minor streams and stormflow) component (9.4%), and there is also a geothermal inflow of about 0.6 m³/s (4.0%).
+
+The streams are dominated by groundwater, with baseflow carrying most of the water and most of the dissolved nutrients. Groundwater residence times are long, so stream nitrate reflects land use decades ago. Nitrate (NOx) makes up 85–95% of stream TN, and NOx and TN are still rising at about 0.5–1%/yr at Awahou, Hamurana, Waingaehe, Waiteti and Utuhina. Phosphorus comes from two contrasting sources. Dissolved reactive P comes mainly from the groundwater-fed northern streams (Hamurana, Awahou), which drain phosphate-rich ignimbrite, whereas particulate P comes mainly from the Puarenga and Utuhina, especially during storms.
+
+The model's inflow loads are the PC10 2026 load sets (McBride 2026), which extend the earlier daily water and nutrient balance (ERI 123, 1964–2017) to 1 July 1959 – 30 June 2026. Daily stream flows (gauged, or gap-filled by regression or LOESS) are closed against the Ōhau outflow, lake-level change, evaporation and rainfall, with airport rainfall scaled by 1.19 to represent rain on the lake. The residual is split into ungauged slow flow (30%) and quick flow (70%). Baseflow concentrations are interpolated from monthly BOPRC samples, and stormflow particulate concentrations come from regressions against discharge. The sets are provided with and without in-stream alum removal (alum/noalum), with and without the stormflow particulate component (storm/nostorm), and as central, lower and upper estimates, giving 12 sets in all. The model uses the noalum sets, because in-stream alum removal is handled inside the model (see [Alum module]), whereas the nostorm sets are the basis of the PC10 targets. The stormflow component adds about 14 t N/yr and 4.0 t P/yr over 2007–2026. Compared with the previous inflow file, TP in the new sets is about 19% lower, and ungauged slow flow is lower (20.2 vs 29.6 Mm³/yr).
+
+Modelled external loads range from 380 to 815 t TN/yr and 28 to 60 t TP/yr, and are driven mainly by rainfall. Wet years exceed both the 435 t N/yr and 37 t P/yr targets; 2023, at 814 t N/yr, had the highest TN load since 1990. Dry years (2020–2022) fall below both. Inter-annual climate variability is partly linked to ENSO: La Niña years are modestly wetter, with Ngongotaha flow about 4–12% higher per +1 unit of SOI. Bias-corrected ERA5 shows warming of about 1 °C over 1977–2025, and air heatwave days rose from 5–20 to 25–55 per year after 2016.
+
+### Lake water quality
+
+<!-- src: lake-water-quality-synthesis.qmd -->
+
+Lake TP was 30–48 mg/m³ from the 1990s to 2006. It fell steeply after alum dosing began, from about 40 mg/m³ in 2006 to 11–20 mg/m³ from 2011/12, while surface DRP fell from 5–15 mg/m³ to 2 mg/m³ or less. TP rose again to 27–33 mg/m³ in 2021–22, after the Puarenga dosing pause, and returned to 18–21 mg/m³ in 2023–26. A short, mostly algal TP peak of 33–40 mg/m³ occurred in March–April 2026. TN peaked at about 450–575 mg/m³ in 2000–2007 (Site 2). It stepped down to about 300 mg/m³ over 2011–2021, with a change point in August 2009 that partly coincides with a change in analytical method, and has been 340–365 mg/m³ since 2022. Chlorophyll-a fell from 20–30 mg/m³ (2001–07) to 8–13 mg/m³ after 2012, and Secchi depth improved from about 2.5 to about 3 m. In 2026, chlorophyll-a was 12–16 mg/m³ and Secchi depth 2.4–2.5 m. Using the corrected TP record, the three-year TLI3 peaked at 5.0 in 2004–2006 and then stayed between 4.10 and 4.25 from 2013 to 2021, close to the 4.2 target. [TBC: 2024–26 TLI3 from the rendered synthesis page.]
+
+Lake Rotorua stratifies for days to weeks between November and March, with the thermocline usually at 9–12 m and a bottom layer about 4–6 m thick. Here the lake is defined as stratified when the surface–bottom density difference exceeds 0.2 kg/m³. Once the lake stratifies, bottom-water oxygen falls below 2 g/m³ within 1–3 weeks. The longest stratified period on record was at least 70 days in 2021/22, coinciding with a strong air and lake heatwave, followed by 52 days in 2014/15 and 51 days in 2008/09. The longest anoxic period was 30 days, in January–February 2015.
+
+Under stratification, bottom-water oxygen falls at about 1.5 g O₂/m²/d, and ammonium and DRP accumulate at 25–80 mg N/m²/d and 2–5 mg P/m²/d respectively. Scaled to the area below the thermocline, this amounts to 3–15 t DRP and 30–230 t NH₄-N per summer, which is mixed into the surface when the lake overturns. Chamber measurements (Burger et al. 2007) gave sediment DRP fluxes of 2.1–85.6 mg P/m²/d, largely independent of oxygen, and put internal loading at three or more times the external load before alum.
+
+#### Corrections to the monitoring record
+
+<!-- src: lake-water-quality-synthesis.qmd §data quality, TP correction -->
+
+Two changes in laboratory method affect the long-term record. The flow-injection TP method used by BOPRC from August 2010 to September 2018, and again in July–September 2019, had an additive interference from silica and arsenic. BOPRC's correction is TP~corr~ = 0.9767 × TP~old~ − 1.47 mg/m³, but BOPRC applied it only from July 2015, which left a step of about 2 mg/m³ in the record. In this work the correction is applied to the whole affected period, which lowers 2011–14 TP by about 1.8–1.9 mg/m³; there is no equivalent correction for DRP. From November 2009, TN analysis changed to direct persulphate digestion, which reads about 50 mg/m³ lower than the earlier method and should be considered when interpreting the 2009 TN step.
+
+### Lake management - Alum dosing
+
+<!-- src: lake-water-quality-synthesis.qmd §alum; rotorua-inflows-alum.qmd; alum-dosing-sanila-msc-thesis.qmd; calibration/report/alum_annual.csv -->
+
+Alum (aluminium sulphate, 4.263% Al by weight, 1.323 kg/L) is dosed at two stream plants, paced to stream flow at about 1 mg Al/L. Dosing began on the Utuhina on 15 June 2006, about 1,360 m upstream of the lake, and on the Puarenga on 14 January 2010, about 680 m upstream. In the stream, the alum forms aluminium hydroxide floc, which binds dissolved reactive phosphorus before the water reaches the lake. On the Puarenga, compliance monitoring shows DRP falling by about 70% between the upstream and downstream sites (from 0.031 to 0.009 mg/L), with TP unchanged. The floc is then carried into the lake, where its remaining binding capacity can strip P from the water column and cap P release from the bed sediments.
+
+Dosing has totalled about 1,170 t Al from June 2006 to July 2026 (@tbl-alum). This agrees with the published cumulative totals of 993 t to the end of 2023 (ERI 178) and 1,071 t to the end of 2024. Annual dosing peaked at 101 t Al in 2011/12, and was 96 t Al in 2022/23 (@fig-alum-dosing).
+
+| Year (Jul–Jun) | Utuhina (t Al) | Puarenga (t Al) | Total (t Al) | Cumulative (t Al) |
+|---|---:|---:|---:|---:|
+| 2006/07 | 35.4 | 0.0 | 35.4 | 37.6 |
+| 2007/08 | 29.7 | 0.0 | 29.7 | 67.3 |
+| 2008/09 | 22.5 | 0.0 | 22.5 | 89.9 |
+| 2009/10 | 27.4 | 1.0 | 28.3 | 118.2 |
+| 2010/11 | 37.5 | 50.2 | 87.7 | 205.9 |
+| 2011/12 | 25.8 | 74.7 | 100.6 | 306.5 |
+| 2012/13 | 12.7 | 51.5 | 64.2 | 370.7 |
+| 2013/14 | 24.9 | 42.0 | 66.9 | 437.6 |
+| 2014/15 | 19.2 | 41.9 | 61.1 | 498.6 |
+| 2015/16 | 24.9 | 49.9 | 74.9 | 573.5 |
+| 2016/17 | 20.9 | 43.0 | 63.9 | 637.4 |
+| 2017/18 | 21.2 | 43.9 | 65.1 | 702.5 |
+| 2018/19 | 25.6 | 6.5 | 32.1 | 734.6 |
+| 2019/20 | 26.3 | 0.0 | 26.3 | 760.8 |
+| 2020/21 | 19.7 | 19.9 | 39.7 | 800.5 |
+| 2021/22 | 18.1 | 39.3 | 57.3 | 857.8 |
+| 2022/23 | 31.9 | 63.8 | 95.7 | 953.5 |
+| 2023/24 | 37.8 | 43.1 | 80.9 | 1034.4 |
+| 2024/25 | 23.4 | 43.1 | 66.5 | 1100.9 |
+| 2025/26 | 25.2 | 41.8 | 67.0 | 1167.9 |
+
+: Annual aluminium dosed at the two stream plants. Sources: BOPRC daily dose records (2006–Feb 2026, kg Al) and the 2022–2026 dose-rate workbook (L alum/d, converted at 4.263% Al and 1.323 kg/L) from March 2026. Over their overlap the two sources agree within 0.2%. The cumulative total includes 2.2 t dosed in June 2006 and 3.2 t in July 2026. {#tbl-alum}
+
+![Daily alum dosed at the Utuhina and Puarenga plants (1000 L alum/day, monthly means), 2006–2026, showing the 2018–2020 Puarenga pause. *Preliminary: from nzfss-2026-alum.qmd. Will be updated to July 2026 and shown in t Al.*](figures/alum_dosing.png){#fig-alum-dosing}
+
+Puarenga dosing fell to 6.5 t Al in 2018/19 and stopped from September 2018 to November 2020, while Utuhina dosing continued unchanged. Over the following summers, January–March bottom-water DRP rose year on year, from about 1 mg/m³ in 2018 to 34 mg/m³ in 2021 and 2022, and lake TP roughly doubled, to 27–33 mg/m³. The peak came in summer 2021/22, during the longest stratified period on record. External loads in those years were the lowest since the 1990s (28–29 t TP/yr), so the rise points to internal loading. Recovery followed only about two summers after dosing restarted. Puarenga dosing stopped again in early May 2026.
+
+In jar tests on Rotorua water (Sanila MSc 2026), P was removed efficiently at Al:P molar ratios of about 0.7:1; the floc settled at 20–60 m/d and bound P best at pH 6–8. The field system uses far more aluminium than that, about 7:1 overall and about 30:1 in the Puarenga, so most of the dosed capacity reaches the lake unused, where it ages, settles and is buried.
+
+::: {.callout-warning}
+## To confirm
+The Sanila thesis page states peak dosing ">2,000 tonnes per year" in 2011–12. This conflicts with the dose record (101 t Al/yr) and appears to be a units error. It is not used here.
+:::
+
+## Data
+
+<!-- src: data.qmd; lake-water-quality-synthesis.qmd §data; met-source-comparison.qmd; light-data.qmd; ph-data.qmd; ohau-channel-water-quality.qmd -->
+
+The model forcing, boundary conditions and calibration targets come from the datasets in @tbl-data. @fig-obs-periods shows the lake observations against the calibration periods.
+
+| Dataset | Source | Period | Use |
+|---|---|---|---|
+| Lake chemistry (TP, DRP, TN, NH₄, NOx, chl-a, Si): Sites 2 and 5; integrated 0–6 m (INT), hypolimnion 15/18 m (HYP), 1 m above bed (BOT) | BOPRC | 1989–Jun 2026 | Calibration targets, TLI |
+| CTD temperature and DO profiles | BOPRC | [TBC] | Calibration targets |
+| Monitoring buoy (temperature chain, DO, chl-a fluorescence, met) | Old BOPRC buoy; LERNZmp profiling buoy | 2007–2022; 2022– | Stratification, anoxia, wind |
+| pH (buoy) | BOPRC/LERNZmp | Feb 2014–Jan 2018; Feb 2022– | Alum pH dependence |
+| PAR profiles (light attenuation, K~d~) | BOPRC | 2003–2025 | Light calibration (mean K~d~ 0.71 m⁻¹) |
+| Lake level | BOPRC hydrometric network | [TBC] | Water balance, weir calibration |
+| Ōhau Channel outlet chemistry (FL230406) and weir (FL150407) | BOPRC | 1992– | Outflow check, weir rating |
+| Meteorology: ERA5-Land (bias-corrected), NIWA airport (#1770), MetService NZROA, BOPRC PC10 stations, lake buoy | ECMWF, NIWA, MetService, BOPRC | 1972–2026 | Model forcing |
+| Inflow flows and nutrient loads (12 sets) | PC10 2026 loads (McBride 2026) | Jul 1959–Jun 2026 | Model inflows |
+| Alum dose records | BOPRC dosing workbooks | Jun 2006–Jul 2026 | Alum inflow |
+| Bathymetry | Latest high-resolution survey (digitised, 2 m grid) | – | Hypsograph |
+| Catchment boundaries | BOPRC surface-water catchments; GNS groundwater sub-catchments | – | Catchment description |
+| Climate projections: CCAM-downscaled CMIP6, 7 GCMs × 4 SSPs | NIWA/MfE | 1995–2100 | Climate scenarios |
+
+: Datasets used in this study. {#tbl-data}
+
+![Observations that constrain the model, 1990–2026: lake level, surface temperature, bottom oxygen, TP, FRP, nitrate and chlorophyll-a, with the pre-alum, alum-era calibration and held-out periods shaded. *Preliminary: from nzfss-2026-alum.qmd. Will be updated to match the final calibration periods.*](figures/calib_obs_periods.png){#fig-obs-periods}
+
+The lake TP record was corrected as described above, and unit errors in buoy wind speed and relative humidity were fixed. Five sources of meteorological forcing were compared. ERA5-Land wind is about 53% lower than wind measured at the buoy, so ERA5-Land was bias-corrected against the buoy and MetService records, using empirical quantile mapping and a scaling step for rainfall, to give a consistent hourly forcing for 1976–2025. Stratification was computed from the buoy temperature chain using the density-difference criterion (Δρ > 0.2 kg/m³), and anoxia was taken as bottom DO below 2 g/m³.
+
+## Model - GLM-AED
+
+<!-- src: rotorua-glm-config_v4.qmd; rotorua-calibration-one-stage.qmd; ohau-weir-glm-setup.qmd; calibration/all_stage/best_glm_aed_gns; research-overview.qmd -->
+
+The lake was simulated with the General Lake Model (GLM; limnotrack/GLM main branch), coupled to the Aquatic EcoDynamics library (libaed-water v3.0.1) through a development branch of libaed (`feature/alum-diag`) that contains the alum module. GLM is a one-dimensional Lagrangian hydrodynamic model that resolves vertical temperature, mixing and stratification with flexible layers. The model was built, run and assessed with the AEME R package, which retrieves lake characteristics, boundary conditions and monitoring data, writes the model configuration, and extracts model output for comparison with observations.
+
+![Schematic overview of the General Lake Model (GLM) coupled with the Aquatic EcoDynamics (AED) library. *From nzfss-2026-alum.qmd.*](figures/glm-schematic.jpg){#fig-glm}
+
+The model domain is the lake hypsograph from the latest high-resolution survey. For the model, the basin is cut at 25 m, because the deep hole below 25 m holds less than 0.2% of the lake volume (831.8 vs 833.1 Mm³). The model runs at an hourly time step with layers 0.5–1.5 m thick (up to 300 layers), from 1 January 1976 to 29 June 2022, with a 540-day spin-up before the first comparison with data.
+
+The model has 13 inflows from the PC10 2026 load sets (noalum, storm, central): the nine streams, ungauged slow and quick flow, geothermal inflow and the historical wastewater discharge. These supply water, temperature and nutrient species, and alum enters through the Utuhina and Puarenga inflows as two alum state variables (see [Alum module]). The Ōhau Channel weir is represented as a single equivalent broad-crested weir, Q = ⅔ · f~c~ · √(2g) · w~c~ · (h − z~c~)^1.5^, with the width fixed at the channel width (26 m). The crest elevation and discharge factor were fitted to the BOPRC weir record (FL150407), giving a crest of 279.263 m and a factor of 0.423, which reproduces lake level without simulating stoplog operation. Meteorological forcing is hourly bias-corrected ERA5-Land (1976–2025): shortwave and longwave radiation, air temperature, relative humidity, wind speed, rainfall and air pressure. Because wind speed was measured over the lake, it is not scaled (MET_wndspd = 1); any compensation for wind and surface heat exchange goes into the mixing and transfer coefficients instead (`coef_wind_stir`, `cd`, `coef_mix_hyp`). Sediment heat exchange uses a data-based soil conductivity (K~soil~ 1.2) and an annual temperature cycle.
+
+The AED configuration includes dissolved oxygen, silica, inorganic nitrogen (nitrification and denitrification, with N₂O turned off), phosphorus (FRP, with PO₄ sorption to particles), organic matter (dissolved and particulate, labile and refractory pools), phytoplankton, zooplankton and the alum module. pH is not computed dynamically; alkalinity is fixed (`alk_mode = 6`) to avoid unrealistic pH excursions in this poorly buffered lake. Light attenuation is the sum of a background coefficient (K~w~) and the contributions of phytoplankton and particulate matter. Three phytoplankton groups are simulated: buoyant, summer-dominant cyanobacteria; mixed-layer green algae; and winter-dominant, silica-limited diatoms. Alternative group structures that split the cyanobacteria or green algae were tested and gave no clear improvement. The model does not reproduce the short blooms that form in calm weather.
+
+Benthic fluxes of oxygen, FRP, ammonium, nitrate and silica are prescribed per sediment zone (`aed_sed_const2d`, GLM `benthic_mode = 2`). There are four depth zones, with tops at 12.5, 17.5, 22 and 36.35 m above the lake bed datum, and each zone has a calibrated base flux scaled by temperature (Arrhenius θ). [TBC: state which fluxes depend on bottom-water oxygen in the final configuration.] Release rates were constrained by data in two ways: the oxygen depletion rate (about 1.5 g O₂/m²/d) and the observed NH₄ and DRP accumulation rates were used as anchors, and the calibrated sediment FRP fluxes were checked against the Burger et al. (2007) chamber rates (2.1–85.6 mg P/m²/d). Because the gross fluxes are prescribed, the sediment has no store of legacy phosphorus whose release grows when alum binding is lost. This limitation is central to the model's response to the dosing pause (see [Discussion]).
+
+::: {.callout-warning}
+## To confirm
+Confirm that the final reporting member is the recalibration on the latest high-resolution survey hypsograph (`calibration/hyps_gns`, member it3_094). If so, the zone heights and flux values above should be checked against that member's namelist.
+:::
+
+## Alum module
+
+<!-- src: alum-model.qmd; aed-alum-module.qmd; glm-aed-alum-stress-tests.qmd; rotorua-alum-stream-calibration.qmd -->
+
+A new AED module (`aed_alum`) was developed to represent the phosphorus-binding capacity delivered by alum floc, and its fate in the lake. The module tracks binding capacity in units of phosphorus (mmol P), not aluminium mass, so that it connects directly to the P cycle. In the water column it carries unused binding capacity (`ALU_ala`) and alum-bound phosphorus (`ALU_alp`), both settling at velocity w~ala~, and on the sediment it carries the corresponding benthic pools `ALU_ben_ala` and `ALU_ben_alp` (mmol P/m²). @fig-alum-module shows the state variables and processes.
+
+![Structure of the AED alum module. Alum dosed to the streams reaches the lake as reactive (unused) capacity and as capacity already bound to P in the stream. In the lake, reactive capacity binds P, settles to the bed or ages and loses its binding capacity; on the bed it binds P released from the sediment, and bound and unbound alum are resuspended or buried. *From nzfss-2026-alum.qmd.*](figures/aed-alum-diagram-v2.png){#fig-alum-module}
+
+Free capacity in the water column takes up FRP with Michaelis–Menten kinetics:
+
+$$U_w = k_w \, f_{pH} \, \text{ala} \, \frac{\text{FRP}}{K_P + \text{FRP}}$$
+
+$$\frac{d\,\text{ala}}{dt} = S_{ala} - U_w - k_{age,w}\,\text{ala}, \qquad \frac{d\,\text{alp}}{dt} = U_w$$
+
+where k~age,w~ represents the floc ageing that progressively reduces its reactivity. Capacity that settles to the bed binds FRP released from the sediment at the bottom layer, at a rate U~s~ = k~s~ f~pH~ · ben_ala · FRP~b~ / (K~P~ + FRP~b~), and is lost by ageing (k~age,s~), burial (k~bur~) and resuspension (k~res~). This is how alum caps internal loading. Ageing removes binding capacity but does not release bound P; bound P is conserved and leaves the system only by burial or through the outflow. The pH factor f~pH~ is a Gaussian function of pH (optimum pH~opt~, width σ~pH~), but because pH is not simulated, f~pH~ = 1 in the runs reported here.
+
+Most of the dosed Al reacts in the short reach between each plant and the lake. A fraction f of inflow FRP is therefore converted to bound P, removing the same amount of capacity, before the water enters the lake:
+
+| Stream | Fraction f | Basis |
+|---|---|---|
+| Puarenga | 0.9 · min(1, R/23) | R = dose ratio, mol Al per mol P |
+| Utuhina | 0.45 | Plateau of about 0.42–0.43 fitted to the Utuhina data |
+
+The Utuhina value comes from the fitted saturating rule (H1b); the stream-reaction efficiency itself is not identifiable from the data. The stoichiometry of lake binding is set by scaling the capacity input by β = 1/0.7 ≈ 1.43, which corresponds to the 0.7:1 Al:P measured in the jar tests.
+
+| Parameter | Description | Units | Default | Calibrated |
+|---|---|---|---|---|
+| `k_w` | Water-column binding rate | d⁻¹ | 0.5 | [TBC] |
+| `K_P` | Half-saturation FRP for binding | mmol P/m³ | 0.3 | [TBC] |
+| `w_ala` | Floc settling velocity | m/d | 0.5 | [TBC] |
+| `k_age_w` | Ageing rate, water column | d⁻¹ | 0.0998 | [TBC] |
+| `k_s` | Sediment binding rate | d⁻¹ | 0.1 | [TBC] |
+| `k_age_s` | Ageing rate, sediment | d⁻¹ | 0.0998 | [TBC] |
+| `k_bur` | Burial rate | d⁻¹ | 0.01 | [TBC] |
+| `k_res` | Resuspension rate | d⁻¹ | – | [TBC] |
+
+: Alum module parameters. A default ageing rate of 0.0998 d⁻¹ loses 95% of capacity in 30 days. {#tbl-alum-pars}
+
+The module was verified in nine sets of stress tests covering initialisation, water-column kinetics, pH response, benthic processes, mass balance, edge cases, scenarios, diagnostics and inflow dosing, with mass balance checked in each set. The module also writes diagnostic outputs of binding, burial and resuspension fluxes (`ALU_uptake_w`, `ALU_uptake_s`, `ALU_bur_alp`, `ALU_res_alp`) for the P budget.
+
+## Model Experiment Design
+
+<!-- src: rotorua-calibration-one-stage.qmd; alum-calibration-stage-1.qmd; csps-metrics.qmd; sensitivity-csps.qmd; nzfss-2026-alum.qmd; climate-scenario-workflow.qmd; transient-lake-runs.qmd; climate-impact-strategy.qmd -->
+
+### Calibration strategy: separating the lake from the alum
+
+<!-- src: alum-calibration-stage-1.qmd §sec-process, §sec-fit; rotorua-calibration-one-stage.qmd; calibration/hyps_gns -->
+
+Most of the model's free parameters (phytoplankton growth and losses, nutrient cycling, sediment release, oxygen demand) can also change lake TP and chlorophyll-a. If the model were calibrated only on the alum era, the alum parameters could absorb errors in the biology, and the biology could absorb errors in the alum, so that a fitted "alum effect" would not be identifiable. The calibration was therefore designed so that the alum parameters are fitted only to the *change* in the lake that dosing caused, with the untreated lake already constrained. It proceeded in four steps.
+
+In the first step, water level, temperature and stratification were calibrated, because they drive oxygen and nutrient exchange and are the best-observed variables (buoy and lake-level records). Wind is measured over the lake and was not scaled (`MET_wndspd` = 1). In an earlier fit that scaled wind to 1.64, the scaling stood in for other errors and inflated mixing about fourfold, so the mixing and heat-transfer coefficients were left free instead.
+
+In the second step, the phytoplankton, nitrogen, phosphorus, light and sediment parameters were fitted on the untreated lake before 15 June 2006, with the alum module switched off, so that no alum parameter could compensate for biological error. Calibration ran to 31 December 2003, with January 2004 – May 2006 held out. Because the lake observations used start in March 2003, this stage is constrained by a short record of about ten months for calibration and 29 months for the hold-out. Diagnosing the poor nutrient fit at this stage showed that light limitation, not nutrient supply, was the problem, which is why the light and diatom/silica parameters were also fitted here. The same reasoning led McBride et al. (2019) to calibrate and validate their DYRESM-CAEDYM model on 2001–2007, before alum dosing could confound the fit; the difference here is that the alum era is then used to fit an explicit alum module rather than to infer the alum effect from the model's over-prediction.
+
+In the third step, alum was switched on, starting from the biology of the second step. The inflows were made consistent by using the no-alum PC10 inflow files for both dosed streams, with the in-stream reaction as a separate, explicit step, so that the dose is the only driver of the alum effect. The alum parameters and sediment P release were then fitted on the alum era (June 2006 – June 2018). Because the untreated lake was already constrained, the shift from the pre-alum to the alum-era state had to be explained mainly by the alum module. The alum effect was also targeted directly, with pre-alum TP (2001–2006), alum-era TP (2012–2020) and their ratio (observed 0.40 ± 0.05) included as separate targets in the objective (@tbl-targets). The particulate P, phytoplankton P kinetics and oxygen demand parameters were then refitted in turn on top of the alum member, each addressing the misfit left by the one before.
+
+Fitting groups one after another leaves each group tuned to the previous one's errors. The fourth and final step therefore re-opened all biogeochemical and alum parameters together, in a joint (one-stage) calibration that used the staged result as the prior. The pre-alum targets stayed in the objective, so the alum effect remained anchored to the untreated lake. Validation, held out from all steps, covers July 2018 – June 2022. It includes the Puarenga dosing pause and the 2021–22 rebound, the only "experiment" in the record that tests whether the alum and sediment modules respond for the right reasons.
+
+::: {.callout-important}
+## Why the pre-alum period matters
+The pre-alum biology constrains what the lake would do without treatment. The alum-era fit then measures how much the alum module must change it. Without this separation, the modelled alum effect in the counterfactual (@sec-alum-counterfactual) would be partly a product of biological parameter error.
+:::
+
+The first three steps used PEST++ (`pestpp-ies`) and an ensemble smoother with multiple data assimilation (ES-MDA); the fourth used ES-MDA. Each assimilation step updates the whole parameter ensemble from the mismatch between each member's simulation and the observations. Parameters are scaled to [0, 1], or log-scaled for rates. The objective (φ) is the mean squared residual, with each residual divided by its tolerance, so that φ ≈ 1 means the model is on average within tolerance.
+
+The one-stage calibration used 96 members and 5 assimilation steps over 2002-01 to 2022-06, with 67 free parameters: 36 for phytoplankton and zooplankton, 9 sediment and nutrient-process multipliers, and 22 for alum, oxygen demand, sediment kinetics and settling. A second pass that also freed light and mixing (74 parameters) improved the calibration score but not the held-out score, so the first-pass member was kept. The calibration was then repeated on the hypsograph from the latest high-resolution survey, with data-based sediment heat, the hypolimnetic mixing coefficient bounded at 1.5–3 and the mid-depth sediment oxygen demand bounded at 0.5–2 times its data anchor. This gave the current best member (φ = 1.18 calibration, 1.53 held out). [TBC: confirm reporting member.]
+
+The calibration also includes an input correction carried over from the staged calibration, in which particulate P on stream flood days is multiplied by 0.5. This was tested as discrete input scalings (× 1, 0.75, 0.5) rather than as a free parameter, so that an input assumption is not hidden inside a lake parameter, and it carries into every later stage and the scenarios.
+
+### Model performance targets (CSPS)
+
+<!-- src: lake-water-quality-synthesis.qmd §sec-model-targets; R/wq_target_metrics.R (wq_target_definitions, wq_pointwise_definitions); observed values: targets::tar_read(wq_obs_targets); csps-metrics.qmd -->
+
+Model performance is judged against observation-based targets: features of the monitoring record that a credible model of Lake Rotorua should reproduce. Following the Concept–State–Process–System (CSPS) framework (Hipsey et al. 2020), the targets are grouped by level of ecological organisation.
+
+The Concept level (level 0) is a structural check rather than a score. It asks whether the model contains the processes that the data show control the lake: intermittent (polymictic) stratification, bottom-water oxygen depletion and anoxia, sediment release of NH₄ and DRP under stratification, binding of P by alum in the streams, water column and sediment, and the seasonal succession of diatoms in winter and cyanobacteria in summer. Known structural gaps are also recorded at this level, namely the fixed (non-legacy) sediment P release and the absence of dynamic pH.
+
+Each target at levels 1–3 consists of a precisely defined measure (signature), an observed value, a tolerance and a priority, and is scored as z = (model − observed) / tolerance. The tolerance is usually the year-to-year variability of the signature in the observations, so that a model within one tolerance is as close to the lake as the lake is to itself between years. Priority 1 covers physics, oxygen and the P response to alum, on which the management uses depend; priority 2 covers the internal-loading process, nitrogen and seasonal timing; and priority 3 covers secondary patterns. The same code computes each signature from the observations and from model output, with the model sampled on the observed dates and layers.
+
+| CSPS level | Theme | Target | Measure | Period | Observed | Tolerance | Priority |
+|---|---|---|---|---|---|---|---|
+| **State** | Temperature | Summer surface temperature | Mean Dec–Feb surface (≤ 1.5 m) temperature, median of years | 2007–2026 | 21.3 °C | ± 2.1 | 1 |
+| | Phosphorus | Surface TP before alum | Mean of annual INT TP means | 2001–2006 | 41.2 mg/m³ | ± 4.1 | 1 |
+| | Phosphorus | Surface TP under alum | Mean of annual INT TP means | 2012–2020 | 16.4 mg/m³ | ± 2.4 | 1 |
+| | Phytoplankton | Surface chl-a under alum | Mean of annual INT chl-a means | 2012–2020 | 10.8 mg/m³ | ± 2.0 | 1 |
+| | Nitrogen | Surface TN under alum | Mean of annual INT TN means | 2012–2020 | 319 mg/m³ | ± 32 | 2 |
+| | Nitrogen | Surface TN, recent | Mean of annual INT TN means | 2023–2026 | 354 mg/m³ | ± 35 | 2 |
+| | Nitrogen | Winter NOx | Median Jul–Oct INT NOx | 2016–2026 | 59 mg/m³ | ± 33 | 3 |
+| | Clarity | Secchi depth | Mean of annual mean Secchi depths | 2012–2020 | 3.1 m | ± 0.33 | 3 |
+| **Process** | Stratification | Share of summer days stratified | Share of Dec–Feb days with Δρ > 0.2 kg/m³, median of years | 2007–2026 | 58% | ± 18% | 1 |
+| | Stratification | Longest stratified spell | Longest run of stratified days (Nov–Mar), median of years | 2007–2026 | 29 d | ± 11 | 1 |
+| | Stratification | Summer thermocline depth | Median thermocline depth on stratified Dec–Feb days | 2007–2026 | 11.0 m | ± 2.4 | 1 |
+| | Oxygen | Share of summer days anoxic | Share of Nov–Mar days with bottom DO < 2 g/m³ | 2007–2026 | 8.8% | ± 9.2% | 1 |
+| | Oxygen | Annual minimum bottom DO | Minimum daily bottom DO, median of years | 2007–2026 | 0.30 g/m³ | ± 0.59 | 1 |
+| | Internal loading | Bottom DO decline when stratified | Median slope of bottom DO in stratified periods | 2007–2026 | −0.29 g/m³/d | ± 0.11 | 2 |
+| | Internal loading | Areal hypolimnetic O₂ demand (AHOD) | Median AHOD of stratified periods | 2007–2026 | 1.59 g O₂/m²/d | ×/÷ 1.7 | 2 |
+| | Internal loading | Summer bottom NH₄ maximum | Annual maximum BOT NH₄, median of years | 2007–2026 | 311 mg/m³ | ×/÷ 1.8 | 2 |
+| | Internal loading | Summer bottom DRP maximum | Annual maximum BOT DRP, median of years | 2007–2026 | 19 mg/m³ | ×/÷ 4.0 | 2 |
+| | Internal loading | Bottom NH₄ excess in Jan–Feb | Median Jan–Feb BOT − INT NH₄ on paired dates | 2007–2026 | 120 mg/m³ | ± 85 | 2 |
+| | Internal loading | Bottom DRP excess in Jan–Feb | Median Jan–Feb BOT − INT DRP on paired dates | 2007–2026 | 3 mg/m³ | ± 22 | 2 |
+| | Internal loading | Hypolimnetic NH₄ accumulation | Median positive accumulation flux over continuously stratified intervals (lower bound) | 2003–2026 | 25.8 mg N/m²/d | ×/÷ 2.1 | 2 |
+| | Internal loading | Hypolimnetic DRP accumulation | Median positive accumulation flux over continuously stratified intervals (lower bound) | 2003–2026 | 4.8 mg P/m²/d | ×/÷ 2.0 | 2 |
+| | Seasonality | Timing of the surface TP peak | Month of maximum monthly-median INT TP | 2007–2026 | Mar | ± 1 month | 2 |
+| | Seasonality | Timing of the surface NH₄ peak | Month of maximum monthly-median INT NH₄ | 2007–2026 | Apr | ± 1 month | 2 |
+| | Seasonality | Timing of the NOx peak | Month of maximum monthly-median INT NOx | 2007–2026 | Jul | ± 1 month | 2 |
+| **System** | Alum response | Alum response of TP | TP under alum / TP before alum | 2001–2020 | 0.40 | ± 0.05 | 1 |
+| | Alum response | TP response to the dosing pause | Mean INT TP 2021–22 minus mean 2017–20 | 2017–2022 | +13.6 mg/m³ | ± 2.4 | 1 |
+| | Trophic state | TLI3 under alum | Mean annual lake TLI3 (Burns), INT samples | 2012–2020 | 4.17 | ± 0.42 | 1 |
+| | Stoichiometry | TN:TP ratio | Median INT TN:TP (molar) | 2012–2020 | 44 | ± 7.6 | 3 |
+| | Phytoplankton | Recent chl-a trend | Seasonal Sen slope of INT chl-a | 2016–2026 | +3.3 %/yr | ± 1.4 | 3 |
+| | Phosphorus | Recent TP trend | Seasonal Sen slope of INT TP | 2016–2026 | +2.4 %/yr | ± 0.9 | 3 |
+
+: Observation-based targets for the Lake Rotorua model, grouped by CSPS level. INT = integrated 0–6 m sample; BOT = 1 m above the bed. Tolerance is ± one tolerance; for log-scaled targets a factor (×/÷); for timing ± one month. The accumulation fluxes are lower bounds: a model at or above them meets the target. Observed values from the `wq_obs_targets` pipeline target (November 2026). {#tbl-targets}
+
+The signature targets are complemented by paired time-series skill measures at the State level (@tbl-pointwise), which need the model sampled at the observed times.
+
+| Theme | Series | Measure | Acceptance | Priority |
+|---|---|---|---|---|
+| Temperature | Daily surface temperature (buoy) | RMSE and bias | RMSE ≤ 1.0 °C, \|bias\| ≤ 0.5 °C | 1 |
+| Temperature | Daily bottom temperature (buoy) | RMSE and bias | RMSE ≤ 1.5 °C | 1 |
+| Oxygen | Daily bottom DO (buoy) | RMSE; hit rate of anoxic days (DO < 2 g/m³) | RMSE ≤ 2 g/m³; hit rate ≥ 0.5 | 1 |
+| Phosphorus | Monthly INT TP | KGE; Spearman ρ of annual means | KGE ≥ 0.3; ρ ≥ 0.5 | 1 |
+| Phytoplankton | Monthly INT chl-a | KGE on log values | KGE ≥ 0.2 | 2 |
+| Nitrogen | Monthly INT TN | KGE | KGE ≥ 0.3 | 2 |
+| Internal loading | BOT NH₄ and DRP | Spearman ρ of annual maxima | ρ ≥ 0.4 | 2 |
+
+: State-level paired skill measures and suggested acceptance levels. {#tbl-pointwise}
+
+For each target, |z| ≤ 1 is considered good (within the lake's own inter-annual variability), 1–2 acceptable and > 2 poor. The overall score is a priority-weighted mean of z², with weights of 3, 2 and 1 for priorities 1–3. Targets that a run cannot cover, such as 2023–2026 for a run ending in 2022, are left unscored rather than penalised. GLM-AED does not output Secchi depth directly. Following McBride et al. (2019), it will be derived from the simulated PAR attenuation coefficient as z~SD~ = 1.5 / K~d~ (Holmes 1970), which also allows the four-component TLI to be computed from model output; until this is implemented, the Secchi target is left unscored. Priority 1 and 2 signatures enter the calibration objective as residuals weighted by √(w/3), whereas the dosing-pause response and the recent-period targets are kept mainly for validation.
+
+### Sensitivity analysis
+
+Global sensitivity was screened with the Morris elementary-effects method in two rounds. The first (SA-1, a CSPS screen) varied 121 parameters over 6 levels and 12 trajectories in four setups (daily and hourly forcing, with and without alum), scored against 33 CSPS signatures. The second (SA-2, on the latest setup) varied 142 parameters over 30 trajectories, a total of 4,290 runs, scored on about 190 outputs (log₁₀ φ). The screen identified the parameters that control the model's predictions and guided which parameters were freed for calibration.
+
+### Alum counterfactual {#sec-alum-counterfactual}
+
+Each calibrated ensemble member was run twice over 2005–2022: with alum as dosed, and with no alum. In the no-alum run the alum inputs are zero and the in-stream-bound P is returned to FRP, so the total P load to the lake is the same in both runs. The difference measures the effect of dosing on lake TP, FRP, chlorophyll-a, TN, anoxia, TLI and the lake P budget (retention, burial and outflow export).
+
+### PC10 load scenarios
+
+[Planned.] Load scenarios will scale the catchment N and P inputs relative to the 2007–2026 baseline, with the PC10 nostorm/storm and lower/central/upper sets framing the load uncertainty. Each combination, including the 435 t N / 37 t P targets, the current load and intermediate reductions, will be run with and without alum to identify the N–P load combinations that achieve TLI ≤ 4.2. Three tiers of inflow scenario are planned: current loads repeated (T1), loads scaled to the targets (T2), and loads coupled with climate-driven flow changes (T3). The N–P combinations will include those of the 6 × 6 matrix of McBride et al. (2019), so that the two studies can be compared directly.
+
+The main design decision is how sediment release responds to a change in external load. In the present configuration the sediment fluxes are prescribed, so a reduction in catchment load would leave internal loading unchanged and the TLI benefit of load reductions would be understated. McBride et al. (2019) addressed this by scaling the maximum sediment N and P release rates in proportion to the change in external TN and TP load, and the sediment oxygen demand through the empirical relationship between hypolimnetic volumetric oxygen demand and TN load of Özkundakci et al. (2012). The same scaling will be applied here as the default, and compared with a run using a dynamic sediment module, in which release follows the accumulation and depletion of sediment organic matter and P (see [Uncertainty and next steps]). Because sediments may take 10–20 years to reach a new equilibrium after a change in load (Søndergaard et al. 2003; Jeppesen et al. 2005), the scenarios will be run for at least 20 years, rather than the six years used in 2019, with TLI reported for the final years.
+
+The scenarios will be run across the calibrated ensemble rather than a single member, so that the TLI for each load combination is reported as a distribution and the probability of reaching TLI ≤ 4.2 can be stated. The modelled N and P limitation of each phytoplankton group will also be reported for each scenario, to show how the balance between N and P limitation shifts with load and with alum.
+
+### Climate scenarios
+
+Future climate forcing was derived from the NIWA/MfE CCAM-downscaled CMIP6 projections (5 km, daily) for seven GCMs (ACCESS-CM2, AWI-CM-1-1-MR, CNRM-CM6-1, EC-Earth3, GFDL-ESM4, NZESM and NorESM2-MM) under four SSPs (SSP1-2.6, SSP2-4.5, SSP3-7.0 and SSP5-8.5; no SSP5-8.5 is available for NZESM). Monthly change factors relative to a 1995–2014 reference were applied to the bias-corrected ERA5 forcing (delta change), additively for air temperature and shortwave radiation and as ratios for rainfall, wind and humidity, and hourly values were reconstructed by the method of fragments. By 2071–2100 under SSP5-8.5, warming ranges from +2.8 °C (NorESM2-MM) to +4.6 °C (ACCESS-CM2). Continuous transient simulations cover 2015–2099 for the 28 GCM × SSP branches and are reported as the scenario minus a control run with present-day climate; time-slice runs cover 2015–2040, 2041–2070 and 2071–2100. Quantile delta mapping of GCM output is used only as a check on the delta-change approach. The scenario runs are summarised in @tbl-scenarios.
+
+| Experiment | Forcing | Loads | Alum | Ensemble | Status |
+|---|---|---|---|---|---|
+| Calibration / validation | ERA5 1976–2022 | PC10 noalum_storm_central | As dosed | 96 members | Done |
+| Alum counterfactual | ERA5 2005–2022 | As above | As dosed vs none | Best 24–50 members | Done [TBC final] |
+| Load scenarios | ERA5 baseline, ≥ 20 years | Scaled N and P (incl. 435/37 and the ERI 128 matrix); sediment release scaled with load | As dosed / none | Calibrated ensemble | Planned |
+| Climate (transient) | 7 GCMs × 4 SSPs, 2015–2099 | Current | As dosed | Best 8 members | Preliminary |
+| Climate × loads × alum | Selected GCM/SSPs | Scaled | Dosing options | Best members | Planned |
+
+: Summary of model experiments. {#tbl-scenarios}
+
+# Results
+
+::: {.callout-warning}
+## Preliminary figures
+Most model figures in this section come from the NZFSS 2026 alum presentation (nzfss-2026-alum.qmd), which used the best member of the one-stage calibration. They show the type of result to be reported. **All of them will be updated** with the final reporting ensemble and a consistent style before the report is finalised.
+:::
+
+## Water quality trends & historical Alum dosing
+
+Lake TP and TN rose from the 1970s to the early 2000s and fell after alum dosing of both streams began, with TP rising again during and after the 2018–2020 Puarenga pause (@fig-wq-trends; dosing in @fig-alum-dosing). The record of lake water quality (54 years) and of continuous alum dosing (20 years) is unusually long. [TBC: TLI3 series from the synthesis page.]
+
+![Lake Rotorua surface total phosphorus and total nitrogen, 1972–2026 (NIWA and BOPRC Sites 2 and 5), and alum dosed at the Utuhina and Puarenga plants (1000 L alum/day) since 2006. Shading marks the alum-dosing era. *Preliminary: from nzfss-2026-alum.qmd. A TLI3 panel and the 2018–2020 pause will be added.*](figures/long_record_tn_tp_alum.png){#fig-wq-trends}
+
+## External nutrient loads
+
+External loads vary from year to year, mainly with rainfall (@fig-loads-tn, @fig-loads). On the PC10 basis (without stormflow particulates), the TN load averaged 551 t N/yr over 2007–2026 and exceeded the 435 t N/yr sustainable load in 16 of those 20 years; it was below it only in the dry years 2015 and 2020–2022. The TP load averaged 37 t P/yr, close to the 37 t P/yr sustainable load, and exceeded it in 9 of the 20 years. Stormflow particulates add little N but 4 t P/yr on average, and more in wet years.
+
+![Annual external TN load to Lake Rotorua, 1960–2026 (PC10 2026 loads, McBride 2026; before in-stream alum removal), without stormflow particulates (the PC10 basis; central estimate with lower–upper band) and with stormflow particulates, against the 435 t N/yr sustainable load. Shading marks the alum-dosing era. Produced by `calibration/report/02_load_figs.R`.](figures/report_tn_load.png){#fig-loads-tn}
+
+![Annual external TP load to Lake Rotorua, 1960–2026, as in @fig-loads-tn, against the 37 t P/yr sustainable load.](figures/report_tp_load.png){#fig-loads}
+
+## Model performance: physics and oxygen
+
+Surface temperature is reproduced closely in both periods (RMSE 0.5–0.6 °C, r = 1.00) and bottom oxygen well (RMSE 1.1–1.2 g/m³, r ≈ 0.9; @tbl-fit), while the thermocline is on average about 2 m too deep. [TBC: water level, stratified days and anoxic days statistics, and the State and Process target scores from @tbl-targets and @tbl-pointwise, for the final ensemble.] The model reproduces lake level, the seasonal cycle of surface temperature, and the timing and depth of summer bottom-water deoxygenation in both the calibration and held-out years (@fig-calib-physics). Anoxic days are under-predicted in the wet years 2008–2011 (@fig-calib-anoxia).
+
+![Stage 1 (physics): observed and simulated lake level, surface temperature and bottom oxygen, 2000–2026, with the calibration (2006–2018) and held-out validation (2018–2022) periods shaded. *Preliminary: from nzfss-2026-alum.qmd (best one-stage member). Will be updated with the final ensemble.*](figures/stage1_model.png){#fig-calib-physics}
+
+![Days per year with bottom DO below 2 g/m³ on sampling days, observed and simulated (240 observed, 167 simulated, 2003–2022). *Preliminary: from nzfss-2026-alum.qmd (best one-stage member). Will be updated with the final ensemble range.*](figures/calib_anoxia.png){#fig-calib-anoxia}
+
+## Model performance: nutrients and phytoplankton
+
+Provisional fit statistics for the best one-stage member are given in @tbl-fit. Before alum (@fig-calib-bgc), the model reproduces the level of TP and the seasonal cycles of TN and nitrate, but over-predicts FRP and winter nitrate and does not reproduce the largest chlorophyll-a peaks of the early 2000s. Under alum (@fig-calib-wq), it reproduces the post-2006 decline in TP and the suppression of FRP. Over the calibration period, surface TP is slightly under-predicted (bias −2.4 mg/m³, RMSE 9.5 mg/m³, r = 0.39). In the held-out years TP is under-predicted by about 7 mg/m³ and is negatively correlated with the observations (r = −0.46), because the model misses the 2021–22 rebound; FRP behaves the same way. Chlorophyll-a is close to the observed mean (bias −2.3 and −0.3 mg/m³) but has no skill in timing (r ≈ 0), and TN is under-predicted by 60–90 mg/m³ in both periods.
+
+![Stage 2 (biogeochemistry before alum): observed and simulated TP and FRP, TN, nitrate and chlorophyll-a, 1990–2006. *Preliminary: from nzfss-2026-alum.qmd (best one-stage member). Will be updated with the final ensemble.*](figures/stage2_model.png){#fig-calib-bgc}
+
+![Stage 3 (alum): observed and simulated TP and FRP, 2000–2026, with the calibration (2006–2018) and held-out validation (2018–2022) periods shaded. *Preliminary: from nzfss-2026-alum.qmd (best one-stage member). Will be updated with the final ensemble.*](figures/stage3_model.png){#fig-calib-wq}
+
+| Variable | Unit | Period | n | Bias | RMSE | r | KGE |
+|---|---|---|--:|--:|--:|--:|--:|
+| Surface temperature | °C | Calibration | 3,674 | −0.14 | 0.52 | 1.00 | 0.91 |
+| | | Held out | 1,349 | −0.05 | 0.57 | 1.00 | 0.89 |
+| Thermocline depth | m | Calibration | 282 | +2.2 | 4.8 | 0.34 | 0.25 |
+| | | Held out | 190 | +2.0 | 4.2 | 0.56 | 0.52 |
+| Bottom DO | g/m³ | Calibration | 3,422 | +0.03 | 1.24 | 0.90 | 0.84 |
+| | | Held out | 1,163 | +0.00 | 1.10 | 0.89 | 0.88 |
+| TP | mg/m³ | Calibration | 273 | −2.4 | 9.5 | 0.39 | 0.28 |
+| | | Held out | 89 | −7.1 | 14.2 | −0.46 | −0.63 |
+| FRP | mg/m³ | Calibration | 33 | +0.7 | 5.9 | 0.46 | 0.16 |
+| | | Held out | 32 | −3.3 | 7.2 | −0.33 | −0.55 |
+| TN | mg/m³ | Calibration | 178 | −87 | 127 | 0.33 | 0.07 |
+| | | Held out | 90 | −61 | 84 | 0.26 | 0.21 |
+| Chlorophyll-a | mg/m³ | Calibration | 180 | −2.3 | 8.7 | −0.13 | −0.15 |
+| | | Held out | 88 | −0.3 | 6.9 | 0.01 | 0.00 |
+
+: Provisional goodness of fit of the best one-stage member, calibration (June 2006 – June 2018) and held-out validation (July 2018 – June 2022). The model is paired with the observations in time and depth (daily means): surface temperature 0–3 m (buoy), bottom DO ≥ 17 m (buoy), thermocline depth on stratified days, and surface (0–5 m) TP, FRP, TN and chlorophyll-a from the monthly samples. Bias = model − observed; KGE = Kling–Gupta efficiency. Simulated TP includes a constant refractory DOP of 0.15 mmol P/m³. Source: `website/scripts/nzfss/make_fit_stage_figs.R` (`fit_skill.csv`); KGE computed from the same pairs. *To be replaced with the median and range of the final reporting ensemble.* {#tbl-fit}
+
+## Performance against the CSPS targets
+
+@tbl-target-results reports the ensemble against each target of @tbl-targets, in the same order and grouped by CSPS level. These scores are **provisional**: the simulated signatures are those of the 24-member one-stage ensemble scored on 11 November 2026, re-scored here against the current observed targets so that the observed values match @tbl-targets. Some simulated signatures were computed before later changes to their definitions (the density-based stratification criterion, which affects the stratification targets, and the continuously stratified accumulation intervals), so those rows in particular will change when the final reporting ensemble is scored. [TBC: final ensemble.]
+
+At the Concept level, the model contains the processes in the checklist, apart from the two recorded gaps (fixed sediment P release and no dynamic pH). Of the 28 targets that could be scored, the ensemble median is good (|z| ≤ 1) for 13, acceptable for 7 and poor for 8. The median priority-weighted mean z² is 12.7 (range 9.2–18.6 across members): 6.6 for the priority 1 targets, 8.8 for priority 2, and 93 for priority 3, where the recent trends dominate.
+
+At the State level, summer surface temperature is matched almost exactly and pre-alum TP is close to observed (39 vs 41 mg/m³), but alum-era levels are low: TP 13 vs 16 mg/m³, and chlorophyll-a and TN 1.4–1.9 tolerances below observed. At the Process level, stratification, anoxia, oxygen demand and the bottom DRP maximum are well reproduced, although the summer thermocline is about 3 m too deep and the annual minimum bottom DO too high. Internal nutrient loading is the weakest part of the model: bottom NH₄ maxima are about 9× too low, hypolimnetic NH₄ and DRP accumulation are 30–50× below the observed lower bounds, and the surface TP and NH₄ peaks come in late winter rather than late summer and autumn. At the System level, TLI3 under alum and the TN:TP ratio are good and the size of the alum response is acceptable (TP ratio 0.34 vs 0.40), but the response to the dosing pause has the wrong sign (z ≈ −8), and the recent chlorophyll-a and TP trends are not reproduced.
+
+| CSPS level | Target | Observed | Modelled, median (range) | z, median (range) | Members within 1 tol. | Rating |
+|---|---|---|---|---|--:|---|
+| **State** | Summer surface temperature (°C) | 21.3 ± 2.1 | 21.2 (21.2–21.3) | −0.02 (−0.02 to −0.01) | 24 | good |
+| | Surface TP before alum (mg/m³) | 41.2 ± 4.1 | 38.7 (24.4–46.0) | −0.6 (−4.1 to 1.2) | 14 | good |
+| | Surface TP under alum (mg/m³) | 16.4 ± 2.4 | 12.8 (10.2–17.7) | −1.5 (−2.5 to 0.5) | 6 | acceptable |
+| | Surface chl-a under alum (mg/m³) | 10.8 ± 2.0 | 8.0 (6.4–10.6) | −1.4 (−2.2 to −0.1) | 7 | acceptable |
+| | Surface TN under alum (mg/m³) | 319 ± 32 | 257 (209–314) | −1.9 (−3.5 to −0.2) | 3 | acceptable |
+| | Surface TN, recent (mg/m³) | 354 ± 35 | – | – | – | not scored^a^ |
+| | Winter NOx (mg/m³) | 59 ± 33 | 74 (41–127) | 0.4 (−0.5 to 2.0) | 21 | good |
+| | Secchi depth (m) | 3.1 ± 0.33 | – | – | – | not scored^b^ |
+| **Process** | Share of summer days stratified (%) | 58 ± 18 | 49 (44–53) | −0.5 (−0.8 to −0.3) | 24 | good |
+| | Longest stratified spell (d) | 29 ± 11 | 20 (17–24) | −0.8 (−1.1 to −0.5) | 22 | good |
+| | Summer thermocline depth (m) | 11.0 ± 2.4 | 14.1 (13.1–14.9) | 1.3 (0.9 to 1.6) | 2 | acceptable |
+| | Share of summer days anoxic (%) | 8.8 ± 9.2 | 5.3 (0.7–10.9) | −0.4 (−0.9 to 0.2) | 24 | good |
+| | Annual minimum bottom DO (g/m³) | 0.30 ± 0.59 | 1.03 (0.36–1.96) | 1.3 (0.1 to 2.8) | 11 | acceptable |
+| | Bottom DO decline when stratified (g/m³/d) | −0.29 ± 0.11 | −0.35 (−0.45 to −0.27) | −0.5 (−1.4 to 0.2) | 18 | good |
+| | AHOD (g O₂/m²/d) | 1.59 ×/÷ 1.7 | 1.54 (1.13–1.88) | −0.05 (−0.6 to 0.3) | 24 | good |
+| | Summer bottom NH₄ maximum (mg/m³) | 311 ×/÷ 1.8 | 34 (18–74) | −3.6 (−4.6 to −2.4) | 0 | poor |
+| | Summer bottom DRP maximum (mg/m³) | 19 ×/÷ 4.0 | 8.4 (5.9–13.0) | −0.6 (−0.8 to −0.3) | 24 | good |
+| | Bottom NH₄ excess in Jan–Feb (mg/m³) | 120 ± 85 | 3.8 (2.2–5.3) | −1.4 (−1.4 to −1.4) | 0 | acceptable |
+| | Bottom DRP excess in Jan–Feb (mg/m³) | 3 ± 22 | 3.5 (2.2–4.9) | 0.03 (−0.03 to 0.09) | 24 | good |
+| | Hypolimnetic NH₄ accumulation (mg N/m²/d) | ≥ 25.8 ×/÷ 2.1 | 0.50 (0.14–1.44) | −5.4 (−7.1 to −3.9) | 0 | poor |
+| | Hypolimnetic DRP accumulation (mg P/m²/d) | ≥ 4.8 ×/÷ 2.0 | 0.15 (0.04–0.53) | −5.0 (−6.7 to −3.2) | 0 | poor |
+| | Timing of the surface TP peak (month) | Mar ± 1 | Aug (Apr–Aug) | 5 (1 to 5) | 9 | poor |
+| | Timing of the surface NH₄ peak (month) | Apr ± 1 | Jul–Aug (Jul–Sep) | 3.5 (3 to 5) | 0 | poor |
+| | Timing of the NOx peak (month) | Jul ± 1 | Aug (Aug–Oct) | 1 (1 to 3) | 22 | good |
+| **System** | Alum response of TP (ratio) | 0.40 ± 0.05 | 0.34 (0.23–0.53) | −1.2 (−3.2 to 2.6) | 9 | acceptable |
+| | TP response to the dosing pause (mg/m³) | +13.6 ± 2.4 | −5.9 (−8.5 to −5.0) | −8.0 (−9.1 to −7.6) | 0 | poor |
+| | TLI3 under alum | 4.17 ± 0.42 | 3.89 (3.67–4.01) | −0.7 (−1.2 to −0.4) | 21 | good |
+| | TN:TP ratio (molar) | 44 ± 7.6 | 48 (32–66) | 0.5 (−1.7 to 2.8) | 15 | good |
+| | Recent chl-a trend (%/yr) | +3.3 ± 1.4 | −0.1 (−1.4 to 1.1) | −2.4 (−3.3 to −1.6) | 0 | poor^c^ |
+| | Recent TP trend (%/yr) | +2.4 ± 0.9 | −15.3 (−19.9 to −10.7) | −19 (−24 to −14) | 0 | poor^c^ |
+| **Overall** | Priority-weighted mean z² (28 targets) | | | 12.7 (9.2–18.6) | | |
+
+: Provisional performance of the 24-member one-stage ensemble against the targets of @tbl-targets. Observed values and tolerances as in @tbl-targets. z = (model − observed)/tolerance, on a log scale for the ×/÷ targets and in months for timing (absolute); the accumulation fluxes count as met when the model is at or above the lower bound. Rating from the median z: good |z| ≤ 1, acceptable 1–2, poor > 2. ^a^ The 2023–2026 window lies beyond the end of the run (June 2022). ^b^ Secchi depth is not yet derived from the model output. ^c^ The model run ends in June 2022, so its trend covers 2016–2022 rather than 2016–2026, and includes the modelled TP decline after the pause; not comparable until the run is extended. Source: `calibration/report/03_csps_scores.R`, from `calibration/wq_targets/long_ensemble_scores.csv` (scored 11 November 2026). *Provisional: to be replaced with the final reporting ensemble.* {#tbl-target-results}
+
+::: {#fig-target-scores}
+*Figure placeholder. Source: lake-water-quality-synthesis.qmd `fig-ens-scores` (rendered from `calibration/wq_targets/long_ensemble_scores.csv`).*
+
+Scores (z) of the ensemble members against each target in @tbl-targets, grouped by CSPS level. Shading marks |z| ≤ 1 (good) and ≤ 2 (acceptable).
+:::
+
+## Parameter sensitivity
+
+[TBC.] Phytoplankton parameters (especially cyanobacterial respiration, settling and P half-saturation) and physics parameters dominate the calibration objective. Alum parameters contribute about 6.5% of total μ* (@fig-sensitivity).
+
+![Morris screening: mean absolute elementary effect (μ*) of each parameter on the log₁₀ calibration objective, with 95% bootstrap intervals, coloured by parameter group. Only the most influential parameters are shown. *Preliminary: from alum-calibration-stage-1.qmd (SA-2). Will be rerun on the final setup, including outflow P export.*](images/sensitivity/phi_ranking.png){#fig-sensitivity}
+
+## Effect of alum dosing
+
+[TBC from the final ensemble.] In the preliminary 24-member ensemble, 2007–2022 mean surface TP was 0.018 g P/m³ with alum and 0.050 g P/m³ without, a 64% reduction (member range 54–69%) (@fig-alum-effect). Chlorophyll-a was 7.9 mg/m³ with alum and 9.0 mg/m³ without, a 10% reduction, but this effect was not robust across members (−36% to +3%). There was no consistent change in bottom-water anoxia. TLI was about 0.6 units lower after 2010 (@fig-tli-divergence).
+
+![Simulated annual mean surface TP and chlorophyll-a with alum as dosed and with no alum (24 members, 5–95% range), against observations. *Preliminary: from nzfss-2026-alum.qmd. Will be updated with the final ensemble, adding FRP, TN and anoxia.*](figures/alum_on_off.png){#fig-alum-effect}
+
+![Effect of alum on the trophic level index: TLI with alum minus TLI without alum, for each component (chl-a, TN, TP, Secchi) and for TLI3 and TLI4. Line = ensemble median, dark band = interquartile range, light band = full range across members. *Preliminary: from alum-calibration-stage-1.qmd (50-member Joint ensemble, old executable). Will be updated.*](images/historical/tli_divergence.png){#fig-tli-divergence}
+
+## Phosphorus budget and fate of alum
+
+Over 2006–2022, about 53 t Al/yr was dosed to the Utuhina and Puarenga streams (@fig-alum-fate). Of the reactive aluminium that reached the lake, about 46% bound P in the water column, 27% lost its capacity by ageing, and 22% settled to the bed unused; very little left through the outflow. Alum bound about 29 t P/yr, or about 70% of the 42 t P/yr available to the lake (31 t P/yr from the streams and 11 t P/yr released from the sediment), while about 18% left through the Ōhau outflow (@fig-p-budget). About 99% of the alum-bound P ended up buried in the sediment. These are estimates from a single member: water-column binding is derived from the bound-P balance, so the fractions should be read as ranges. [TBC: final ensemble; outlet P export with and without alum.]
+
+![Fate of aluminium in the lake: mean fluxes (t Al/yr) and inventories (t Al) of reactive and P-bound aluminium in the water column and on the bed, 2006–2022, including binding, settling, resuspension, ageing, burial and outflow. *Preliminary: from nzfss-2026-alum.qmd (best one-stage member). Ageing, burial and resuspension are module diagnostics; settling and binding close the pelagic and benthic balances. Will be updated.*](figures/alum_fate_Al_v2.png){#fig-alum-fate}
+
+![Phosphorus available to the lake (stream load including P already bound in the dosed streams, and sediment release) and where it goes (bound by alum, Ōhau outflow, other), mean t P/yr, 2006–2022. *Preliminary: from nzfss-2026-alum.qmd (best one-stage member). "Other" (settling of unbound P, change in the lake store) is the remainder of the mass balance. Will be updated.*](figures/p_alum_fraction.png){#fig-p-budget}
+
+## Scenario framework: is alum alone enough?
+
+[TBC from the transient climate runs and the load scenarios on the final members.] The scenarios are organised around two questions: how the lake responds to management (alum only, or alum with catchment load reduction), and how that response changes under a warmer climate (@fig-hypotheses). Only the first cell, alum on versus off under the current climate, has been tested so far: alum held TP down but did not clearly reduce chlorophyll-a or bottom-water anoxia. Under a warmer climate, longer and more stable stratification is expected to increase internal P release and anoxia and erode the alum benefit. Catchment load reductions are expected to let alum act on a smaller load, so that chlorophyll-a and anoxia also respond. Whether load reductions plus alum can offset the climate pressure is the main open question for the remaining runs.
+
+![Hypothesis matrix for the scenario runs: management (alum only; alum plus catchment load reduction) against climate (current; climate-adjusted), with the observed or hypothesised direction of change in TP, chlorophyll-a and bottom anoxia in each cell. Only alum only under the current climate has been tested. *From nzfss-2026-alum.qmd. Will be replaced with the scenario results.*](figures/hypothesis_matrix.png){#fig-hypotheses}
+
+::: {.callout-note}
+## Future figures
+Once the scenarios have been run, add (i) the transient climate results (scenario minus control) for surface temperature, stratified days, anoxic days and chlorophyll-a by SSP, and (ii) a response surface of TLI against catchment N and P load, with and without alum, with the TLI 4.2 contour and the 435/37 point marked.
+:::
+
+# Discussion
+
+## Model performance and limitations
+
+<!-- src: lake-water-quality-synthesis.qmd §sec-pause "Why the model does not reproduce it" -->
+
+- **Physics and oxygen are well represented.** The calibrated model reproduces the seasonal temperature cycle and the short, intermittent stratification of this polymictic lake. It also reproduces the timing and inter-annual variation of bottom-water anoxia. This is the base on which the nutrient response depends.
+- **The long-term TP decline is reproduced, but the 2021–22 rebound is not.** In the observations, January–March bottom-water DRP rose year on year during the Puarenga pause, from about 1 mg/m³ (2018) to 34 mg/m³ (2021–22). The peak came in summer 2021/22, during at least 70 days of stratification and a strong heatwave. Recovery followed about two summers after dosing restarted. External loads were at a minimum, so the response was internal. The model misses it for structural reasons:
+  - **The inputs contain the pause.** Puarenga alum is zero in the model inflows from September 2018 to October 2020, and Puarenga inflow FRP rises about fourfold because the in-stream reaction stops.
+  - **The modelled TP response is early and short.** The modelled bump comes from the extra stream FRP and the wet years of 2017–18, peaks in 2018–19 and is then flushed out. All members simulate TP *falling* by 5–8 mg/m³ from 2017–2020 to 2021–2022, when the lake rose by about 14 mg/m³.
+  - **The sediment alum pool responds too fast.** It loses about 60% of its capacity in the first year of the pause and recovers within a year of dosing restarting. In the lake, both the loss and the recovery took about two years.
+  - **Gross sediment P release is fixed.** The prescribed flux changes by only 5–8% across the pause. The model has no store of legacy sediment P whose release grows when alum binding is lost.
+  - **Calibration cannot fix it.** Including the pause response as a calibration target left it unchanged (z ≈ −7 to −8).
+  - **What the model needs.** A sediment P pool that accumulates and is released as binding capacity declines, and a sediment binding capacity that decays over one to two years.
+- **Phytoplankton.** Mean chlorophyll-a is reproduced, but inter-annual variation and the short blooms that form in calm weather are not. Seasonal succession between the three groups is only partly captured.
+- **The alum P budget does not fully close.** Settling of alum-bound P is still computed by closure, so absolute settling and burial fluxes should be treated as ranges.
+
+## Alum efficacy and risks
+
+- **Efficacy.** Dosing explains most of the post-2006 improvement in lake TP and FRP. The modelled effect is a reduction of roughly 60% in TP, which is consistent with ERI 49's estimate that the TLI would be about 0.5 units higher without alum.
+- **Comparison with ERI 128.** McBride et al. (2019) inferred the alum effect indirectly: their pre-alum calibration, run through 2007–2017 without alum, over-predicted the lake, and reducing sediment release by about 50% reproduced the observed TLI. Here the effect is simulated explicitly, with in-stream binding, water-column binding and sediment capping represented separately. [TBC: compare the modelled reduction in internal P release with alum against their ~50%, and whether the two approaches agree on the TLI effect.]
+- **Dependence.** The lake's phosphorus state depends on the continuity of dosing more than on the size of the external load. A break in dosing shows up as rising internal loading within one to two summers. Puarenga dosing stopped again in May 2026, so the 2018–2020 sequence is directly relevant.
+- **Efficiency and accumulation.** Most of the dosed capacity is never used (field Al:P about 7:1, against 0.7:1 in jar tests). It ages and is buried, so about 1,170 t of aluminium has accumulated in the sediments since 2006. [Discuss the long-term implications, the aluminium toxicity thresholds at the lake's pH, and the end-of-dosing strategy.]
+- **pH.** Binding is most effective between pH 6 and 8. Bloom-driven pH increases in this poorly buffered lake could reduce binding efficiency. This is not yet represented in the model.
+
+## Implications for PC10 nutrient load targets
+
+- [TBC from the load scenarios.] Points to address:
+  - whether 435 t N/yr and 37 t P/yr still achieve TLI 4.2 without alum;
+  - which alternative N–P combinations would also achieve it;
+  - how sensitive this is to wet-year loads, the storm component and the load uncertainty band;
+  - how the results compare with ERI 128, where the lowest load scenario (382 t N/yr) gave TLI 4.29, the 36 scenarios spanned TLI 4.29–5.08, and only combined N and P reductions approached 4.2;
+  - whether the target falls within the ensemble uncertainty for the strongest load reductions, as McBride et al. (2019) suggested.
+- Wet years exceed both targets (for example TN 814 t in 2023). The targets should therefore be framed as long-term averages, with the expected range of inter-annual variability stated.
+- Rising stream nitrate in groundwater-fed streams means nitrogen loads will keep rising for some time, even with land-use change.
+
+## Climate interaction
+
+- [TBC from the climate runs.] Warming lengthens and intensifies stratification, increasing anoxic days and internal P and N release. A warmer climate may therefore require lower external loads to reach the same TLI. Earlier modelling estimated a climate effect of about +0.13 TLI units (Hamilton et al. 2012), enough for the target not to be met even under the largest load reductions of ERI 128.
+- Climate change also alters load delivery (seasonal rainfall, extreme events, ENSO), not only in-lake processes. ERI 128 recommended modelling both; here the catchment side is limited to the planned T3 tier (climate-driven flow changes).
+- Summer 2021/22 (record stratification, heatwave, internal P release) can be read as an analogue of future conditions.
+
+## Uncertainty and next steps
+
+- Sources of uncertainty:
+  - parameter uncertainty (the ensemble range);
+  - catchment load uncertainty (the lower and upper PC10 sets, the storm component, the flood-day particulate-P adjustment);
+  - model structure (fixed sediment fluxes, no pH);
+  - climate projection spread.
+- **Progress against the ERI 128 recommendations.** McBride et al. (2019) set five priorities for the next round of Rotorua modelling:
+  - *climate change effects*: addressed for in-lake processes (CMIP6 transient runs); load delivery only through the planned T3 tier;
+  - *ensemble of models with different internal-load representations*: partly addressed. This work uses a parameter ensemble of one model (GLM-AED), not several models. They singled out dynamic sediment models and called Rotorua an ideal test case, and the dosing-pause misfit found here supports that;
+  - *food web*: zooplankton is included, but macrophytes and higher trophic levels are not. Macrophytes may matter in Rotorua, where much of the bed lies in the euphotic zone;
+  - *uncertainty analysis*: addressed through ensemble calibration (ES-MDA, PEST++) and Morris screening, and to be carried through to the scenarios as TLI distributions;
+  - *coupled catchment–lake modelling* (for example SWAT, or a daily ROTAN with P and sediment): outside the scope of this work, in which catchment loads enter only through the PC10 2026 sets.
+- Next steps:
+  - add a dynamic (legacy) sediment P pool and a slowly decaying sediment alum capacity, for example by activating the AED dynamic sediment module, and test it against the 2018–2020 pause;
+  - add at least one structurally different lake model through AEME (for example GOTM-WET or Simstrat-AED2) to form a multi-model ensemble, so that the scenario results reflect structural as well as parameter uncertainty;
+  - output Secchi depth (z~SD~ = 1.5/K~d~) so that the full TLI can be scored and reported from the model;
+  - run the PC10 load scenarios across the calibrated ensemble, with sediment release scaled to external load, and the combined climate × load × alum scenarios;
+  - add a prescribed-pH mode for the alum module;
+  - close the alum fate budget with full flux diagnostics;
+  - support continued measurement of sediment composition and sediment fluxes (including the 2026 chamber measurements), which ERI 128 identified as key for constraining dynamic sediment models;
+  - improve the representation of N fixation and short blooms; both this model and ERI 128 miss the early-2000s *Dolichospermum* blooms.
