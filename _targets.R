@@ -802,20 +802,28 @@ list(
       as.data.frame()
   ),
   
+  # ltapi snapshots: these tables are no longer served by ltapi, so the values
+  # fetched on 2026-09-17 / 2026-11-10 (ltapi::lt_fetch("lernzmp_lakes" /
+  # "lake_contours", lernzmp_id == "LID11133"); lt_fetch("sites",
+  # site_id == "Rotorua")) were saved to OneDrive data/processed/ltapi on 2026-12-08.
   tar_target(
-    lake_shape, 
-    ltapi::lt_fetch(
-      table  = "lernzmp_lakes",
-      filter = ltapi::lt_filter(lernzmp_id == "LID11133")
-    )
+    lake_shape_file,
+    sync_onedrive_file("rotorua-pc10/data/processed/ltapi/lake_shape.rds",
+                       here::here("data", "processed", "ltapi", "lake_shape.rds")),
+    format = "file",
+    cue = if (identical(Sys.getenv("CI"), "true")) tar_cue(mode = "always") else tar_cue(mode = "never"),
+    deployment = "main"
   ),
+  tar_target(lake_shape, readRDS(lake_shape_file)),
   tar_target(
-    depth_contours, 
-    ltapi::lt_fetch(
-      table  = "lake_contours",
-      filter = ltapi::lt_filter(lernzmp_id == "LID11133")
-    )
+    depth_contours_file,
+    sync_onedrive_file("rotorua-pc10/data/processed/ltapi/depth_contours.rds",
+                       here::here("data", "processed", "ltapi", "depth_contours.rds")),
+    format = "file",
+    cue = if (identical(Sys.getenv("CI"), "true")) tar_cue(mode = "always") else tar_cue(mode = "never"),
+    deployment = "main"
   ),
+  tar_target(depth_contours, readRDS(depth_contours_file)),
   
   tar_target(
     rotorua_catchment_bbox, readRDS(rotorua_catchment_bbox_file)
@@ -845,10 +853,14 @@ list(
   ),
   
   tar_target(
-    buoy_metadata, {
-      ltapi::lt_fetch("sites", filter = ltapi::lt_filter(site_id == "Rotorua"))
-    }
+    buoy_metadata_file,
+    sync_onedrive_file("rotorua-pc10/data/processed/ltapi/buoy_metadata.rds",
+                       here::here("data", "processed", "ltapi", "buoy_metadata.rds")),
+    format = "file",
+    cue = if (identical(Sys.getenv("CI"), "true")) tar_cue(mode = "always") else tar_cue(mode = "never"),
+    deployment = "main"
   ),
+  tar_target(buoy_metadata, readRDS(buoy_metadata_file)),
   tar_target(
     buoy_sf, sf::st_as_sf(buoy_metadata, coords = c("longitude", "latitude"),
                           crs = 4326)
