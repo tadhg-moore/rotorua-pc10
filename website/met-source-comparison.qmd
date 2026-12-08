@@ -953,6 +953,116 @@ ggplot(d, aes(y, v, colour = who)) + geom_line(linewidth = 0.8) + geom_point(siz
     m0 was calibrated with ERA5 rain, so some of this is the price of changing one input under a fixed calibration. The crest factor was left fixed in stage 1, so freeing it would absorb the level bias.
 -   **Implication.** VCSN rain is the more defensible rain for the lake water balance. Adopting it means replacing the rain in the hourly forcing, refitting stage 1 physics (with the weir crest factor), and carrying it into the climate baseline (the deltas apply to rain as ratios).
 
+### One climate for the catchment and lake models
+
+The catchment model will run on VCSN. Two checks test whether the lake can share it.
+
+-   **The option tested ("hybrid").** VCSN supplies the daily values and ERA5 the hourly pattern.
+    -   Rain: VCSN daily totals with ERA5's hourly pattern, as in the rain test above. No buoy correction.
+    -   Air temperature: VCSN daily minimum and maximum, moved from land to lake with a buoy correction, then filled in hour by hour with ERA5's pattern.
+    -   Shortwave, longwave, humidity, wind and pressure: corrected ERA5, unchanged.
+-   **Why not VCSN alone.** GLM needs hourly forcing, and VCSN is daily. It has no longwave, cloud or wind direction, humidity only at 09:00, and wind only from 1997. No solar radiation was supplied.
+
+#### Check 1: which source tracks the buoy better?
+
+Both sources are compared with the buoy over 2007–2026 on the same days, using VCSN's day windows. Each source would be bias-corrected to the buoy before use, so raw bias matters less than how well the day-to-day variations match.
+
+```{r}
+#| label: vcsn-buoy-skill
+#| echo: false
+bs <- read.csv("data/vcsn_era5/buoy_skill.csv")
+bs <- bs[bs$src != "era5_corrected", ]
+lab <- c(tmean = "Mean air temperature", tmin = "Minimum air temperature", tmax = "Maximum air temperature",
+         wind10 = "Wind speed (daily mean)", rh09 = "Humidity at 09:00 (2022–23)")
+w <- reshape(bs[c("var", "src", "bias", "r_anom", "rmse_fit_anom")], idvar = "var", timevar = "src", direction = "wide")
+w <- w[match(names(lab), w$var), ]
+out <- data.frame(Variable = lab[w$var], Days = bs$n_days[match(w$var, bs$var)],
+                  `Bias VCSN` = round(w$bias.vcsn, 2), `Bias ERA5` = round(w$bias.era5_raw, 2),
+                  `r VCSN` = round(w$r_anom.vcsn, 3), `r ERA5` = round(w$r_anom.era5_raw, 3),
+                  `Error VCSN` = round(w$rmse_fit_anom.vcsn, 2), `Error ERA5` = round(w$rmse_fit_anom.era5_raw, 2),
+                  check.names = FALSE)
+knitr::kable(out, row.names = FALSE,
+  caption = "VCSN (lake cell) and raw ERA5 against the buoy, 2007–2026. Bias = source − buoy (°C, m/s or %). r = correlation of daily anomalies (calendar-month means removed). Error = RMSE of the anomalies after the best linear fit to the buoy, i.e. what remains after an ideal correction.")
+```
+
+```{r}
+#| label: fig-vcsn-buoy-skill
+#| echo: false
+#| fig-cap: "Correlation of daily anomalies with the buoy, by year, for VCSN and raw ERA5. Old buoy to 2021, new buoy from 2022."
+knitr::include_graphics("images/vcsn_era5/buoy_skill.png")
+```
+
+-   **Daily mean and minimum temperature: a tie.** Anomaly r is 0.94 for both sources on the mean and 0.91 for both on the minimum, and the error left after correction is the same.
+-   **Maximum temperature: VCSN is better.** r is 0.935 against 0.904, and VCSN wins in 19 of 20 years. After correction its error is 0.64 °C against 0.77 °C.
+-   **Wind: ERA5 is clearly better.** r is 0.90 against 0.78, ERA5 wins in all 20 years, and VCSN's error after correction is 40 % larger (1.22 against 0.86 m/s). Wind is the lake's most important driver, so it stays ERA5.
+-   **Humidity at 09:00: VCSN is better** (r 0.88 against 0.77). This rests on 2022–23 only (668 days), the one period of trusted buoy humidity. The lake forcing uses the hourly humidity, which VCSN does not provide.
+-   **The raw biases are land against lake, as expected.** VCSN's minimum is 3.0 °C below the buoy's and its maximum 1.7 °C above: the land thermometer's daily range is 9.4 °C against the buoy's 4.7 °C. Raw ERA5 sits between the two. Either source needs its minimum and maximum corrected separately to reach the lake.
+
+#### Check 2: the hybrid forcing in the lake model
+
+-   **Building the hybrid temperature.**
+    -   The land-to-lake correction is fitted on the daily minimum and maximum separately, as an offset that varies smoothly through the year. Lake minus VCSN is +2.6 to +3.4 °C on the minimum and −1.2 to −2.1 °C on the maximum.
+    -   Each 24 h window from 09:00 is then stretched so its hourly ERA5 curve hits the corrected VCSN minimum and maximum. In 8 % of windows the corrected maximum falls at or below the minimum (dull days), and the curve is shifted to the corrected daily mean instead.
+    -   Script: `calibration/transient/forcing_compare/06c_hybrid_temp.R`.
+-   **The runs.** The same stage 1 member (m0) was run with three forcings, five noise draws each:
+    -   ERA5: the forcing as built;
+    -   VCSN rain: as in the rain test;
+    -   Hybrid: VCSN rain plus the hybrid air temperature.
+
+```{r}
+#| label: vcsn-hybrid-temp
+#| echo: false
+hc <- read.csv("data/vcsn_era5/hybrid_temp_check.csv"); rownames(hc) <- hc$src
+f <- function(k, v, d = 2) formatC(hc[k, v], format = "f", digits = d)
+rows <- list(
+  c("Daily minimum: bias (°C) / anomaly r", paste(f("era5_corrected", "tmin_bias"), "/", f("era5_corrected", "tmin_r_anom", 3)),
+    paste(f("hybrid", "tmin_bias"), "/", f("hybrid", "tmin_r_anom", 3))),
+  c("Daily maximum: bias (°C) / anomaly r", paste(f("era5_corrected", "tmax_bias"), "/", f("era5_corrected", "tmax_r_anom", 3)),
+    paste(f("hybrid", "tmax_bias"), "/", f("hybrid", "tmax_r_anom", 3))),
+  c("Daily range (°C; buoy 4.68)", f("era5_corrected", "dtr"), f("hybrid", "dtr")),
+  c("Daily mean of hourly values: bias (°C) / anomaly r", paste(f("era5_corrected", "mean_bias"), "/", f("era5_corrected", "mean_r_anom", 3)),
+    paste(f("hybrid", "mean_bias"), "/", f("hybrid", "mean_r_anom", 3))),
+  c("Daily mean of hourly values: RMSE (°C)", f("era5_corrected", "mean_rmse"), f("hybrid", "mean_rmse")))
+knitr::kable(setNames(as.data.frame(do.call(rbind, rows)), c("Air temperature against the buoy, 2007–26", "Corrected ERA5", "Hybrid")),
+             caption = "The lake forcing's air temperature against the buoy on the same 6,024 days. Both are corrected to the buoy, so biases are in-sample.")
+```
+
+```{r}
+#| label: vcsn-hybrid-lake
+#| echo: false
+nz <- read.csv("data/vcsn_era5/lake_test_noise_summary.csv")
+mn <- nz[nz$stat == "mean", ]; rownames(mn) <- mn$run
+g <- function(v, s = 1, d = 2) sapply(c("era5", "vcsn", "hybrid"), function(k) formatC(s * mn[k, v], format = "f", digits = d))
+rows <- rbind(
+  "Surface temperature RMSE, 2003–18 / 2018–26 (°C)" = paste(g("ts_rmse"), "/", g("val_ts_rmse")),
+  "Surface temperature bias, 2003–18 (°C)" = g("ts_bias"),
+  "Bottom temperature RMSE, 2003–18 / 2018–26 (°C)" = paste(g("tb_rmse"), "/", g("val_tb_rmse")),
+  "Stratification κ / DJF κ, 2003–18" = paste(g("kappa", d = 3), "/", g("kappa_djf", d = 3)),
+  "Thermocline depth bias, 2003–18 (m)" = g("th_bias"),
+  "Ohau outflow bias (m³/s)" = g("q_bias"),
+  "Level RMSE, 2018–26 (cm)" = g("val_lvl_rmse", 100, 1),
+  "Stage 1 score, phi (calibration / validation)" = paste(g("phi", d = 3), "/", g("phi_val", d = 3)))
+knitr::kable(data.frame(rows, check.names = FALSE) |> setNames(c("ERA5", "VCSN rain", "Hybrid (VCSN rain + temperature)")),
+             caption = "Stage 1 member m0 under three forcings, mean of 5 noise draws each. Draw standard errors: phi 0.006–0.014, κ 0.003–0.011, thermocline bias about 0.1 m; temperatures and flows below 0.005.")
+```
+
+-   **The hybrid gets the buoy's daily extremes right but its daily mean worse.**
+    -   It removes corrected ERA5's too-wide daily range (6.6 °C against the buoy's 4.7 °C, now 5.0 °C), and its daily maximum tracks the buoy better (r 0.934 against 0.904).
+    -   But the daily mean of the hourly values, which is what sets the lake's heat budget, matches the buoy less well: anomaly r 0.947 against 0.957, RMSE 0.72 against 0.52 °C. Stretching one curve between two land extremes and a fixed land-to-lake offset adds error that a direct hourly correction to the buoy avoids.
+-   **In the lake model, VCSN temperature makes the water temperature worse.**
+    -   Surface RMSE rises from 0.50 to 0.55 °C over 2003–18 and from 0.58 to 0.66 °C after 2018; bottom RMSE rises by a similar amount. The surface runs about 0.07 °C cooler.
+    -   Stratification and the thermocline move the other way, slightly: DJF κ recovers part of what VCSN rain lost (0.600 → 0.622), and the thermocline bias shrinks. Both changes are within about two noise standard errors.
+    -   phi rises from 0.328 (VCSN rain) to 0.344, against 0.290 with ERA5. m0 was fitted to the ERA5 temperature, so a refit would recover some of this, but the poorer daily-mean match above sets a floor.
+-   **The water balance is unchanged by the temperature**, as expected: the outflow and level gains come from the rain.
+
+#### What this means for a shared climate
+
+-   **Share the rain.** VCSN rain on the lake, with ERA5's hourly pattern, closes the lake water balance and is the same rain the catchment model sees. This is where a shared source matters most, because the catchment inflows and the rain on the lake come from the same storms.
+-   **Keep the corrected ERA5 hourly temperature for the lake.** VCSN temperature is no better than ERA5 at the buoy on the daily mean and minimum, and the hybrid made the lake's water temperatures worse. The catchment model uses VCSN temperature directly. Both agree on the day-to-day weather (their daily mean anomalies correlate with the buoy equally well, r 0.94), so the two models still see the same warm and cold spells.
+-   **Keep ERA5 wind, radiation, humidity and pressure for the lake**, corrected as now. VCSN wind is clearly worse at the buoy, and VCSN has no hourly humidity or longwave.
+-   **Climate scenarios.** Both models take the same years from the shuffle and the same monthly deltas, and the rain deltas apply to VCSN rain in both. NIWA's downscaled GCMs are bias-corrected to VCSN, so the shared rain baseline is also consistent with the GCM data.
+-   **To adopt it:** replace the lake rain in the forcing build (VCSN lake cells, ERA5 hourly pattern), then refit stage 1 physics with the weir crest factor free.
+
 ## How this improves lake model forcing
 
 1.  **The buoy reference is now \~19 years, not \~4.5, and ERA5 now spans 1972–2026.** Adding the old buoy lets the day-of-year corrections in `era5_bias_correction` and `niwa_to_buoy_bias_correction` train on \~140,000 hourly pairs instead of \~40,000, and the hourly comparison shows the two loggers agree on temperature, wind and pressure. The longer ERA5 record also overlaps the whole MetService record, so ERA5 can now be checked against an independent station for the whole MetService record.
