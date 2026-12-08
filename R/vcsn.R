@@ -6,18 +6,22 @@
 # `validityTime` ("MM/DD/YYYY 12:00:00"), `value`, `featureId` (= VCSN agent
 # number). Years are stacked newest first; days with no value are blank.
 #
-# VCSN day convention: values are attributed to the date on which the 24 h
-# period ending at 09:00 NZST closes (NIWA climate-day convention). Relative
-# humidity is the 09:00 spot value. vcsn_era5_pairs() tests this rather than
-# assuming it (see `window` there).
+# Dates: `validityTime` is UTC. "01/01/2026 12:00:00" is 00:00 NZST on
+# 2 Jan 2026, so the NZ date is the label + 1 day; read_vcsn_file() converts.
+# With that date, the VCSN conventions (checked against hourly ERA5 at the
+# lake, calibration/transient/forcing_compare/05_vcsn_vs_era5.R) are:
+#   tmin        : 24 h ending 09:00 NZST on the date
+#   rh09        : 09:00 NZST on the date
+#   wind10, pet : 24 h starting 09:00 NZST on the date
+# Using the raw label would put every variable a day early.
 
 VCSN_VARS <- c(
   MinTemp = "tmin",   # deg C, minimum over the 24 h ending 09:00
   MaxTemp = "tmax",   # deg C (not in the first delivery)
   Rain    = "rain",   # mm (not in the first delivery)
-  PET     = "pet",    # mm, Penman evaporation over 24 h
+  PET     = "pet",    # mm, Penman evaporation over the 24 h from 09:00
   RelHum  = "rh09",   # %, at 09:00
-  WndSpd  = "wind10", # m/s, 24 h mean at 10 m
+  WndSpd  = "wind10", # m/s, mean over the 24 h from 09:00, at 10 m
   Radn    = "rad",    # MJ/m2 (not in the first delivery)
   SoilM   = "soilm",
   ETmp    = "tsoil",
@@ -35,7 +39,9 @@ read_vcsn_file <- function(file) {
   data.frame(
     agent = as.integer(x$featureId),
     var   = var,
-    date  = as.Date(substr(x$validityTime, 1, 10), format = "%m/%d/%Y"),
+    # validityTime is UTC; the NZ (UTC+12) date is the one VCSN means
+    date  = as.Date(as.POSIXct(x$validityTime, tz = "UTC", format = "%m/%d/%Y %H:%M:%S"),
+                    tz = "Etc/GMT-12"),
     value = as.numeric(x$value),
     file_agent = as.integer(sub("_.*$", "", basename(file))),
     stringsAsFactors = FALSE
@@ -166,11 +172,20 @@ vcsn_era5_pairs <- function(vcsn_daily, vcsn_agents, era5_raw_hourly,
   out <- list()
   for (src in c("raw", "corrected")) {
     h <- if (src == "raw") era5_raw_hourly else era5_corr_hourly
-    for (w in c("end09", "start09", "midnight")) {
+    ed <- lapply(c(end09 = "end09", start09 = "start09"), function(w) {
       e <- era5_vcsn_day(h, w)
       e$pet <- fao56_et0(e$date, e$tmin, e$tmax, e$rh_mean, e$wind10, e$rad_wm2,
                          e$prs, lake_meta$latitude[1], lake_meta$elevation[1])
       e$rain <- e$rain_m * 1000
+      e
+    })
+    # "niwa": each variable on its own VCSN window (tmin ending 09:00, the rest
+    # starting 09:00; rh09 is the same-date spot value in both)
+    niwa <- ed$start09
+    niwa$tmin <- ed$end09$tmin[match(niwa$date, ed$end09$date)]
+    ed$niwa <- niwa
+    for (w in names(ed)) {
+      e <- ed[[w]]
       keep <- intersect(c("tmin", "tmax", "wind10", "rh09", "pet", "rain"), names(v))
       ee <- e[c("date", keep)]
       names(ee)[-1] <- paste0(keep, "_era5")
