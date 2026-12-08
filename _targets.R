@@ -1947,12 +1947,25 @@ list(
                "MET_prsttn", "MET_pprain"),
       method = "scale", by = "doy-loess", verbose = FALSE)
   ),
+  # ERA5 corrected to the buoy for every variable, rain included (the lake
+  # forcing until Dec 8 2026). Kept for comparisons (vcsn_era5_pairs_lake,
+  # 05_vcsn_vs_era5.R).
   tar_target(
-    era5_corrected_hourly,
+    era5_corrected_hourly_buoyrain,
     metscale::apply_met_bias_correction(
       era5_hourly_met_stage1, era5_bias_correction, expand = TRUE,
       lat = lake_meta$latitude, lon = lake_meta$longitude,
       elev = lake_meta$elevation, tz = scenario_tz, verbose = FALSE)
+  ),
+  # Lake forcing: as above, but rain = VCSN lake-cell daily totals (09:00
+  # days) with the corrected ERA5 hourly pattern (decision Dec 8 2026,
+  # met-source-comparison.qmd "One climate for the catchment and lake
+  # models": the catchment and lake share VCSN rain; the other variables stay
+  # corrected ERA5). Windows outside the VCSN record keep the ERA5 rain.
+  tar_target(
+    era5_corrected_hourly,
+    replace_rain_with_vcsn(era5_corrected_hourly_buoyrain, vcsn_daily, vcsn_agents,
+                           lake_km = 6.5)
   ),
 
   #* Bias-correction diagnostics: raw vs. corrected vs. buoy, time series and
@@ -2156,7 +2169,7 @@ list(
   # each variable on its VCSN window (others kept for reference)
   tar_target(
     vcsn_era5_pairs_lake,
-    vcsn_era5_pairs(vcsn_daily, vcsn_agents, era5_hourly_met, era5_corrected_hourly,
+    vcsn_era5_pairs(vcsn_daily, vcsn_agents, era5_hourly_met, era5_corrected_hourly_buoyrain,
                     lake_meta, n_agents = 1)
   ),
   tar_target(vcsn_era5_stats, vcsn_era5_summary(vcsn_era5_pairs_lake)),

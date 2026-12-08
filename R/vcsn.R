@@ -235,3 +235,40 @@ vcsn_era5_summary <- function(pairs, period = c(1985, 2014)) {
       stringsAsFactors = FALSE)
   }))
 }
+
+
+#' Replace the rain in an hourly met series with VCSN lake rain.
+#'
+#' Each 24 h window from 09:00 NZST (VCSN's rain day) is rescaled to the mean
+#' VCSN total of the agents within `lake_km` of the lake point, keeping the
+#' series' own hourly pattern. Where the series is dry in a window (< 0.05 mm)
+#' but VCSN is not, the VCSN total is spread evenly over the window's hours;
+#' windows without VCSN (outside its record) keep the original rain.
+#' Stamps are hour-ending; `MET_pprain` is in m per hour (as era5_corrected_hourly).
+#' Tested in calibration/transient/forcing_compare/06_vcsn_rain_lake_test.R
+#' (met-source-comparison.qmd, "Lake test"). Attributes of `hourly` are kept.
+replace_rain_with_vcsn <- function(hourly, vcsn_daily, vcsn_agents, lake_km = 6.5,
+                                   dry_mm = 0.05) {
+  cells <- vcsn_agents$agent[vcsn_agents$dist_lake_km <= lake_km]
+  stopifnot(length(cells) > 0)
+  vr <- vcsn_daily[vcsn_daily$var == "rain" & vcsn_daily$agent %in% cells, ]
+  vr <- data.table::as.data.table(vr)[, .(v = mean(value), n = .N), by = date][n == length(cells)]
+  t <- lubridate::with_tz(as.POSIXct(hourly$Date), "Etc/GMT-12")
+  day <- as.Date(t - 9 * 3600 - 1, tz = "Etc/GMT-12")
+  mm <- hourly$MET_pprain * 1000
+  d <- data.table::data.table(i = seq_along(mm), day, mm)
+  d[, `:=`(W = sum(mm, na.rm = TRUE), nh = .N), by = day]
+  d[, V := vr$v[match(day, vr$date)]]
+  d[, new := data.table::fifelse(is.na(V) | is.na(mm), mm,
+                data.table::fifelse(W > dry_mm, mm * V / W, V / nh))]
+  stopifnot(all(d$new >= 0 | is.na(d$new)))
+  att <- attributes(hourly)
+  hourly$MET_pprain <- d$new / 1000
+  attr(hourly, "rain_source") <- list(source = "VCSN", agents = cells,
+    vcsn_days = range(vr$date), note = "09:00 NZST VCSN day totals, hourly pattern of the corrected series")
+  for (a in setdiff(names(att), c("names", "row.names", "class"))) attr(hourly, a) <- att[[a]]
+  message(sprintf("replace_rain_with_vcsn: %d VCSN cells; %d windows rescaled, %d spread evenly, %d kept",
+                  length(cells), data.table::uniqueN(d[!is.na(V) & W > dry_mm, day]),
+                  data.table::uniqueN(d[!is.na(V) & W <= dry_mm, day]), data.table::uniqueN(d[is.na(V), day])))
+  hourly
+}
