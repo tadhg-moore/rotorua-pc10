@@ -20,6 +20,7 @@ tar_source(
     here::here("R", "gather_cmip6_metadata.R"),
     here::here("R", "process_cmip6_shp.R"),
     here::here("R", "get_vcsn_grid_points.R"),
+    here::here("R", "vcsn.R"),
     here::here("R", "utils-nc.R"),
     here::here("R", "process_cmip6.R"),
     here::here("R", "summarise_gcm_spatial.R"),
@@ -2105,6 +2106,48 @@ list(
       baseline[ok, ]
     }
   ),
+
+  #* 2b. VCSN daily (NIWA virtual climate stations), Rotorua district ----
+  # Portal export synced with data_raw_dir (data/raw/vcsn, one CSV per agent x
+  # variable). First delivery (C. McBride, 2026-12-08): MinTemp, PET (Penman),
+  # RelHum (09:00) and WndSpd (24 h mean, 10 m) for 29 agents, 1972-2026; no
+  # rain, max temperature or radiation. Checked against ERA5 at the lake before
+  # any catchment-scale use (calibration/transient/forcing_compare/05_vcsn_vs_era5.R).
+  tar_target(
+    vcsn_dir, {
+      d <- file.path(data_raw_dir, "vcsn")
+      stopifnot(dir.exists(d))
+      list.files(d, pattern = "[.]csv$", full.names = TRUE)
+    },
+    format = "file"
+  ),
+  tar_target(vcsn_daily, read_vcsn_dir(dirname(vcsn_dir[1]))),
+  tar_target(
+    vcsn_agents,
+    vcsn_agent_locations(vcsn_daily, vcsn_grid_points, lake_meta,
+                         catchment = boprc_lake_catchments[boprc_lake_catchments$Catchment == "Lake Rotorua", ])
+  ),
+  tar_target(
+    vcsn_daily_file, {
+      f <- here::here("data", "processed", "vcsn", "vcsn_daily_rotorua.csv")
+      dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
+      w <- stats::reshape(vcsn_daily, idvar = c("agent", "date"), timevar = "var", direction = "wide")
+      names(w) <- sub("^value[.]", "", names(w))
+      data.table::fwrite(w[order(w$agent, w$date), ], f)
+      sf::st_write(vcsn_agents, sub("daily_rotorua.csv$", "agents_rotorua.gpkg", f),
+                   delete_dsn = TRUE, quiet = TRUE)
+      f
+    },
+    format = "file"
+  ),
+  # VCSN at the agent nearest the lake vs raw and bias-corrected ERA5, under
+  # three day-window conventions (end09 = NIWA climate day)
+  tar_target(
+    vcsn_era5_pairs_lake,
+    vcsn_era5_pairs(vcsn_daily, vcsn_agents, era5_hourly_met, era5_corrected_hourly,
+                    lake_meta, n_agents = 1)
+  ),
+  tar_target(vcsn_era5_stats, vcsn_era5_summary(vcsn_era5_pairs_lake)),
 
   #* 3. CMIP6 monthly delta-change factors, every GCM x scenario x window ----
   # Lightweight point extraction (one GCM's already-cropped netCDFs at a
