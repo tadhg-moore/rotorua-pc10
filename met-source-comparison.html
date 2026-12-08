@@ -357,6 +357,7 @@ window.Quarto = {
   <li><a href="#rain-against-the-gauges" id="toc-rain-against-the-gauges" class="nav-link" data-scroll-target="#rain-against-the-gauges">Rain against the gauges</a></li>
   <li><a href="#what-this-means-for-the-lake-model" id="toc-what-this-means-for-the-lake-model" class="nav-link" data-scroll-target="#what-this-means-for-the-lake-model">What this means for the lake model</a></li>
   <li><a href="#lake-test-vcsn-rain-in-the-lake-model" id="toc-lake-test-vcsn-rain-in-the-lake-model" class="nav-link" data-scroll-target="#lake-test-vcsn-rain-in-the-lake-model">Lake test: VCSN rain in the lake model</a></li>
+  <li><a href="#one-climate-for-the-catchment-and-lake-models" id="toc-one-climate-for-the-catchment-and-lake-models" class="nav-link" data-scroll-target="#one-climate-for-the-catchment-and-lake-models">One climate for the catchment and lake models</a></li>
   </ul></li>
   <li><a href="#how-this-improves-lake-model-forcing" id="toc-how-this-improves-lake-model-forcing" class="nav-link" data-scroll-target="#how-this-improves-lake-model-forcing">How this improves lake model forcing</a></li>
   <li><a href="#caveats" id="toc-caveats" class="nav-link" data-scroll-target="#caveats">Caveats</a></li>
@@ -4473,6 +4474,283 @@ m0 was calibrated with ERA5 rain, so some of this is the price of changing one i
 <li><strong>Implication.</strong> VCSN rain is the more defensible rain for the lake water balance. Adopting it means replacing the rain in the hourly forcing, refitting stage 1 physics (with the weir crest factor), and carrying it into the climate baseline (the deltas apply to rain as ratios).</li>
 </ul>
 </section>
+<section id="one-climate-for-the-catchment-and-lake-models" class="level3">
+<h3 class="anchored" data-anchor-id="one-climate-for-the-catchment-and-lake-models">One climate for the catchment and lake models</h3>
+<p>The catchment model will run on VCSN. Two checks test whether the lake can share it.</p>
+<ul>
+<li><strong>The option tested (“hybrid”).</strong> VCSN supplies the daily values and ERA5 the hourly pattern.
+<ul>
+<li>Rain: VCSN daily totals with ERA5’s hourly pattern, as in the rain test above. No buoy correction.</li>
+<li>Air temperature: VCSN daily minimum and maximum, moved from land to lake with a buoy correction, then filled in hour by hour with ERA5’s pattern.</li>
+<li>Shortwave, longwave, humidity, wind and pressure: corrected ERA5, unchanged.</li>
+</ul></li>
+<li><strong>Why not VCSN alone.</strong> GLM needs hourly forcing, and VCSN is daily. It has no longwave, cloud or wind direction, humidity only at 09:00, and wind only from 1997. No solar radiation was supplied.</li>
+</ul>
+<section id="check-1-which-source-tracks-the-buoy-better" class="level4">
+<h4 class="anchored" data-anchor-id="check-1-which-source-tracks-the-buoy-better">Check 1: which source tracks the buoy better?</h4>
+<p>Both sources are compared with the buoy over 2007–2026 on the same days, using VCSN’s day windows. Each source would be bias-corrected to the buoy before use, so raw bias matters less than how well the day-to-day variations match.</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>VCSN (lake cell) and raw ERA5 against the buoy, 2007–2026. Bias = source − buoy (°C, m/s or %). r = correlation of daily anomalies (calendar-month means removed). Error = RMSE of the anomalies after the best linear fit to the buoy, i.e.&nbsp;what remains after an ideal correction.</caption>
+<colgroup>
+<col style="width: 31%">
+<col style="width: 5%">
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 7%">
+<col style="width: 7%">
+<col style="width: 12%">
+<col style="width: 12%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Variable</th>
+<th style="text-align: right;">Days</th>
+<th style="text-align: right;">Bias VCSN</th>
+<th style="text-align: right;">Bias ERA5</th>
+<th style="text-align: right;">r VCSN</th>
+<th style="text-align: right;">r ERA5</th>
+<th style="text-align: right;">Error VCSN</th>
+<th style="text-align: right;">Error ERA5</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Mean air temperature</td>
+<td style="text-align: right;">6024</td>
+<td style="text-align: right;">-0.63</td>
+<td style="text-align: right;">-1.29</td>
+<td style="text-align: right;">0.937</td>
+<td style="text-align: right;">0.938</td>
+<td style="text-align: right;">0.60</td>
+<td style="text-align: right;">0.60</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Minimum air temperature</td>
+<td style="text-align: right;">6135</td>
+<td style="text-align: right;">-2.97</td>
+<td style="text-align: right;">-2.23</td>
+<td style="text-align: right;">0.910</td>
+<td style="text-align: right;">0.911</td>
+<td style="text-align: right;">0.90</td>
+<td style="text-align: right;">0.90</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Maximum air temperature</td>
+<td style="text-align: right;">6135</td>
+<td style="text-align: right;">1.71</td>
+<td style="text-align: right;">-0.35</td>
+<td style="text-align: right;">0.935</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.64</td>
+<td style="text-align: right;">0.77</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Wind speed (daily mean)</td>
+<td style="text-align: right;">6076</td>
+<td style="text-align: right;">-1.59</td>
+<td style="text-align: right;">-2.88</td>
+<td style="text-align: right;">0.784</td>
+<td style="text-align: right;">0.898</td>
+<td style="text-align: right;">1.22</td>
+<td style="text-align: right;">0.86</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Humidity at 09:00 (2022–23)</td>
+<td style="text-align: right;">668</td>
+<td style="text-align: right;">2.56</td>
+<td style="text-align: right;">1.08</td>
+<td style="text-align: right;">0.878</td>
+<td style="text-align: right;">0.766</td>
+<td style="text-align: right;">4.17</td>
+<td style="text-align: right;">5.59</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-vcsn-buoy-skill" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-vcsn-buoy-skill-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/vcsn_era5/buoy_skill.png" class="lightbox" data-gallery="quarto-lightbox-gallery-19" title="Figure&nbsp;1: Correlation of daily anomalies with the buoy, by year, for VCSN and raw ERA5. Old buoy to 2021, new buoy from 2022."><img src="images/vcsn_era5/buoy_skill.png" class="img-fluid figure-img" width="750"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-vcsn-buoy-skill-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Correlation of daily anomalies with the buoy, by year, for VCSN and raw ERA5. Old buoy to 2021, new buoy from 2022.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<ul>
+<li><strong>Daily mean and minimum temperature: a tie.</strong> Anomaly r is 0.94 for both sources on the mean and 0.91 for both on the minimum, and the error left after correction is the same.</li>
+<li><strong>Maximum temperature: VCSN is better.</strong> r is 0.935 against 0.904, and VCSN wins in 19 of 20 years. After correction its error is 0.64 °C against 0.77 °C.</li>
+<li><strong>Wind: ERA5 is clearly better.</strong> r is 0.90 against 0.78, ERA5 wins in all 20 years, and VCSN’s error after correction is 40 % larger (1.22 against 0.86 m/s). Wind is the lake’s most important driver, so it stays ERA5.</li>
+<li><strong>Humidity at 09:00: VCSN is better</strong> (r 0.88 against 0.77). This rests on 2022–23 only (668 days), the one period of trusted buoy humidity. The lake forcing uses the hourly humidity, which VCSN does not provide.</li>
+<li><strong>The raw biases are land against lake, as expected.</strong> VCSN’s minimum is 3.0 °C below the buoy’s and its maximum 1.7 °C above: the land thermometer’s daily range is 9.4 °C against the buoy’s 4.7 °C. Raw ERA5 sits between the two. Either source needs its minimum and maximum corrected separately to reach the lake.</li>
+</ul>
+</section>
+<section id="check-2-the-hybrid-forcing-in-the-lake-model" class="level4">
+<h4 class="anchored" data-anchor-id="check-2-the-hybrid-forcing-in-the-lake-model">Check 2: the hybrid forcing in the lake model</h4>
+<ul>
+<li><strong>Building the hybrid temperature.</strong>
+<ul>
+<li>The land-to-lake correction is fitted on the daily minimum and maximum separately, as an offset that varies smoothly through the year. Lake minus VCSN is +2.6 to +3.4 °C on the minimum and −1.2 to −2.1 °C on the maximum.</li>
+<li>Each 24 h window from 09:00 is then stretched so its hourly ERA5 curve hits the corrected VCSN minimum and maximum. In 8 % of windows the corrected maximum falls at or below the minimum (dull days), and the curve is shifted to the corrected daily mean instead.</li>
+<li>Script: <code>calibration/transient/forcing_compare/06c_hybrid_temp.R</code>.</li>
+</ul></li>
+<li><strong>The runs.</strong> The same stage 1 member (m0) was run with three forcings, five noise draws each:
+<ul>
+<li>ERA5: the forcing as built;</li>
+<li>VCSN rain: as in the rain test;</li>
+<li>Hybrid: VCSN rain plus the hybrid air temperature.</li>
+</ul></li>
+</ul>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>The lake forcing’s air temperature against the buoy on the same 6,024 days. Both are corrected to the buoy, so biases are in-sample.</caption>
+<colgroup>
+<col style="width: 63%">
+<col style="width: 18%">
+<col style="width: 17%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Air temperature against the buoy, 2007–26</th>
+<th style="text-align: left;">Corrected ERA5</th>
+<th style="text-align: left;">Hybrid</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Daily minimum: bias (°C) / anomaly r</td>
+<td style="text-align: left;">-0.73 / 0.910</td>
+<td style="text-align: left;">-0.15 / 0.905</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Daily maximum: bias (°C) / anomaly r</td>
+<td style="text-align: left;">1.16 / 0.904</td>
+<td style="text-align: left;">0.16 / 0.934</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Daily range (°C; buoy 4.68)</td>
+<td style="text-align: left;">6.57</td>
+<td style="text-align: left;">4.99</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Daily mean of hourly values: bias (°C) / anomaly r</td>
+<td style="text-align: left;">0.03 / 0.957</td>
+<td style="text-align: left;">-0.09 / 0.947</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Daily mean of hourly values: RMSE (°C)</td>
+<td style="text-align: left;">0.52</td>
+<td style="text-align: left;">0.72</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Stage 1 member m0 under three forcings, mean of 5 noise draws each. Draw standard errors: phi 0.006–0.014, κ 0.003–0.011, thermocline bias about 0.1 m; temperatures and flows below 0.005.</caption>
+<colgroup>
+<col style="width: 44%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 30%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: left;">ERA5</th>
+<th style="text-align: left;">VCSN rain</th>
+<th style="text-align: left;">Hybrid (VCSN rain + temperature)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Surface temperature RMSE, 2003–18 / 2018–26 (°C)</td>
+<td style="text-align: left;">0.50 / 0.58</td>
+<td style="text-align: left;">0.50 / 0.58</td>
+<td style="text-align: left;">0.55 / 0.66</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Surface temperature bias, 2003–18 (°C)</td>
+<td style="text-align: left;">-0.19</td>
+<td style="text-align: left;">-0.19</td>
+<td style="text-align: left;">-0.26</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Bottom temperature RMSE, 2003–18 / 2018–26 (°C)</td>
+<td style="text-align: left;">0.53 / 0.55</td>
+<td style="text-align: left;">0.53 / 0.56</td>
+<td style="text-align: left;">0.59 / 0.64</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Stratification κ / DJF κ, 2003–18</td>
+<td style="text-align: left;">0.773 / 0.635</td>
+<td style="text-align: left;">0.759 / 0.600</td>
+<td style="text-align: left;">0.761 / 0.622</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Thermocline depth bias, 2003–18 (m)</td>
+<td style="text-align: left;">0.22</td>
+<td style="text-align: left;">-0.25</td>
+<td style="text-align: left;">-0.09</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Ohau outflow bias (m³/s)</td>
+<td style="text-align: left;">-0.64</td>
+<td style="text-align: left;">-0.21</td>
+<td style="text-align: left;">-0.21</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Level RMSE, 2018–26 (cm)</td>
+<td style="text-align: left;">5.6</td>
+<td style="text-align: left;">5.0</td>
+<td style="text-align: left;">5.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Stage 1 score, phi (calibration / validation)</td>
+<td style="text-align: left;">0.290 / 0.517</td>
+<td style="text-align: left;">0.328 / 0.550</td>
+<td style="text-align: left;">0.344 / 0.594</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<ul>
+<li><strong>The hybrid gets the buoy’s daily extremes right but its daily mean worse.</strong>
+<ul>
+<li>It removes corrected ERA5’s too-wide daily range (6.6 °C against the buoy’s 4.7 °C, now 5.0 °C), and its daily maximum tracks the buoy better (r 0.934 against 0.904).</li>
+<li>But the daily mean of the hourly values, which is what sets the lake’s heat budget, matches the buoy less well: anomaly r 0.947 against 0.957, RMSE 0.72 against 0.52 °C. Stretching one curve between two land extremes and a fixed land-to-lake offset adds error that a direct hourly correction to the buoy avoids.</li>
+</ul></li>
+<li><strong>In the lake model, VCSN temperature makes the water temperature worse.</strong>
+<ul>
+<li>Surface RMSE rises from 0.50 to 0.55 °C over 2003–18 and from 0.58 to 0.66 °C after 2018; bottom RMSE rises by a similar amount. The surface runs about 0.07 °C cooler.</li>
+<li>Stratification and the thermocline move the other way, slightly: DJF κ recovers part of what VCSN rain lost (0.600 → 0.622), and the thermocline bias shrinks. Both changes are within about two noise standard errors.</li>
+<li>phi rises from 0.328 (VCSN rain) to 0.344, against 0.290 with ERA5. m0 was fitted to the ERA5 temperature, so a refit would recover some of this, but the poorer daily-mean match above sets a floor.</li>
+</ul></li>
+<li><strong>The water balance is unchanged by the temperature</strong>, as expected: the outflow and level gains come from the rain.</li>
+</ul>
+</section>
+<section id="what-this-means-for-a-shared-climate" class="level4">
+<h4 class="anchored" data-anchor-id="what-this-means-for-a-shared-climate">What this means for a shared climate</h4>
+<ul>
+<li><strong>Share the rain.</strong> VCSN rain on the lake, with ERA5’s hourly pattern, closes the lake water balance and is the same rain the catchment model sees. This is where a shared source matters most, because the catchment inflows and the rain on the lake come from the same storms.</li>
+<li><strong>Keep the corrected ERA5 hourly temperature for the lake.</strong> VCSN temperature is no better than ERA5 at the buoy on the daily mean and minimum, and the hybrid made the lake’s water temperatures worse. The catchment model uses VCSN temperature directly. Both agree on the day-to-day weather (their daily mean anomalies correlate with the buoy equally well, r 0.94), so the two models still see the same warm and cold spells.</li>
+<li><strong>Keep ERA5 wind, radiation, humidity and pressure for the lake</strong>, corrected as now. VCSN wind is clearly worse at the buoy, and VCSN has no hourly humidity or longwave.</li>
+<li><strong>Climate scenarios.</strong> Both models take the same years from the shuffle and the same monthly deltas, and the rain deltas apply to VCSN rain in both. NIWA’s downscaled GCMs are bias-corrected to VCSN, so the shared rain baseline is also consistent with the GCM data.</li>
+<li><strong>To adopt it:</strong> replace the lake rain in the forcing build (VCSN lake cells, ERA5 hourly pattern), then refit stage 1 physics with the weir crest factor free.</li>
+</ul>
+</section>
+</section>
 </section>
 <section id="how-this-improves-lake-model-forcing" class="level2">
 <h2 class="anchored" data-anchor-id="how-this-improves-lake-model-forcing">How this improves lake model forcing</h2>
@@ -5988,27 +6266,137 @@ m0 was calibrated with ERA5 rain, so some of this is the price of changing one i
 <span id="cb25-1013"><a href="#cb25-1013" aria-hidden="true" tabindex="-1"></a>    m0 was calibrated with ERA5 rain, so some of this is the price of changing one input under a fixed calibration. The crest factor was left fixed in stage 1, so freeing it would absorb the level bias.</span>
 <span id="cb25-1014"><a href="#cb25-1014" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Implication.** VCSN rain is the more defensible rain for the lake water balance. Adopting it means replacing the rain in the hourly forcing, refitting stage 1 physics (with the weir crest factor), and carrying it into the climate baseline (the deltas apply to rain as ratios).</span>
 <span id="cb25-1015"><a href="#cb25-1015" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb25-1016"><a href="#cb25-1016" aria-hidden="true" tabindex="-1"></a><span class="fu">## How this improves lake model forcing</span></span>
+<span id="cb25-1016"><a href="#cb25-1016" aria-hidden="true" tabindex="-1"></a><span class="fu">### One climate for the catchment and lake models</span></span>
 <span id="cb25-1017"><a href="#cb25-1017" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb25-1018"><a href="#cb25-1018" aria-hidden="true" tabindex="-1"></a><span class="ss">1.  </span>**The buoy reference is now \~19 years, not \~4.5, and ERA5 now spans 1972–2026.** Adding the old buoy lets the day-of-year corrections in <span class="in">`era5_bias_correction`</span> and <span class="in">`niwa_to_buoy_bias_correction`</span> train on \~140,000 hourly pairs instead of \~40,000, and the hourly comparison shows the two loggers agree on temperature, wind and pressure. The longer ERA5 record also overlaps the whole MetService record, so ERA5 can now be checked against an independent station for the whole MetService record.</span>
-<span id="cb25-1019"><a href="#cb25-1019" aria-hidden="true" tabindex="-1"></a><span class="ss">2.  </span>**Caught a forcing bug before it reached the model.** The ERA5 rain unit error above would have meant every ERA5-driven scenario — including every future GCM projection, since deltas are applied to the ERA5 baseline — ran with rainfall roughly 3 orders of magnitude too high. A single-source pipeline has no way to notice this; comparing independent sources does.</span>
-<span id="cb25-1020"><a href="#cb25-1020" aria-hidden="true" tabindex="-1"></a><span class="ss">3.  </span>**Wind is the largest bias in the forcing, and it is now correctly sized.** With the doubled unit conversion removed, ERA5 reads \~2.9 m/s (\~53 %) below the buoy's 10 m wind, not \~0.2 m/s. Wind drives mixing and surface heat flux directly, so <span class="in">`era5_bias_correction`</span>'s <span class="in">`MET_wndspd`</span> scale correction (cross-validated RMSE 3.59 → 2.11 m/s, KGE 0.18 → 0.71) is one of the most consequential steps in the pipeline. The land stations cannot substitute: the MetService airport also reads 1.7 m/s below the buoy, so the correction really is a land/reanalysis → lake transfer and depends on the buoy's 2 m/1.5 m → 10 m extrapolation being right.</span>
-<span id="cb25-1021"><a href="#cb25-1021" aria-hidden="true" tabindex="-1"></a><span class="ss">4.  </span>**The buoy → airport extension now supports every variable it needs.** <span class="in">`niwa_to_buoy_bias_correction`</span> trains on the buoy overlap (2007–present) and cuts NIWA-airport-vs-buoy RMSE from 2.02 → 1.74 °C (temperature); wind is corrected for bias (−2.3 → −0.1 m/s) with a modest RMSE gain (3.18 → 2.94 m/s, r ≈ 0.63), while humidity, which uses the 2022–23 buoy only in this fit, shows no cross-validated gain (RMSE 5.7 → 6.6 %). Because ERA5 now reaches back to 1988, <span class="in">`era5_bias_correction_extended`</span> has far more paired data than before (\~140,000–165,000 hours for temperature, humidity and wind) and cuts ERA5 RMSE for temperature from 2.08 → 1.45 °C, wind from 4.26 → 2.51 m/s (KGE 0.10 → 0.65), and humidity from 7.3 → 7.0 %.</span>
-<span id="cb25-1022"><a href="#cb25-1022" aria-hidden="true" tabindex="-1"></a><span class="ss">5.  </span>**A second, independent hourly station is now available.** The MetService airport record (1993–Jun 2023) has a real rain gauge, shortwave and wind, and agrees with ERA5 on temperature (−0.6 °C), humidity (+1.6 %) and shortwave (+2 W/m²). It validates the rain correction independently of the buoy, exposes the buoy RH drift, supplies the humidity correction, and is a candidate for extending reference records back before 2007 (for variables where it agrees well with the buoy: temperature, pressure, rain).</span>
-<span id="cb25-1023"><a href="#cb25-1023" aria-hidden="true" tabindex="-1"></a><span class="ss">6.  </span>**PC10's 1901–present rainfall record is the longest available context for Rotorua rainfall**, over 40 years longer than the airports'. That's directly useful for <span class="in">`summarise_climate_extremes.R`</span> / <span class="co">[</span><span class="ot">`climate-extreme-events.qmd`</span><span class="co">](climate-extreme-events.qmd)</span>'s historical-extremes framing, and as a long-run independent check on whatever ERA5 rainfall climatology ends up driving the historical baseline and scenario deltas. Its weak daily correlation with the buoy for RH and rain (r ≈ 0.32 and 0.06) means it shouldn't be used as a <span class="in">`fit_met_bias_correction()`</span> reference for those variables.</span>
-<span id="cb25-1024"><a href="#cb25-1024" aria-hidden="true" tabindex="-1"></a><span class="ss">7.  </span>**Wind direction and shortwave timing check out.** ERA5 reproduces the prevailing WSW–W flow (hourly mean absolute direction error \~39–60°) and the shortwave daily cycle (r = 0.91 against the new buoy and 0.95 against MetService), so ERA5-derived direction and radiation are defensible for the model.</span>
+<span id="cb25-1018"><a href="#cb25-1018" aria-hidden="true" tabindex="-1"></a>The catchment model will run on VCSN. Two checks test whether the lake can share it.</span>
+<span id="cb25-1019"><a href="#cb25-1019" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-1020"><a href="#cb25-1020" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**The option tested ("hybrid").** VCSN supplies the daily values and ERA5 the hourly pattern.</span>
+<span id="cb25-1021"><a href="#cb25-1021" aria-hidden="true" tabindex="-1"></a><span class="ss">    -   </span>Rain: VCSN daily totals with ERA5's hourly pattern, as in the rain test above. No buoy correction.</span>
+<span id="cb25-1022"><a href="#cb25-1022" aria-hidden="true" tabindex="-1"></a><span class="ss">    -   </span>Air temperature: VCSN daily minimum and maximum, moved from land to lake with a buoy correction, then filled in hour by hour with ERA5's pattern.</span>
+<span id="cb25-1023"><a href="#cb25-1023" aria-hidden="true" tabindex="-1"></a><span class="ss">    -   </span>Shortwave, longwave, humidity, wind and pressure: corrected ERA5, unchanged.</span>
+<span id="cb25-1024"><a href="#cb25-1024" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Why not VCSN alone.** GLM needs hourly forcing, and VCSN is daily. It has no longwave, cloud or wind direction, humidity only at 09:00, and wind only from 1997. No solar radiation was supplied.</span>
 <span id="cb25-1025"><a href="#cb25-1025" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb25-1026"><a href="#cb25-1026" aria-hidden="true" tabindex="-1"></a><span class="fu">## Caveats</span></span>
+<span id="cb25-1026"><a href="#cb25-1026" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Check 1: which source tracks the buoy better?</span></span>
 <span id="cb25-1027"><a href="#cb25-1027" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb25-1028"><a href="#cb25-1028" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Buoy relative humidity is not a reliable reference, so ERA5 humidity is corrected against the MetService airport instead.** The old buoy (2007–22) reads \~4–9.5 % below ERA5 and the MetService airport, and the new buoy's offset drifts from +2–3 % in 2022–23 to +9.5 % (2024), +13 % (2025) and +48 % in 2026 (mean RH 47 %). <span class="in">`era5_bias_correction`</span> therefore no longer corrects <span class="in">`MET_humrel`</span>; <span class="in">`era5_humrel_correction`</span> fits it to <span class="in">`airport_met_aeme`</span> (1993–Jun 2023, so the fit covers ERA5 up to Jun 2023), and the correction is applied before the buoy-based one. <span class="in">`buoy_met_fit_ref`</span> keeps buoy RH only for 2022-01-01 to 2023-12-31 for the remaining buoy-referenced fits (<span class="in">`niwa_to_buoy_bias_correction`</span> and, through it, <span class="in">`era5_bias_correction_extended`</span>, which still corrects humidity against that lake-equivalent series). <span class="in">`all_buoy_met_data`</span> and the comparisons above still include all buoy RH. The airport station is a land station, so any lake effect on humidity (the buoy is the only lake-surface sensor) is not captured; the airport fit assumes the same land–lake humidity relationship ERA5 already has. ERA5 also runs 7–9 % more humid than MetService in 1994 and 1996, so the early-1990s ERA5 humidity deserves caution.</span>
-<span id="cb25-1029"><a href="#cb25-1029" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Station pressure (`MET_prsttn`).** The buoys log sensible station pressure (\~98.3 kPa on both loggers; the MetService airport 98.2 kPa). ERA5 reads a near-constant **1.1 kPa lower** (r = 0.997), a grid-cell elevation difference of order 100 m, not a units error; the NIWA airport reads \~3.3 kPa *higher*. All offsets are removed by the scale corrections (ERA5 RMSE falls to \~57 Pa), but raw ERA5 and NIWA pressures should not be used uncorrected.</span>
-<span id="cb25-1030"><a href="#cb25-1030" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**`era5_bias_correction_extended` radiation and wind reference caveats.** Its shortwave reference is the NIWA airport's radiation, which has no overlap with the buoy and so is *not* put through the buoy transfer function (<span class="in">`niwa_to_buoy_bias_correction`</span> has no radiation model), and its wind reference is only weakly corrected (r ≈ 0.63 with the buoy). Prefer <span class="in">`era5_bias_correction`</span> for <span class="in">`MET_wndspd`</span> and <span class="in">`MET_radswd`</span>. The comment in <span class="in">`_targets.R`</span> that describes only 2 wind pairs and 0 radiation pairs predates the old buoy and the longer ERA5 and is worth updating.</span>
-<span id="cb25-1031"><a href="#cb25-1031" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Shortwave is validated on limited data.** The old buoy has no shortwave, the NIWA airport has none that overlaps the buoy, and the MetService airport overlaps the new buoy only from Feb 2022 to Jun 2023 (\~11,000 hours), so ERA5 shortwave rests on the new buoy (\~30,000 hours) plus that MetService overlap (ERA5 versus MetService shortwave over 1993–2023 agrees to +2 W/m², r 0.95).</span>
-<span id="cb25-1032"><a href="#cb25-1032" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**ERA5 wind deficit against MetService grows over time** (from \~−0.8 m/s in 1993 to \~−1.5 m/s in 2023), which the buoy-only wind correction cannot see. If wind drives a historical simulation before 2007, the early-period correction is likely too small.</span>
-<span id="cb25-1033"><a href="#cb25-1033" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Sub-daily timing.** The buoy stamps are offset from ERA5/MetService hour-ending stamps by roughly 30–60 minutes (see the diurnal section). This matters for hourly radiation and temperature, not for daily results.</span>
-<span id="cb25-1034"><a href="#cb25-1034" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**ERA5 rain is wet too often** (41 % of hours vs 12–16 %) with weak hourly intensity; fine for totals, less so for event-scale extremes. The current <span class="in">`scale`</span> rain correction does not address this; <span class="in">`eqm`</span> followed by <span class="in">`scale`</span> does (see "Fixing ERA5 rainfall"). <span class="in">`era5_bias_correction_extended`</span> still uses plain <span class="in">`scale`</span> for rain.</span>
-<span id="cb25-1035"><a href="#cb25-1035" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>PC10 has **no radiation or wind data**, so <span class="in">`pc10_climate_met`</span> is a partial forcing (temp/RH/rain only) — useful for comparison and historical context, not as a standalone forcing source.</span>
-<span id="cb25-1036"><a href="#cb25-1036" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Hour-stamp de-duplication.** <span class="in">`prep()`</span> in the hourly section drops a large number of duplicated hour stamps (first value kept); the old buoy's 15-minute rows are reduced to the <span class="in">`:00`</span> record. This is harmless for the comparisons here but means sub-hourly information is not used.</span>
+<span id="cb25-1028"><a href="#cb25-1028" aria-hidden="true" tabindex="-1"></a>Both sources are compared with the buoy over 2007–2026 on the same days, using VCSN's day windows. Each source would be bias-corrected to the buoy before use, so raw bias matters less than how well the day-to-day variations match.</span>
+<span id="cb25-1029"><a href="#cb25-1029" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-1032"><a href="#cb25-1032" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb25-1033"><a href="#cb25-1033" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: vcsn-buoy-skill</span></span>
+<span id="cb25-1034"><a href="#cb25-1034" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb25-1035"><a href="#cb25-1035" aria-hidden="true" tabindex="-1"></a>bs <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"data/vcsn_era5/buoy_skill.csv"</span>)</span>
+<span id="cb25-1036"><a href="#cb25-1036" aria-hidden="true" tabindex="-1"></a>bs <span class="ot">&lt;-</span> bs[bs<span class="sc">$</span>src <span class="sc">!=</span> <span class="st">"era5_corrected"</span>, ]</span>
+<span id="cb25-1037"><a href="#cb25-1037" aria-hidden="true" tabindex="-1"></a>lab <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">tmean =</span> <span class="st">"Mean air temperature"</span>, <span class="at">tmin =</span> <span class="st">"Minimum air temperature"</span>, <span class="at">tmax =</span> <span class="st">"Maximum air temperature"</span>,</span>
+<span id="cb25-1038"><a href="#cb25-1038" aria-hidden="true" tabindex="-1"></a>         <span class="at">wind10 =</span> <span class="st">"Wind speed (daily mean)"</span>, <span class="at">rh09 =</span> <span class="st">"Humidity at 09:00 (2022–23)"</span>)</span>
+<span id="cb25-1039"><a href="#cb25-1039" aria-hidden="true" tabindex="-1"></a>w <span class="ot">&lt;-</span> <span class="fu">reshape</span>(bs[<span class="fu">c</span>(<span class="st">"var"</span>, <span class="st">"src"</span>, <span class="st">"bias"</span>, <span class="st">"r_anom"</span>, <span class="st">"rmse_fit_anom"</span>)], <span class="at">idvar =</span> <span class="st">"var"</span>, <span class="at">timevar =</span> <span class="st">"src"</span>, <span class="at">direction =</span> <span class="st">"wide"</span>)</span>
+<span id="cb25-1040"><a href="#cb25-1040" aria-hidden="true" tabindex="-1"></a>w <span class="ot">&lt;-</span> w[<span class="fu">match</span>(<span class="fu">names</span>(lab), w<span class="sc">$</span>var), ]</span>
+<span id="cb25-1041"><a href="#cb25-1041" aria-hidden="true" tabindex="-1"></a>out <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">Variable =</span> lab[w<span class="sc">$</span>var], <span class="at">Days =</span> bs<span class="sc">$</span>n_days[<span class="fu">match</span>(w<span class="sc">$</span>var, bs<span class="sc">$</span>var)],</span>
+<span id="cb25-1042"><a href="#cb25-1042" aria-hidden="true" tabindex="-1"></a>                  <span class="st">`</span><span class="at">Bias VCSN</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(w<span class="sc">$</span>bias.vcsn, <span class="dv">2</span>), <span class="st">`</span><span class="at">Bias ERA5</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(w<span class="sc">$</span>bias.era5_raw, <span class="dv">2</span>),</span>
+<span id="cb25-1043"><a href="#cb25-1043" aria-hidden="true" tabindex="-1"></a>                  <span class="st">`</span><span class="at">r VCSN</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(w<span class="sc">$</span>r_anom.vcsn, <span class="dv">3</span>), <span class="st">`</span><span class="at">r ERA5</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(w<span class="sc">$</span>r_anom.era5_raw, <span class="dv">3</span>),</span>
+<span id="cb25-1044"><a href="#cb25-1044" aria-hidden="true" tabindex="-1"></a>                  <span class="st">`</span><span class="at">Error VCSN</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(w<span class="sc">$</span>rmse_fit_anom.vcsn, <span class="dv">2</span>), <span class="st">`</span><span class="at">Error ERA5</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(w<span class="sc">$</span>rmse_fit_anom.era5_raw, <span class="dv">2</span>),</span>
+<span id="cb25-1045"><a href="#cb25-1045" aria-hidden="true" tabindex="-1"></a>                  <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb25-1046"><a href="#cb25-1046" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(out, <span class="at">row.names =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb25-1047"><a href="#cb25-1047" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"VCSN (lake cell) and raw ERA5 against the buoy, 2007–2026. Bias = source − buoy (°C, m/s or %). r = correlation of daily anomalies (calendar-month means removed). Error = RMSE of the anomalies after the best linear fit to the buoy, i.e. what remains after an ideal correction."</span>)</span>
+<span id="cb25-1048"><a href="#cb25-1048" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb25-1049"><a href="#cb25-1049" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-1052"><a href="#cb25-1052" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb25-1053"><a href="#cb25-1053" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-vcsn-buoy-skill</span></span>
+<span id="cb25-1054"><a href="#cb25-1054" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb25-1055"><a href="#cb25-1055" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Correlation of daily anomalies with the buoy, by year, for VCSN and raw ERA5. Old buoy to 2021, new buoy from 2022."</span></span>
+<span id="cb25-1056"><a href="#cb25-1056" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">include_graphics</span>(<span class="st">"images/vcsn_era5/buoy_skill.png"</span>)</span>
+<span id="cb25-1057"><a href="#cb25-1057" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb25-1058"><a href="#cb25-1058" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-1059"><a href="#cb25-1059" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Daily mean and minimum temperature: a tie.** Anomaly r is 0.94 for both sources on the mean and 0.91 for both on the minimum, and the error left after correction is the same.</span>
+<span id="cb25-1060"><a href="#cb25-1060" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Maximum temperature: VCSN is better.** r is 0.935 against 0.904, and VCSN wins in 19 of 20 years. After correction its error is 0.64 °C against 0.77 °C.</span>
+<span id="cb25-1061"><a href="#cb25-1061" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Wind: ERA5 is clearly better.** r is 0.90 against 0.78, ERA5 wins in all 20 years, and VCSN's error after correction is 40 % larger (1.22 against 0.86 m/s). Wind is the lake's most important driver, so it stays ERA5.</span>
+<span id="cb25-1062"><a href="#cb25-1062" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Humidity at 09:00: VCSN is better** (r 0.88 against 0.77). This rests on 2022–23 only (668 days), the one period of trusted buoy humidity. The lake forcing uses the hourly humidity, which VCSN does not provide.</span>
+<span id="cb25-1063"><a href="#cb25-1063" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**The raw biases are land against lake, as expected.** VCSN's minimum is 3.0 °C below the buoy's and its maximum 1.7 °C above: the land thermometer's daily range is 9.4 °C against the buoy's 4.7 °C. Raw ERA5 sits between the two. Either source needs its minimum and maximum corrected separately to reach the lake.</span>
+<span id="cb25-1064"><a href="#cb25-1064" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-1065"><a href="#cb25-1065" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Check 2: the hybrid forcing in the lake model</span></span>
+<span id="cb25-1066"><a href="#cb25-1066" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-1067"><a href="#cb25-1067" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Building the hybrid temperature.**</span>
+<span id="cb25-1068"><a href="#cb25-1068" aria-hidden="true" tabindex="-1"></a><span class="ss">    -   </span>The land-to-lake correction is fitted on the daily minimum and maximum separately, as an offset that varies smoothly through the year. Lake minus VCSN is +2.6 to +3.4 °C on the minimum and −1.2 to −2.1 °C on the maximum.</span>
+<span id="cb25-1069"><a href="#cb25-1069" aria-hidden="true" tabindex="-1"></a><span class="ss">    -   </span>Each 24 h window from 09:00 is then stretched so its hourly ERA5 curve hits the corrected VCSN minimum and maximum. In 8 % of windows the corrected maximum falls at or below the minimum (dull days), and the curve is shifted to the corrected daily mean instead.</span>
+<span id="cb25-1070"><a href="#cb25-1070" aria-hidden="true" tabindex="-1"></a><span class="ss">    -   </span>Script: <span class="in">`calibration/transient/forcing_compare/06c_hybrid_temp.R`</span>.</span>
+<span id="cb25-1071"><a href="#cb25-1071" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**The runs.** The same stage 1 member (m0) was run with three forcings, five noise draws each:</span>
+<span id="cb25-1072"><a href="#cb25-1072" aria-hidden="true" tabindex="-1"></a><span class="ss">    -   </span>ERA5: the forcing as built;</span>
+<span id="cb25-1073"><a href="#cb25-1073" aria-hidden="true" tabindex="-1"></a><span class="ss">    -   </span>VCSN rain: as in the rain test;</span>
+<span id="cb25-1074"><a href="#cb25-1074" aria-hidden="true" tabindex="-1"></a><span class="ss">    -   </span>Hybrid: VCSN rain plus the hybrid air temperature.</span>
+<span id="cb25-1075"><a href="#cb25-1075" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-1078"><a href="#cb25-1078" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb25-1079"><a href="#cb25-1079" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: vcsn-hybrid-temp</span></span>
+<span id="cb25-1080"><a href="#cb25-1080" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb25-1081"><a href="#cb25-1081" aria-hidden="true" tabindex="-1"></a>hc <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"data/vcsn_era5/hybrid_temp_check.csv"</span>); <span class="fu">rownames</span>(hc) <span class="ot">&lt;-</span> hc<span class="sc">$</span>src</span>
+<span id="cb25-1082"><a href="#cb25-1082" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(k, v, <span class="at">d =</span> <span class="dv">2</span>) <span class="fu">formatC</span>(hc[k, v], <span class="at">format =</span> <span class="st">"f"</span>, <span class="at">digits =</span> d)</span>
+<span id="cb25-1083"><a href="#cb25-1083" aria-hidden="true" tabindex="-1"></a>rows <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb25-1084"><a href="#cb25-1084" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="st">"Daily minimum: bias (°C) / anomaly r"</span>, <span class="fu">paste</span>(<span class="fu">f</span>(<span class="st">"era5_corrected"</span>, <span class="st">"tmin_bias"</span>), <span class="st">"/"</span>, <span class="fu">f</span>(<span class="st">"era5_corrected"</span>, <span class="st">"tmin_r_anom"</span>, <span class="dv">3</span>)),</span>
+<span id="cb25-1085"><a href="#cb25-1085" aria-hidden="true" tabindex="-1"></a>    <span class="fu">paste</span>(<span class="fu">f</span>(<span class="st">"hybrid"</span>, <span class="st">"tmin_bias"</span>), <span class="st">"/"</span>, <span class="fu">f</span>(<span class="st">"hybrid"</span>, <span class="st">"tmin_r_anom"</span>, <span class="dv">3</span>))),</span>
+<span id="cb25-1086"><a href="#cb25-1086" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="st">"Daily maximum: bias (°C) / anomaly r"</span>, <span class="fu">paste</span>(<span class="fu">f</span>(<span class="st">"era5_corrected"</span>, <span class="st">"tmax_bias"</span>), <span class="st">"/"</span>, <span class="fu">f</span>(<span class="st">"era5_corrected"</span>, <span class="st">"tmax_r_anom"</span>, <span class="dv">3</span>)),</span>
+<span id="cb25-1087"><a href="#cb25-1087" aria-hidden="true" tabindex="-1"></a>    <span class="fu">paste</span>(<span class="fu">f</span>(<span class="st">"hybrid"</span>, <span class="st">"tmax_bias"</span>), <span class="st">"/"</span>, <span class="fu">f</span>(<span class="st">"hybrid"</span>, <span class="st">"tmax_r_anom"</span>, <span class="dv">3</span>))),</span>
+<span id="cb25-1088"><a href="#cb25-1088" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="st">"Daily range (°C; buoy 4.68)"</span>, <span class="fu">f</span>(<span class="st">"era5_corrected"</span>, <span class="st">"dtr"</span>), <span class="fu">f</span>(<span class="st">"hybrid"</span>, <span class="st">"dtr"</span>)),</span>
+<span id="cb25-1089"><a href="#cb25-1089" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="st">"Daily mean of hourly values: bias (°C) / anomaly r"</span>, <span class="fu">paste</span>(<span class="fu">f</span>(<span class="st">"era5_corrected"</span>, <span class="st">"mean_bias"</span>), <span class="st">"/"</span>, <span class="fu">f</span>(<span class="st">"era5_corrected"</span>, <span class="st">"mean_r_anom"</span>, <span class="dv">3</span>)),</span>
+<span id="cb25-1090"><a href="#cb25-1090" aria-hidden="true" tabindex="-1"></a>    <span class="fu">paste</span>(<span class="fu">f</span>(<span class="st">"hybrid"</span>, <span class="st">"mean_bias"</span>), <span class="st">"/"</span>, <span class="fu">f</span>(<span class="st">"hybrid"</span>, <span class="st">"mean_r_anom"</span>, <span class="dv">3</span>))),</span>
+<span id="cb25-1091"><a href="#cb25-1091" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="st">"Daily mean of hourly values: RMSE (°C)"</span>, <span class="fu">f</span>(<span class="st">"era5_corrected"</span>, <span class="st">"mean_rmse"</span>), <span class="fu">f</span>(<span class="st">"hybrid"</span>, <span class="st">"mean_rmse"</span>)))</span>
+<span id="cb25-1092"><a href="#cb25-1092" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">setNames</span>(<span class="fu">as.data.frame</span>(<span class="fu">do.call</span>(rbind, rows)), <span class="fu">c</span>(<span class="st">"Air temperature against the buoy, 2007–26"</span>, <span class="st">"Corrected ERA5"</span>, <span class="st">"Hybrid"</span>)),</span>
+<span id="cb25-1093"><a href="#cb25-1093" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"The lake forcing's air temperature against the buoy on the same 6,024 days. Both are corrected to the buoy, so biases are in-sample."</span>)</span>
+<span id="cb25-1094"><a href="#cb25-1094" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb25-1095"><a href="#cb25-1095" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-1098"><a href="#cb25-1098" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb25-1099"><a href="#cb25-1099" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: vcsn-hybrid-lake</span></span>
+<span id="cb25-1100"><a href="#cb25-1100" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb25-1101"><a href="#cb25-1101" aria-hidden="true" tabindex="-1"></a>nz <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"data/vcsn_era5/lake_test_noise_summary.csv"</span>)</span>
+<span id="cb25-1102"><a href="#cb25-1102" aria-hidden="true" tabindex="-1"></a>mn <span class="ot">&lt;-</span> nz[nz<span class="sc">$</span>stat <span class="sc">==</span> <span class="st">"mean"</span>, ]; <span class="fu">rownames</span>(mn) <span class="ot">&lt;-</span> mn<span class="sc">$</span>run</span>
+<span id="cb25-1103"><a href="#cb25-1103" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="cf">function</span>(v, <span class="at">s =</span> <span class="dv">1</span>, <span class="at">d =</span> <span class="dv">2</span>) <span class="fu">sapply</span>(<span class="fu">c</span>(<span class="st">"era5"</span>, <span class="st">"vcsn"</span>, <span class="st">"hybrid"</span>), <span class="cf">function</span>(k) <span class="fu">formatC</span>(s <span class="sc">*</span> mn[k, v], <span class="at">format =</span> <span class="st">"f"</span>, <span class="at">digits =</span> d))</span>
+<span id="cb25-1104"><a href="#cb25-1104" aria-hidden="true" tabindex="-1"></a>rows <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb25-1105"><a href="#cb25-1105" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Surface temperature RMSE, 2003–18 / 2018–26 (°C)"</span> <span class="ot">=</span> <span class="fu">paste</span>(<span class="fu">g</span>(<span class="st">"ts_rmse"</span>), <span class="st">"/"</span>, <span class="fu">g</span>(<span class="st">"val_ts_rmse"</span>)),</span>
+<span id="cb25-1106"><a href="#cb25-1106" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Surface temperature bias, 2003–18 (°C)"</span> <span class="ot">=</span> <span class="fu">g</span>(<span class="st">"ts_bias"</span>),</span>
+<span id="cb25-1107"><a href="#cb25-1107" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Bottom temperature RMSE, 2003–18 / 2018–26 (°C)"</span> <span class="ot">=</span> <span class="fu">paste</span>(<span class="fu">g</span>(<span class="st">"tb_rmse"</span>), <span class="st">"/"</span>, <span class="fu">g</span>(<span class="st">"val_tb_rmse"</span>)),</span>
+<span id="cb25-1108"><a href="#cb25-1108" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Stratification κ / DJF κ, 2003–18"</span> <span class="ot">=</span> <span class="fu">paste</span>(<span class="fu">g</span>(<span class="st">"kappa"</span>, <span class="at">d =</span> <span class="dv">3</span>), <span class="st">"/"</span>, <span class="fu">g</span>(<span class="st">"kappa_djf"</span>, <span class="at">d =</span> <span class="dv">3</span>)),</span>
+<span id="cb25-1109"><a href="#cb25-1109" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Thermocline depth bias, 2003–18 (m)"</span> <span class="ot">=</span> <span class="fu">g</span>(<span class="st">"th_bias"</span>),</span>
+<span id="cb25-1110"><a href="#cb25-1110" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Ohau outflow bias (m³/s)"</span> <span class="ot">=</span> <span class="fu">g</span>(<span class="st">"q_bias"</span>),</span>
+<span id="cb25-1111"><a href="#cb25-1111" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Level RMSE, 2018–26 (cm)"</span> <span class="ot">=</span> <span class="fu">g</span>(<span class="st">"val_lvl_rmse"</span>, <span class="dv">100</span>, <span class="dv">1</span>),</span>
+<span id="cb25-1112"><a href="#cb25-1112" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Stage 1 score, phi (calibration / validation)"</span> <span class="ot">=</span> <span class="fu">paste</span>(<span class="fu">g</span>(<span class="st">"phi"</span>, <span class="at">d =</span> <span class="dv">3</span>), <span class="st">"/"</span>, <span class="fu">g</span>(<span class="st">"phi_val"</span>, <span class="at">d =</span> <span class="dv">3</span>)))</span>
+<span id="cb25-1113"><a href="#cb25-1113" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">data.frame</span>(rows, <span class="at">check.names =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span> <span class="fu">setNames</span>(<span class="fu">c</span>(<span class="st">"ERA5"</span>, <span class="st">"VCSN rain"</span>, <span class="st">"Hybrid (VCSN rain + temperature)"</span>)),</span>
+<span id="cb25-1114"><a href="#cb25-1114" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">"Stage 1 member m0 under three forcings, mean of 5 noise draws each. Draw standard errors: phi 0.006–0.014, κ 0.003–0.011, thermocline bias about 0.1 m; temperatures and flows below 0.005."</span>)</span>
+<span id="cb25-1115"><a href="#cb25-1115" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb25-1116"><a href="#cb25-1116" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-1117"><a href="#cb25-1117" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**The hybrid gets the buoy's daily extremes right but its daily mean worse.**</span>
+<span id="cb25-1118"><a href="#cb25-1118" aria-hidden="true" tabindex="-1"></a><span class="ss">    -   </span>It removes corrected ERA5's too-wide daily range (6.6 °C against the buoy's 4.7 °C, now 5.0 °C), and its daily maximum tracks the buoy better (r 0.934 against 0.904).</span>
+<span id="cb25-1119"><a href="#cb25-1119" aria-hidden="true" tabindex="-1"></a><span class="ss">    -   </span>But the daily mean of the hourly values, which is what sets the lake's heat budget, matches the buoy less well: anomaly r 0.947 against 0.957, RMSE 0.72 against 0.52 °C. Stretching one curve between two land extremes and a fixed land-to-lake offset adds error that a direct hourly correction to the buoy avoids.</span>
+<span id="cb25-1120"><a href="#cb25-1120" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**In the lake model, VCSN temperature makes the water temperature worse.**</span>
+<span id="cb25-1121"><a href="#cb25-1121" aria-hidden="true" tabindex="-1"></a><span class="ss">    -   </span>Surface RMSE rises from 0.50 to 0.55 °C over 2003–18 and from 0.58 to 0.66 °C after 2018; bottom RMSE rises by a similar amount. The surface runs about 0.07 °C cooler.</span>
+<span id="cb25-1122"><a href="#cb25-1122" aria-hidden="true" tabindex="-1"></a><span class="ss">    -   </span>Stratification and the thermocline move the other way, slightly: DJF κ recovers part of what VCSN rain lost (0.600 → 0.622), and the thermocline bias shrinks. Both changes are within about two noise standard errors.</span>
+<span id="cb25-1123"><a href="#cb25-1123" aria-hidden="true" tabindex="-1"></a><span class="ss">    -   </span>phi rises from 0.328 (VCSN rain) to 0.344, against 0.290 with ERA5. m0 was fitted to the ERA5 temperature, so a refit would recover some of this, but the poorer daily-mean match above sets a floor.</span>
+<span id="cb25-1124"><a href="#cb25-1124" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**The water balance is unchanged by the temperature**, as expected: the outflow and level gains come from the rain.</span>
+<span id="cb25-1125"><a href="#cb25-1125" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-1126"><a href="#cb25-1126" aria-hidden="true" tabindex="-1"></a><span class="fu">#### What this means for a shared climate</span></span>
+<span id="cb25-1127"><a href="#cb25-1127" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-1128"><a href="#cb25-1128" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Share the rain.** VCSN rain on the lake, with ERA5's hourly pattern, closes the lake water balance and is the same rain the catchment model sees. This is where a shared source matters most, because the catchment inflows and the rain on the lake come from the same storms.</span>
+<span id="cb25-1129"><a href="#cb25-1129" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Keep the corrected ERA5 hourly temperature for the lake.** VCSN temperature is no better than ERA5 at the buoy on the daily mean and minimum, and the hybrid made the lake's water temperatures worse. The catchment model uses VCSN temperature directly. Both agree on the day-to-day weather (their daily mean anomalies correlate with the buoy equally well, r 0.94), so the two models still see the same warm and cold spells.</span>
+<span id="cb25-1130"><a href="#cb25-1130" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Keep ERA5 wind, radiation, humidity and pressure for the lake**, corrected as now. VCSN wind is clearly worse at the buoy, and VCSN has no hourly humidity or longwave.</span>
+<span id="cb25-1131"><a href="#cb25-1131" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Climate scenarios.** Both models take the same years from the shuffle and the same monthly deltas, and the rain deltas apply to VCSN rain in both. NIWA's downscaled GCMs are bias-corrected to VCSN, so the shared rain baseline is also consistent with the GCM data.</span>
+<span id="cb25-1132"><a href="#cb25-1132" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**To adopt it:** replace the lake rain in the forcing build (VCSN lake cells, ERA5 hourly pattern), then refit stage 1 physics with the weir crest factor free.</span>
+<span id="cb25-1133"><a href="#cb25-1133" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-1134"><a href="#cb25-1134" aria-hidden="true" tabindex="-1"></a><span class="fu">## How this improves lake model forcing</span></span>
+<span id="cb25-1135"><a href="#cb25-1135" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-1136"><a href="#cb25-1136" aria-hidden="true" tabindex="-1"></a><span class="ss">1.  </span>**The buoy reference is now \~19 years, not \~4.5, and ERA5 now spans 1972–2026.** Adding the old buoy lets the day-of-year corrections in <span class="in">`era5_bias_correction`</span> and <span class="in">`niwa_to_buoy_bias_correction`</span> train on \~140,000 hourly pairs instead of \~40,000, and the hourly comparison shows the two loggers agree on temperature, wind and pressure. The longer ERA5 record also overlaps the whole MetService record, so ERA5 can now be checked against an independent station for the whole MetService record.</span>
+<span id="cb25-1137"><a href="#cb25-1137" aria-hidden="true" tabindex="-1"></a><span class="ss">2.  </span>**Caught a forcing bug before it reached the model.** The ERA5 rain unit error above would have meant every ERA5-driven scenario — including every future GCM projection, since deltas are applied to the ERA5 baseline — ran with rainfall roughly 3 orders of magnitude too high. A single-source pipeline has no way to notice this; comparing independent sources does.</span>
+<span id="cb25-1138"><a href="#cb25-1138" aria-hidden="true" tabindex="-1"></a><span class="ss">3.  </span>**Wind is the largest bias in the forcing, and it is now correctly sized.** With the doubled unit conversion removed, ERA5 reads \~2.9 m/s (\~53 %) below the buoy's 10 m wind, not \~0.2 m/s. Wind drives mixing and surface heat flux directly, so <span class="in">`era5_bias_correction`</span>'s <span class="in">`MET_wndspd`</span> scale correction (cross-validated RMSE 3.59 → 2.11 m/s, KGE 0.18 → 0.71) is one of the most consequential steps in the pipeline. The land stations cannot substitute: the MetService airport also reads 1.7 m/s below the buoy, so the correction really is a land/reanalysis → lake transfer and depends on the buoy's 2 m/1.5 m → 10 m extrapolation being right.</span>
+<span id="cb25-1139"><a href="#cb25-1139" aria-hidden="true" tabindex="-1"></a><span class="ss">4.  </span>**The buoy → airport extension now supports every variable it needs.** <span class="in">`niwa_to_buoy_bias_correction`</span> trains on the buoy overlap (2007–present) and cuts NIWA-airport-vs-buoy RMSE from 2.02 → 1.74 °C (temperature); wind is corrected for bias (−2.3 → −0.1 m/s) with a modest RMSE gain (3.18 → 2.94 m/s, r ≈ 0.63), while humidity, which uses the 2022–23 buoy only in this fit, shows no cross-validated gain (RMSE 5.7 → 6.6 %). Because ERA5 now reaches back to 1988, <span class="in">`era5_bias_correction_extended`</span> has far more paired data than before (\~140,000–165,000 hours for temperature, humidity and wind) and cuts ERA5 RMSE for temperature from 2.08 → 1.45 °C, wind from 4.26 → 2.51 m/s (KGE 0.10 → 0.65), and humidity from 7.3 → 7.0 %.</span>
+<span id="cb25-1140"><a href="#cb25-1140" aria-hidden="true" tabindex="-1"></a><span class="ss">5.  </span>**A second, independent hourly station is now available.** The MetService airport record (1993–Jun 2023) has a real rain gauge, shortwave and wind, and agrees with ERA5 on temperature (−0.6 °C), humidity (+1.6 %) and shortwave (+2 W/m²). It validates the rain correction independently of the buoy, exposes the buoy RH drift, supplies the humidity correction, and is a candidate for extending reference records back before 2007 (for variables where it agrees well with the buoy: temperature, pressure, rain).</span>
+<span id="cb25-1141"><a href="#cb25-1141" aria-hidden="true" tabindex="-1"></a><span class="ss">6.  </span>**PC10's 1901–present rainfall record is the longest available context for Rotorua rainfall**, over 40 years longer than the airports'. That's directly useful for <span class="in">`summarise_climate_extremes.R`</span> / <span class="co">[</span><span class="ot">`climate-extreme-events.qmd`</span><span class="co">](climate-extreme-events.qmd)</span>'s historical-extremes framing, and as a long-run independent check on whatever ERA5 rainfall climatology ends up driving the historical baseline and scenario deltas. Its weak daily correlation with the buoy for RH and rain (r ≈ 0.32 and 0.06) means it shouldn't be used as a <span class="in">`fit_met_bias_correction()`</span> reference for those variables.</span>
+<span id="cb25-1142"><a href="#cb25-1142" aria-hidden="true" tabindex="-1"></a><span class="ss">7.  </span>**Wind direction and shortwave timing check out.** ERA5 reproduces the prevailing WSW–W flow (hourly mean absolute direction error \~39–60°) and the shortwave daily cycle (r = 0.91 against the new buoy and 0.95 against MetService), so ERA5-derived direction and radiation are defensible for the model.</span>
+<span id="cb25-1143"><a href="#cb25-1143" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-1144"><a href="#cb25-1144" aria-hidden="true" tabindex="-1"></a><span class="fu">## Caveats</span></span>
+<span id="cb25-1145"><a href="#cb25-1145" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-1146"><a href="#cb25-1146" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Buoy relative humidity is not a reliable reference, so ERA5 humidity is corrected against the MetService airport instead.** The old buoy (2007–22) reads \~4–9.5 % below ERA5 and the MetService airport, and the new buoy's offset drifts from +2–3 % in 2022–23 to +9.5 % (2024), +13 % (2025) and +48 % in 2026 (mean RH 47 %). <span class="in">`era5_bias_correction`</span> therefore no longer corrects <span class="in">`MET_humrel`</span>; <span class="in">`era5_humrel_correction`</span> fits it to <span class="in">`airport_met_aeme`</span> (1993–Jun 2023, so the fit covers ERA5 up to Jun 2023), and the correction is applied before the buoy-based one. <span class="in">`buoy_met_fit_ref`</span> keeps buoy RH only for 2022-01-01 to 2023-12-31 for the remaining buoy-referenced fits (<span class="in">`niwa_to_buoy_bias_correction`</span> and, through it, <span class="in">`era5_bias_correction_extended`</span>, which still corrects humidity against that lake-equivalent series). <span class="in">`all_buoy_met_data`</span> and the comparisons above still include all buoy RH. The airport station is a land station, so any lake effect on humidity (the buoy is the only lake-surface sensor) is not captured; the airport fit assumes the same land–lake humidity relationship ERA5 already has. ERA5 also runs 7–9 % more humid than MetService in 1994 and 1996, so the early-1990s ERA5 humidity deserves caution.</span>
+<span id="cb25-1147"><a href="#cb25-1147" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Station pressure (`MET_prsttn`).** The buoys log sensible station pressure (\~98.3 kPa on both loggers; the MetService airport 98.2 kPa). ERA5 reads a near-constant **1.1 kPa lower** (r = 0.997), a grid-cell elevation difference of order 100 m, not a units error; the NIWA airport reads \~3.3 kPa *higher*. All offsets are removed by the scale corrections (ERA5 RMSE falls to \~57 Pa), but raw ERA5 and NIWA pressures should not be used uncorrected.</span>
+<span id="cb25-1148"><a href="#cb25-1148" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**`era5_bias_correction_extended` radiation and wind reference caveats.** Its shortwave reference is the NIWA airport's radiation, which has no overlap with the buoy and so is *not* put through the buoy transfer function (<span class="in">`niwa_to_buoy_bias_correction`</span> has no radiation model), and its wind reference is only weakly corrected (r ≈ 0.63 with the buoy). Prefer <span class="in">`era5_bias_correction`</span> for <span class="in">`MET_wndspd`</span> and <span class="in">`MET_radswd`</span>. The comment in <span class="in">`_targets.R`</span> that describes only 2 wind pairs and 0 radiation pairs predates the old buoy and the longer ERA5 and is worth updating.</span>
+<span id="cb25-1149"><a href="#cb25-1149" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Shortwave is validated on limited data.** The old buoy has no shortwave, the NIWA airport has none that overlaps the buoy, and the MetService airport overlaps the new buoy only from Feb 2022 to Jun 2023 (\~11,000 hours), so ERA5 shortwave rests on the new buoy (\~30,000 hours) plus that MetService overlap (ERA5 versus MetService shortwave over 1993–2023 agrees to +2 W/m², r 0.95).</span>
+<span id="cb25-1150"><a href="#cb25-1150" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**ERA5 wind deficit against MetService grows over time** (from \~−0.8 m/s in 1993 to \~−1.5 m/s in 2023), which the buoy-only wind correction cannot see. If wind drives a historical simulation before 2007, the early-period correction is likely too small.</span>
+<span id="cb25-1151"><a href="#cb25-1151" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Sub-daily timing.** The buoy stamps are offset from ERA5/MetService hour-ending stamps by roughly 30–60 minutes (see the diurnal section). This matters for hourly radiation and temperature, not for daily results.</span>
+<span id="cb25-1152"><a href="#cb25-1152" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**ERA5 rain is wet too often** (41 % of hours vs 12–16 %) with weak hourly intensity; fine for totals, less so for event-scale extremes. The current <span class="in">`scale`</span> rain correction does not address this; <span class="in">`eqm`</span> followed by <span class="in">`scale`</span> does (see "Fixing ERA5 rainfall"). <span class="in">`era5_bias_correction_extended`</span> still uses plain <span class="in">`scale`</span> for rain.</span>
+<span id="cb25-1153"><a href="#cb25-1153" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>PC10 has **no radiation or wind data**, so <span class="in">`pc10_climate_met`</span> is a partial forcing (temp/RH/rain only) — useful for comparison and historical context, not as a standalone forcing source.</span>
+<span id="cb25-1154"><a href="#cb25-1154" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Hour-stamp de-duplication.** <span class="in">`prep()`</span> in the hourly section drops a large number of duplicated hour stamps (first value kept); the old buoy's 15-minute rows are reduced to the <span class="in">`:00`</span> record. This is harmless for the comparisons here but means sub-hourly information is not used.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
