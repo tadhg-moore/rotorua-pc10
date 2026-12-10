@@ -310,11 +310,29 @@ complete_years <- function(daily) {
 #' depends only on `seed`, so every GCM/SSP (and the no-delta control) sees
 #' identical weather.
 #'
+#' **Balanced map (optional).** With `strata` and/or `score` and `windows`,
+#' candidate maps are drawn as above until every window matches the pool:
+#' each stratum's count (e.g. ENSO phase) within `strata_tol` years of its
+#' pool share x window length, and the window mean of `score` (e.g. annual
+#' catchment rain) within `score_tol` (relative) of the pool mean. The first
+#' map that passes is kept; it still depends only on `seed`. Without these
+#' arguments the result is identical to the unbalanced map for the same seed.
+#'
 #' @param target_years simulated years
 #' @param source_years complete ERA5 baseline years to draw from
 #' @param seed RNG seed (restored on exit; the global RNG state is untouched)
-#' @return data frame: target_year, source_year
-build_transient_year_map <- function(target_years, source_years, seed = 42) {
+#' @param strata named vector (names = source years) of a class per year, or NULL
+#' @param score named numeric (names = source years), or NULL
+#' @param windows named list of integer vectors of target years to balance
+#' @param strata_tol allowed departure of each class count, in years
+#' @param score_tol allowed relative departure of the window mean score
+#' @param max_tries give up after this many candidate maps
+#' @return data frame: target_year, source_year (balanced maps carry attribute
+#'   "balance": tries and the per-window check table)
+build_transient_year_map <- function(target_years, source_years, seed = 42,
+                                     strata = NULL, score = NULL, windows = NULL,
+                                     strata_tol = 1, score_tol = 0.01,
+                                     max_tries = 1e5) {
   is_leap <- function(y) (y %% 4 == 0 & y %% 100 != 0) | y %% 400 == 0
   draw <- function(pool, n) {
     if (n == 0) return(integer(0))
@@ -324,13 +342,69 @@ build_transient_year_map <- function(target_years, source_years, seed = 42) {
     while (length(out) < n) out <- c(out, pool[sample.int(length(pool))])
     out[seq_len(n)]
   }
-  withr::with_seed(seed, {
-    leap <- is_leap(target_years)
-    src  <- integer(length(target_years))
+  leap <- is_leap(target_years)
+  one_map <- function() {
+    src <- integer(length(target_years))
     src[leap]  <- draw(source_years[is_leap(source_years)],  sum(leap))
     src[!leap] <- draw(source_years[!is_leap(source_years)], sum(!leap))
+    src
+  }
+  balance <- !is.null(windows) && (!is.null(strata) || !is.null(score))
+  if (!balance) {
+    src <- withr::with_seed(seed, one_map())
+    return(data.frame(target_year = target_years, source_year = src))
+  }
+
+  key <- as.character(source_years)
+  if (!is.null(strata) && anyNA(strata[key]))
+    stop("strata missing for source years: ",
+         paste(source_years[is.na(strata[key])], collapse = ", "), call. = FALSE)
+  if (!is.null(score) && anyNA(score[key]))
+    stop("score missing for source years: ",
+         paste(source_years[is.na(score[key])], collapse = ", "), call. = FALSE)
+  if (any(!unlist(windows) %in% target_years))
+    stop("windows must lie within target_years", call. = FALSE)
+  classes <- if (!is.null(strata)) sort(unique(strata[key]))
+  share <- if (!is.null(strata)) table(factor(strata[key], classes)) / length(key)
+  score_mean <- if (!is.null(score)) mean(score[key])
+
+  check <- function(src) {
+    rows <- lapply(names(windows), function(w) {
+      s <- as.character(src[match(windows[[w]], target_years)])
+      n <- length(s)
+      res <- data.frame(window = w, ok = TRUE)
+      if (!is.null(strata)) {
+        cnt <- table(factor(strata[s], classes))
+        dev <- as.numeric(cnt) - as.numeric(share) * n
+        res$ok <- all(abs(dev) <= strata_tol)
+        res[paste0("n_", gsub("[^A-Za-z]", "_", classes))] <- as.list(as.numeric(cnt))
+        res[paste0("pool_", gsub("[^A-Za-z]", "_", classes))] <- as.list(round(as.numeric(share) * n, 1))
+      }
+      if (!is.null(score)) {
+        rel <- mean(score[s]) / score_mean - 1
+        res$ok <- res$ok && abs(rel) <= score_tol
+        res$score_rel <- round(rel, 4)
+      }
+      res
+    })
+    do.call(rbind, rows)
+  }
+
+  out <- withr::with_seed(seed, {
+    for (i in seq_len(max_tries)) {
+      src <- one_map()
+      ch <- check(src)
+      if (all(ch$ok)) break
+    }
+    list(src = src, ch = ch, tries = i)
   })
-  data.frame(target_year = target_years, source_year = src)
+  if (!all(out$ch$ok))
+    stop("no balanced year map in ", max_tries, " tries; loosen strata_tol or score_tol",
+         call. = FALSE)
+  res <- data.frame(target_year = target_years, source_year = out$src)
+  attr(res, "balance") <- list(tries = out$tries, windows = out$ch,
+                               strata_tol = strata_tol, score_tol = score_tol)
+  res
 }
 
 #' Stitch the ERA5 daily baseline into a continuous series on target dates

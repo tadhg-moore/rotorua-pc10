@@ -168,3 +168,51 @@ splice_soi <- function(indices, statsnz) {
     dplyr::filter(!is.na(soi3)) |>
     dplyr::select(date, soi3, phase, source)
 }
+
+
+# ---- Year-map balancing (climate scenarios; climate-impact-strategy.qmd #sec-enso) ----
+
+#' ENSO phase of each year from the October-March mean SOI
+#'
+#' Same rule as the AEME counterfactual hindcast on the ENSO page
+#' (website/enso-lake-rotorua.qmd, section 4): the October-March mean of the
+#' 3-month SOI at or below `-thr` is El Niño, at or above `thr` La Niña. Year
+#' `y` is October y-1 to March y, which falls in both calendar year `y` and
+#' hydrological year `y` (Jul y-1 to Jun y), so the label serves either year
+#' convention.
+#'
+#' @param soi_long target `soi_long` (date, soi3, phase, source)
+#' @param thr threshold on the October-March mean SOI
+#' @return data frame: year, soi_octmar, phase ("El Nino", "La Nina", "Neutral")
+soi_year_phase <- function(soi_long, thr = 0.75) {
+  d <- as.Date(soi_long$date)
+  m <- as.integer(format(d, "%m")); y <- as.integer(format(d, "%Y"))
+  sel <- m %in% c(10:12, 1:3) & !is.na(soi_long$soi3)
+  yr <- ifelse(m >= 10, y + 1L, y)[sel]
+  s <- tapply(soi_long$soi3[sel], yr, mean); n <- tapply(soi_long$soi3[sel], yr, length)
+  s <- s[n == 6]
+  data.frame(year = as.integer(names(s)), soi_octmar = round(as.numeric(s), 2),
+             phase = ifelse(s <= -thr, "El Nino", ifelse(s >= thr, "La Nina", "Neutral")))
+}
+
+#' Annual VCSN rain (mean of a set of cells) per calendar or hydrological year
+#'
+#' @param vcsn_daily long VCSN table (agent, date, var, value) from `vcsn_daily`
+#' @param vcsn_agents agent table from `vcsn_agents`
+#' @param cells "catchment" (agents with `in_catchment`) or "lake" (within `lake_km`)
+#' @param start_month 1 = calendar year; 7 = hydrological year labelled by its end year
+#' @return data frame: year, rain_mm (only years with at least 360 days)
+vcsn_annual_rain <- function(vcsn_daily, vcsn_agents, cells = c("catchment", "lake"),
+                             start_month = 1L, lake_km = 6.5) {
+  cells <- match.arg(cells)
+  ag <- sf::st_drop_geometry(vcsn_agents)
+  ids <- if (cells == "catchment") ag$agent[ag$in_catchment] else ag$agent[ag$dist_lake_km <= lake_km]
+  r <- vcsn_daily[vcsn_daily$var == "rain" & vcsn_daily$agent %in% ids, c("date", "value")]
+  r <- stats::aggregate(value ~ date, r, mean)
+  d <- as.Date(r$date)
+  y <- as.integer(format(d, "%Y")); m <- as.integer(format(d, "%m"))
+  yr <- if (start_month == 1L) y else ifelse(m >= start_month, y + 1L, y)
+  tot <- tapply(r$value, yr, sum); n <- tapply(r$value, yr, length)
+  keep <- n >= 360
+  data.frame(year = as.integer(names(tot))[keep], rain_mm = as.numeric(tot)[keep])
+}

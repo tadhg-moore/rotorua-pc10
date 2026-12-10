@@ -85,9 +85,14 @@ tar_source(
 )
 # Set target options
 cores <- parallel::detectCores(logical = FALSE) - 1
-workers <- pmin(cores, 5)
+workers <- pmin(cores, 6)
 tar_option_set(
-  controller = crew_controller_local(workers = workers), 
+  # seconds_launch: crew relaunches a worker that has not connected within this
+  # time, without stopping the slow one. At the 30 s default, renv start-up
+  # with 10 parallel workers (~2 min with its sandbox on) caused a runaway of
+  # 100+ workers (Dec 11 2026). The sandbox and sync check are now off in
+  # .Renviron (RENV_CONFIG_SANDBOX_ENABLED / RENV_CONFIG_SYNCHRONIZED_CHECK).
+  controller = crew_controller_local(workers = workers, seconds_launch = 120),
   error = "continue", 
   storage = "worker", 
   retrieval = "worker",
@@ -2126,6 +2131,16 @@ list(
         era5_hourly_met_stage1, era5_bias_correction, lat = lake_meta$latitude,
         lon = lake_meta$longitude, elev = lake_meta$elevation,
         tz = scenario_tz, verbose = FALSE)
+      # Rain = the lake forcing's rain (VCSN lake cells, ERA5 hourly pattern;
+      # decision Dec 8 2026), so the historical run, the year map, the
+      # rain-intensity reference and every scenario/shuffled year share one
+      # rain series. Days outside the VCSN record keep the corrected ERA5 rain,
+      # as in era5_corrected_hourly.
+      vrain <- metscale::met_to_daily(era5_corrected_hourly[c("Date", "MET_pprain")],
+                                      tz = attr(baseline, "tz"))
+      m <- match(as.Date(baseline$Date), as.Date(vrain$Date))
+      stopifnot(!anyNA(m))
+      baseline$MET_pprain <- vrain$MET_pprain[m]
       ok <- stats::complete.cases(baseline[c("MET_radswd", "MET_tmpair", "MET_pprain",
                                              "MET_wndspd", "MET_humrel")])
       baseline[ok, ]
@@ -2330,10 +2345,37 @@ list(
   tar_target(
     transient_weather_seed, 42
   ),
+  # Weather pool (climate-impact-strategy.qmd): real years 1979-2025; ERA5
+  # wind and temperature before 1979 cannot be checked independently.
+  tar_target(
+    transient_pool_years,
+    intersect(1979:2025, complete_years(era5_corrected_daily_baseline))
+  ),
+  # Balanced year map (decision Dec 11 2026): each reporting window holds the
+  # pool's share of ENSO phases (Oct-Mar SOI, as on enso-lake-rotorua.qmd)
+  # and its catchment-mean VCSN rain within 1 % of the pool mean, so the
+  # windows' recharge, inflows and loads are not skewed by the shuffle. The
+  # catchment and lake models share this map.
+  # NB: the map is still on calendar years; when it moves to hydrological
+  # years (strategy checklist item 4) set start_month = 7L below and the
+  # windows to hydrological years.
+  tar_target(enso_year_phase, soi_year_phase(soi_long)),
+  tar_target(
+    transient_pool_rain,
+    vcsn_annual_rain(vcsn_daily, vcsn_agents, cells = "catchment", start_month = 1L)
+  ),
+  tar_target(
+    transient_report_windows,
+    list(`2027-56` = 2027:2056, `2041-70` = 2041:2070, `2055-84` = 2055:2084,
+         `2027-84` = 2027:2084)
+  ),
   tar_target(
     transient_year_map,
-    build_transient_year_map(transient_years, complete_years(era5_corrected_daily_baseline),
-                             seed = transient_weather_seed)
+    build_transient_year_map(
+      transient_years, transient_pool_years, seed = transient_weather_seed,
+      strata = setNames(enso_year_phase$phase, enso_year_phase$year),
+      score = setNames(transient_pool_rain$rain_mm, transient_pool_rain$year),
+      windows = transient_report_windows, strata_tol = 1, score_tol = 0.01)
   ),
   tar_target(
     gcm_transient_deltas,
