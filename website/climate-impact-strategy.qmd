@@ -208,7 +208,7 @@ Climate changes what enters the lake as much as the lake itself. Rotorua's strea
 
 **What may differ:**
 
-- the catchment forcing is VCSN by cell, not the lake point, and uses VCSN temperature directly; it needs no separate gauge correction, because VCSN rain already matches the gauges and the GCM rain is bias-corrected to VCSN. Its deltas come from the same GCM files, per cell or as a catchment mean;
+- the catchment forcing is VCSN by cell, not the lake point, and uses VCSN temperature directly; it needs no separate gauge correction, because VCSN rain already matches the gauges and the GCM rain is bias-corrected to VCSN. Its deltas come from the same GCM files **per cell**: NIWA's 5 km GCM grid shares the VCSN cell centres, so each of the 21 catchment cells takes the change of its own GCM cell, by the same method as the lake (`R/catchment_climate.R`). **PET is not supplied**: the catchment model calculates it with its own method from the changed temperature, radiation, humidity and wind (the GCM's tas, rsds, hurs, sfcWind). The cropped GCM files have no tasmax/tasmin, so the tas change applies to both;
 - the catchment model's historical run starts earlier than the lake's (VCSN from 1972, gauge rain before that), because groundwater memory is longer; it needs its own no-delta run as well as the control and branches.
 
 **Delivery: delta change on the inflows.** The handover mirrors the climate forcing:
@@ -340,7 +340,7 @@ Item 4 (scenario period from 2026, in hydrological years) also decides the year 
 | 5 | **Stratification metric** | `R/transient_metrics.R` uses ΔT ≥ 1 °C | Switch to `is_stratified()` (Δρ > 0.2 kg/m³) |
 | 6 | **Alum step** | Dose is added inside `build_transient_inflows()`; runs without `ALUM_SCEN` use the old 2021–22 concentration | Make the alum step a separate function applied after delivery (dose load + in-stream reaction); always set a scenario, D1 by default |
 | 7 | **Outputs** | Daily summary rds; model folder deleted | Add TLI4 inputs, P budget, benthic fluxes, Ōhau P export; write full output with `AEME::write_aeme_parquet()` before cleanup |
-| 8 | **Catchment forcing hand-off** | Not set up | Give the catchment modellers the shared year map, the monthly deltas per branch and the control, and the rain-intensity factors, all built on VCSN rain |
+| 8 | **Catchment forcing hand-off** | Code done 11 Dec, not built: per-cell monthly deltas (tas, rsds, pr, sfcWind, hurs) and rain factors for every GCM × SSP, the control (each cell's ensemble-median 2026 delta), the cells and the year map, written to `data/processed/catchment_climate/` with a README (target `catchment_climate_handoff`; 147 GCM × cell branches, about 80 s each) | Build; agree the format with the catchment modellers; ask whether they need tasmax/tasmin (not in the cropped files) or VCSN radiation (not in the VCSN delivery) |
 | 9 | **Delivery** | Pilot rain-ratio scaling in `build_transient_inflows()` | Replace with ratios from the catchment model (flow and each nutrient load, per inflow, per day); agree the hand-off file format and how ungauged inflow is covered |
 | 10 | **Catchment historical run and state** | Not set up | Catchment historical run from 1950 (or its earliest forcing) to 30 Jun 2026; save its state at the branch point for every scenario run |
 | 11 | **Calibration targets for TLI4** | TP, TN and Secchi/Kd were not targets in the older calibration | Confirm staged28 fits them; otherwise add them |
