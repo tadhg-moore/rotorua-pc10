@@ -245,6 +245,23 @@ compute_gcm_transient_deltas <- function(gcm, cmip6_files, lon, lat, scenarios,
     gcm_files, lon = lon, lat = lat, vars = vars,
     experiments = c("historical", scenarios), verbose = FALSE)
 
+  transient_deltas_from_point(pt, gcm = gcm, scenarios = scenarios, ref_years = ref_years,
+                              target_years = target_years, window_length = window_length,
+                              vars = vars, hist_end = hist_end, end_year = end_year,
+                              full_window_only = full_window_only)
+}
+
+#' Sliding-window deltas from one extracted GCM point series
+#'
+#' The calculation behind [compute_gcm_transient_deltas()], shared with the
+#' catchment cells ([compute_catchment_gcm_climate()]) so both use one method.
+#'
+#' @param pt output of [metscale::extract_climate_point()] (Date, experiment, `vars`)
+#' @inheritParams compute_gcm_transient_deltas
+transient_deltas_from_point <- function(pt, gcm, scenarios, ref_years, target_years,
+                                        window_length = 30, vars = names(GCM_DELTA_KIND),
+                                        hist_end = 2014, end_year = 2100,
+                                        full_window_only = TRUE) {
   ym <- pt |>
     tidyr::pivot_longer(dplyr::all_of(vars), names_to = "variable", values_to = "value") |>
     dplyr::mutate(year  = as.integer(format(Date, "%Y")),

@@ -54,6 +54,7 @@ tar_source(
     here::here("R", "sync_aeme_onedrive.R"),
     here::here("R", "scenario_climate_workflow.R"),
     here::here("R", "rain_intensity.R"),
+    here::here("R", "catchment_climate.R"),
     here::here("R", "plot_gcm_delta_variability.R"),
     here::here("R", "summarise_climate_extremes.R"),
     here::here("R", "plot_climate_extremes.R"),
@@ -2402,6 +2403,43 @@ list(
     compute_rain_factors_all(gcm_point_data_std_df, era5_rain_reference, cmip_scenarios,
                              target_years = transient_years,
                              window_length = transient_window_length)
+  ),
+
+  #* Catchment model forcing: per-cell deltas and rain factors ----
+  # Same method as the lake (sliding window, 1985-2014, full windows only, rain
+  # intensity factors) for every VCSN cell in the catchment; the GCM cells share
+  # the VCSN centres (R/catchment_climate.R). One branch per GCM x cell
+  # (~80 s each, 147 branches). PET is left to the catchment model.
+  tar_target(catchment_cells_df, catchment_cells(vcsn_agents)),
+  tar_target(catchment_cell_id, catchment_cells_df$agent),
+  tar_target(
+    catchment_gcm_climate,
+    compute_catchment_gcm_climate(
+      cmip_gcm, cmip6_files, catchment_cells_df[catchment_cells_df$agent == catchment_cell_id, ],
+      vcsn_daily, scenarios = cmip_scenarios, ref_years = scenario_ref_years,
+      target_years = transient_years, window_length = transient_window_length),
+    pattern = cross(cmip_gcm, catchment_cell_id),
+    iteration = "list"
+  ),
+  tar_target(
+    catchment_gcm_deltas_df,
+    dplyr::bind_rows(lapply(catchment_gcm_climate, `[[`, "deltas"))
+  ),
+  tar_target(
+    catchment_rain_factors_df,
+    dplyr::bind_rows(lapply(catchment_gcm_climate, `[[`, "rain_factors"))
+  ),
+  tar_target(
+    catchment_control_deltas_df,
+    catchment_control_deltas(catchment_gcm_deltas_df, target_years = transient_years)
+  ),
+  tar_target(
+    catchment_climate_handoff,
+    write_catchment_climate_handoff(catchment_gcm_deltas_df, catchment_control_deltas_df,
+                                    catchment_rain_factors_df, catchment_cells_df,
+                                    transient_year_map),
+    format = "file",
+    deployment = "main"
   ),
   tar_target(
     gcm_transient_delta_plot, {
