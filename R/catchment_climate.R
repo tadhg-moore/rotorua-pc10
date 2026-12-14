@@ -10,10 +10,14 @@
 #' ([compute_rain_quantile_factors()]), with the cell's VCSN rain as the
 #' observed reference.
 #'
-#' Variables are the GCM's own: tas, rsds, pr, sfcWind and hurs. PET is not
-#' computed here: the catchment model calculates it from these with its own
-#' method. The cropped files have no tasmax/tasmin, so a change in the daily
-#' temperature range is not available (tas's delta applies to both).
+#' Variables are the GCM's own: tas, rsds, pr, sfcWind and hurs. The catchment
+#' model takes only two daily inputs per cell, rain and VCSN Penman PET
+#' (decision 15 Dec 2026). Rain gets the `pr` ratio and the intensity factors;
+#' PET gets a monthly factor, FAO-56 Penman-Monteith PET from the GCM's own
+#' future tas, rsds, hurs and sfcWind over the same from its 1985-2014
+#' climatology ([catchment_pet_factor()]). The other deltas are kept for
+#' information. The cropped files have no tasmax/tasmin; FAO-56 uses tas for
+#' both, which affects the PET level more than its ratio.
 
 #' Catchment cells: the VCSN agents inside the catchment
 #'
@@ -79,6 +83,55 @@ compute_catchment_gcm_climate <- function(gcm, cmip6_files, cells, vcsn_daily, s
   list(deltas = deltas, rain_factors = dplyr::bind_rows(rf))
 }
 
+#' FAO-56 Penman-Monteith reference ET from monthly means (mm/day)
+#'
+#' Monthly form (soil heat flux 0). Net longwave uses tas for Tmax and Tmin
+#' (no tasmax/tasmin in the cropped files) and Rso = (0.75 + 2e-5 z) Ra.
+#'
+#' @param tas air temperature (degC); @param hurs relative humidity (%)
+#' @param rsds shortwave down (W/m2); @param wind10 wind speed at 10 m (m/s)
+#' @param lat latitude (degrees); @param month 1-12; @param elev elevation (m)
+fao56_pet_monthly <- function(tas, hurs, rsds, wind10, lat, month, elev = 280) {
+  J <- c(17, 47, 75, 105, 135, 162, 198, 228, 258, 288, 318, 344)[month]
+  phi <- lat * pi / 180
+  dr <- 1 + 0.033 * cos(2 * pi * J / 365); dl <- 0.409 * sin(2 * pi * J / 365 - 1.39)
+  ws <- acos(pmin(1, pmax(-1, -tan(phi) * tan(dl))))
+  Ra <- 24 * 60 / pi * 0.082 * dr * (ws * sin(phi) * sin(dl) + cos(phi) * cos(dl) * sin(ws))
+  es <- 0.6108 * exp(17.27 * tas / (tas + 237.3)); ea <- es * pmin(hurs, 100) / 100
+  D <- 4098 * es / (tas + 237.3)^2
+  g <- 0.000665 * 101.3 * ((293 - 0.0065 * elev) / 293)^5.26
+  Rs <- rsds * 0.0864; Rso <- (0.75 + 2e-5 * elev) * Ra
+  Rnl <- 4.903e-9 * (tas + 273.16)^4 * (0.34 - 0.14 * sqrt(ea)) * (1.35 * pmin(Rs / Rso, 1) - 0.35)
+  Rn <- 0.77 * Rs - Rnl; u2 <- wind10 * 4.87 / log(67.8 * 10 - 5.42)
+  (0.408 * D * Rn + g * 900 / (tas + 273) * u2 * (es - ea)) / (D + g * (1 + 0.34 * u2))
+}
+
+#' Monthly PET factor per cell: FAO-56 PET of the GCM's future window over its
+#' 1985-2014 climatology, all four variables changing
+#'
+#' The factor multiplies VCSN Penman PET. Computed from the hist_value and
+#' fut_value of the per-cell deltas, so no new GCM extraction is needed.
+#'
+#' @param deltas `catchment_gcm_deltas_df`
+#' @param cells output of [catchment_cells()] (for latitude)
+#' @param elev elevation used for air pressure (m); the ratio is insensitive to it
+#' @return rows shaped like `deltas`: variable "MET_pet", cmip_var "pet", kind
+#'   "ratio", delta = factor, hist_value / fut_value = PET (mm/day)
+catchment_pet_factor <- function(deltas, cells, elev = 280) {
+  vars <- c(MET_tmpair = "tas", MET_humrel = "hurs", MET_radswd = "rsds", MET_wndspd = "wind")
+  keys <- c("agent", "gcm", "scenario", "year", "month")
+  d <- deltas[deltas$variable %in% names(vars), c(keys, "variable", "hist_value", "fut_value", "n_years")]
+  w <- tidyr::pivot_wider(d, id_cols = dplyr::all_of(c(keys, "n_years")), names_from = variable,
+                          values_from = c(hist_value, fut_value))
+  lat <- cells$latitude[match(w$agent, cells$agent)]
+  h <- fao56_pet_monthly(w$hist_value_MET_tmpair, w$hist_value_MET_humrel, w$hist_value_MET_radswd,
+                         w$hist_value_MET_wndspd, lat, w$month, elev)
+  f <- fao56_pet_monthly(w$fut_value_MET_tmpair, w$fut_value_MET_humrel, w$fut_value_MET_radswd,
+                         w$fut_value_MET_wndspd, lat, w$month, elev)
+  data.frame(w[keys], variable = "MET_pet", kind = "ratio", hist_value = h, fut_value = f,
+             delta = f / h, n_years = w$n_years, cmip_var = "pet")
+}
+
 #' The control branch per cell: each cell's ensemble-median 2026 delta, held
 #'
 #' Matches the lake control (climate-impact-strategy.qmd: deltas held at the
@@ -137,8 +190,10 @@ write_catchment_climate_handoff <- function(deltas, control, rain_factors, cells
     "  A wet day's rain is multiplied by the month's `pr` ratio x the factor at the day's quantile (tau) in the",
     "  cell's 1985-2014 VCSN wet-day distribution for its season, then renormalised so each month's mean change",
     "  equals the `pr` ratio (see R/rain_intensity.R, rain_intensity_multiplier()). NZESM has no factors: use the plain ratio.",
-    "- PET is not supplied: compute it from the changed tas, rsds, hurs and wind with the model's own method.",
-    "  No tasmax/tasmin change is available yet (to be added): until then apply the tas delta to both."
+    "- **The catchment model uses two of these:** `pr` (with the rain factors) for VCSN rain and `pet` for VCSN",
+    "  Penman PET (multiply). `pet` = FAO-56 Penman-Monteith PET from the GCM's own tas, rsds, hurs and sfcWind",
+    "  in the window over the same in 1985-2014 (R/catchment_climate.R, catchment_pet_factor()). The other",
+    "  variables are for information. No tasmax/tasmin: FAO-56 uses tas for both."
   ), files[["readme"]])
   unname(files)
 }

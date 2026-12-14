@@ -335,6 +335,13 @@ complete_years <- function(daily) {
 #' map that passes is kept; it still depends only on `seed`. Without these
 #' arguments the result is identical to the unbalanced map for the same seed.
 #'
+#' **Fixed years (optional).** `fixed` forces chosen target years to chosen
+#' source years (e.g. the first scenario year to an El Nino year when one is
+#' under way at the branch point). They are set in every candidate map, so
+#' the balance check counts them; the other years are drawn as before, and a
+#' map is redrawn if a fixed source year recurs within `fixed_gap` years of
+#' its fixed slot.
+#'
 #' @param target_years simulated years
 #' @param source_years complete ERA5 baseline years to draw from
 #' @param seed RNG seed (restored on exit; the global RNG state is untouched)
@@ -344,13 +351,27 @@ complete_years <- function(daily) {
 #' @param strata_tol allowed departure of each class count, in years
 #' @param score_tol allowed relative departure of the window mean score
 #' @param max_tries give up after this many candidate maps
+#' @param fixed named integer vector (names = target years, values = source
+#'   years), or NULL. Leap and non-leap years must match.
+#' @param fixed_gap minimum distance (years) before a fixed source year recurs
 #' @return data frame: target_year, source_year (balanced maps carry attribute
 #'   "balance": tries and the per-window check table)
 build_transient_year_map <- function(target_years, source_years, seed = 42,
                                      strata = NULL, score = NULL, windows = NULL,
                                      strata_tol = 1, score_tol = 0.01,
-                                     max_tries = 1e5) {
+                                     max_tries = 1e5, fixed = NULL,
+                                     fixed_gap = 10) {
   is_leap <- function(y) (y %% 4 == 0 & y %% 100 != 0) | y %% 400 == 0
+  if (!is.null(fixed)) {
+    fy <- as.integer(names(fixed)); fixed <- as.integer(fixed)
+    if (anyNA(fy) || any(!fy %in% target_years))
+      stop("names(fixed) must be target years", call. = FALSE)
+    if (any(!fixed %in% source_years))
+      stop("fixed source years must be in source_years", call. = FALSE)
+    if (any(is_leap(fy) != is_leap(fixed)))
+      stop("fixed years must match in leap-year class", call. = FALSE)
+    fix_at <- match(fy, target_years)
+  }
   draw <- function(pool, n) {
     if (n == 0) return(integer(0))
     if (!length(pool)) stop("no source years available for this leap-year class",
@@ -364,12 +385,27 @@ build_transient_year_map <- function(target_years, source_years, seed = 42,
     src <- integer(length(target_years))
     src[leap]  <- draw(source_years[is_leap(source_years)],  sum(leap))
     src[!leap] <- draw(source_years[!is_leap(source_years)], sum(!leap))
+    if (!is.null(fixed)) src[fix_at] <- fixed
     src
+  }
+  fixed_ok <- function(src) {
+    if (is.null(fixed)) return(TRUE)
+    for (k in seq_along(fix_at)) {
+      near <- abs(target_years - target_years[fix_at[k]]) < fixed_gap
+      near[fix_at[k]] <- FALSE
+      if (any(src[near] == fixed[k])) return(FALSE)
+    }
+    TRUE
   }
   balance <- !is.null(windows) && (!is.null(strata) || !is.null(score))
   if (!balance) {
-    src <- withr::with_seed(seed, one_map())
-    return(data.frame(target_year = target_years, source_year = src))
+    src <- withr::with_seed(seed, {
+      repeat { src <- one_map(); if (fixed_ok(src)) break }
+      src
+    })
+    res <- data.frame(target_year = target_years, source_year = src)
+    if (!is.null(fixed)) attr(res, "fixed") <- setNames(fixed, fy)
+    return(res)
   }
 
   key <- as.character(source_years)
@@ -410,6 +446,7 @@ build_transient_year_map <- function(target_years, source_years, seed = 42,
   out <- withr::with_seed(seed, {
     for (i in seq_len(max_tries)) {
       src <- one_map()
+      if (!fixed_ok(src)) next
       ch <- check(src)
       if (all(ch$ok)) break
     }
@@ -421,6 +458,7 @@ build_transient_year_map <- function(target_years, source_years, seed = 42,
   res <- data.frame(target_year = target_years, source_year = out$src)
   attr(res, "balance") <- list(tries = out$tries, windows = out$ch,
                                strata_tol = strata_tol, score_tol = score_tol)
+  if (!is.null(fixed)) attr(res, "fixed") <- setNames(fixed, fy)
   res
 }
 

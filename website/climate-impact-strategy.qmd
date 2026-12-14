@@ -62,20 +62,20 @@ Both models run **one shared historical run on real data to 30 June 2026**, then
 
 ```{mermaid}
 flowchart LR
-  H["Historical run, real data<br/>catchment: earlier, VCSN from 1972,<br/>gauge rain before<br/>lake: 1 Jul 1979 to 30 Jun 2026<br/>real ERA5 + VCSN rain, PC10 no-alum<br/>inflows, recorded alum dose"] --> S(("Branch point<br/>1 Jul 2026<br/>saved state of<br/>both models"))
+  H["Historical run, real data<br/>catchment: from about 1900<br/>(land-use and N history),<br/>reconstructed weather before VCSN<br/>lake: 1 Jul 1979 to 30 Jun 2026<br/>real ERA5 + VCSN rain, PC10 no-alum<br/>inflows, recorded alum dose"] --> S(("Branch point<br/>1 Jul 2026<br/>saved state of<br/>both models"))
   S --> C["control<br/>deltas held at 2026"]
   S --> B["27 GCM x SSP branches<br/>deltas evolve each year"]
   S --> N["no-delta run<br/>1985-2014 climate<br/>catchment: delivery baseline<br/>lake: realised warming"]
   C --> E["30 Jun 2084<br/>last full 30-yr<br/>delta window"]
   B --> E
-  E -.-> X["Optional lag extension<br/>deltas held at 2084,<br/>30-50 years, catchment first"]
+  E -.-> X["Optional lag extension<br/>deltas held at 2084,<br/>up to ~100 years, catchment first"]
 ```
 
 **Why branch in 2026, not 2015.** The 2014/15 break is a CMIP6 convention: the historical experiment ends in 2014 and the SSPs start in 2015. For this project, 2015–2026 is already the past, with real weather, PC10 inflows to June 2026 and the dose record. The SSPs hardly differ before about 2030, so simulating that decade with shuffled weather would discard real data and gain nothing. Each GCM's deltas come from a sliding window along its joined historical and SSP series, so they are continuous through 2014/15 and need no special handling there.
 
 **The historical run (shared, once).**
 
-- **Catchment model:** as far back as its own forcing goes. VCSN starts in 1972; before that, use gauge rainfall such as the 126-year Whakarewarewa record. Groundwater integrates decades of recharge and land-use history, so its state at 2026 is only right if the run starts early.
+- **Catchment model:** from about 1900, or as far back as its land-use and N-loss history goes. Groundwater residence times of 60–140 years mean the N reaching the lake in 2026–2084 was leached between roughly 1890 and 2020, so the 2026 state is only right if the run covers that history. Before VCSN (1972), the weather is reconstructed (see *Catchment forcing before VCSN*).
 - **Lake model:** 1 July 1979 to 30 June 2026, on real bias-corrected ERA5 with VCSN rain and the PC10 no-alum inflows, through the alum step with the recorded dose. The years to mid-1989 are spin-up and skill is scored from HY1990. The start stays at 1979 because of the ERA5 wind and temperature offsets before 1979 (below), which cannot be checked independently.
 
 **ERA5 homogeneity check (7 December 2026).** The bias-corrected ERA5 baseline was compared for 1960–78 against 1979–2025, against the independent Whakarewarewa rain gauge (the only local record reaching back before 1979) and with change-point tests on the annual series.
@@ -90,8 +90,8 @@ flowchart LR
 
 - **Rain fails.** ERA5 is about a third wetter than the gauge before 1979 and has more extreme days; the gauge changes by only about 7 % between the periods. ERA5 rain and wet-day share break at 1979 (Pettitt p ≈ 0.005), and early ERA5 does not follow the real year-to-year pattern.
 - **Other variables are less clear and cannot be checked independently.** Wind in 1960–78 sits 0.25 m/s below the later trend extended back; temperature sits 0.33 °C above it but with its change point in 1997, so possibly a real non-linear trend. Shortwave, longwave and humidity show no meaningful offset.
-- **Decision:** the weather pool and the lake historical run start in 1979. The catchment model may run earlier on VCSN (from 1972) and, before that, gauge rainfall (Whakarewarewa).
-- **Since 8 December the lake's rain is VCSN, not ERA5,** so the rain failure no longer applies where VCSN exists (1972 on). The 1979 start is kept for the other variables: the wind and temperature offsets before 1979 cannot be checked against an independent record. Whether VCSN rain allows an earlier pool start is open decision 8.
+- **Decision:** the weather pool and the lake historical run start in 1979. The catchment model runs earlier on reconstructed weather: Whakarewarewa rain from 1902, VCSN from 1972.
+- **Since 8 December the lake's rain is VCSN, not ERA5,** so the rain failure no longer applies where VCSN exists (1972 on). The 1979 start is kept for the other variables: the wind and temperature offsets before 1979 cannot be checked against an independent record. Whether VCSN rain allows an earlier pool start is open decision 7.
 - **Day boundary (resolved).** ERA5 rain matched the gauge poorly day by day (r = 0.23) because the gauge day ends at 09:00. VCSN uses the same 09:00 day, and its rain matches the gauges (Whakarewarewa daily r 0.82); the lake forcing spreads each VCSN day over its 09:00–09:00 hours.
 - **Before the branch, the lake takes the PC10 inflows directly.** The catchment model's historical run is used for its own validation and to produce its 2026 state, not to drive the lake.
 - **One run is the spin-up for everything.** No scenario needs a spin-up of its own, and every climate branch and alum scenario starts from the same, real 2026 lake state: sediment and benthic alum pools, and the Puarenga off since May 2026.
@@ -117,7 +117,7 @@ In the example suite, the realised warming under D1 was about +0.5 °C at the su
 
 **The scenarios end on 30 June 2084.** The GCM series end in 2099, and a year's delta is the 30-year window around it (y−14 to y+15). The last year with a full window is 2084 (window 2070–2099). Beyond that the window shrinks, and in the [forcing comparison](forcing-method-comparison.qmd) the truncated deltas lagged the GCM trend by about 0.1 °C (up to 0.35 °C) in 2085–99. Rather than patch the window, the scenario period stops where it is complete. The late-century reporting window is therefore **2055–84**, and the forcing still carries the climate of 2070–2099 in its last deltas.
 
-**After 2084: groundwater lags.** Recharge changed late in the period has not fully reached the lake by 2084. Report the 2055–84 change as a delivered response that is still lagging, not an equilibrium. To size what is still to come, an optional extension holds the deltas at their 2084 level for 30–50 years on a few branches. Run it in the catchment model first, and in the lake only if the delivered change is still moving.
+**After 2084: groundwater lags.** With residence times of 60–140 years, much of the recharge change from late in the scenario period reaches the lake after 2084. Report the 2055–84 change as a delivered response that is still lagging, not an equilibrium. To size what is still to come, an extension holds the deltas at their 2084 level for up to about 100 years in the catchment model, on a few branches. The lake follows only if the delivered change is still moving.
 
 **A clean hand-off.** Four things must carry across 1 July 2026 without a step:
 
@@ -150,9 +150,9 @@ The example suite ([Climate × alum example suite](climate-chain-example.qmd)) s
 | Reference period | GCM deltas against **1985–2014** (`scenario_ref_years`) | Must match the climate of the weather pool (centred about 2002); "today" enters through the control, not the delta reference. Earlier pages said 1995–2014; the pipeline uses 1985–2014 | @sec-timeline |
 | Weather pool | Real years with a paired inflow record, **1979–2025** (47 years; earlier ERA5 is doubtful for wind and temperature) | Every source year then has its own inflows | |
 | Year map | **Balanced shuffle**: each reporting window (2027–56, 2041–70, 2055–84) and the whole 2027–84 period holds the pool's share of El Niño, La Niña and neutral years (within one year) and catchment-mean VCSN rain within 1 % of the pool mean; whole years, no persistence between years | ENSO moves rain by about ±13 % and inflows and loads with it; an unbalanced 30-year window can hold 23–43 % of one phase and sit ±4 % off the pool's rain, which groundwater would carry as a false recharge trend. ENSO has no year-to-year persistence in the pool and the lake shows no lagged ENSO response, so runs of years are not kept | @sec-enso, [ENSO page](enso-lake-rotorua.qmd) |
-| Spin-up | **The historical run is the spin-up** (lake from 1979, catchment earlier with gauge rain) | Sediment P, benthic alum and groundwater remember for years to decades; scenarios start from the real 2026 state | @sec-timeline |
-| Catchment forcing | The catchment model runs on **VCSN** and uses **the same method**: same branches and control, deltas, rain-intensity factors, reference period, sliding window and year map as the lake | Rain on the lake, the inflow it produces and the lake's weather must be the same storm on the same day; any mismatch shows up as a false climate signal |
-| Delivery to the lake | **Delta change on the inflows**: catchment scenario ÷ catchment control, applied to the PC10 no-alum inflows | Keeps the inputs the lake model was calibrated on; catchment-model bias cancels as GCM bias does |
+| Spin-up | **The historical run is the spin-up** (lake from 1979, catchment from about 1900 on reconstructed weather) | Sediment P, benthic alum and groundwater remember for years to decades; scenarios start from the real 2026 state | @sec-timeline |
+| Catchment forcing | The catchment model takes two daily inputs per **VCSN** cell, **rain** (Bay of Plenty gauges for timing) and **Penman PET**, and uses **the same method** as the lake: same branches and control, rain ratio and rain-intensity factors, reference period, sliding window and year map. PET is multiplied by a monthly **FAO-56 Penman factor** from the GCM's tas, rsds, hurs and sfcWind | Rain on the lake, the inflow it produces and the lake's weather must be the same storm on the same day; any mismatch shows up as a false climate signal |
+| Delivery to the lake | **Delta change on the inflows**: catchment scenario ÷ catchment no-delta run, applied to the PC10 no-alum inflows of the source year; the legacy N trend is added separately (@sec-legacy) | Keeps the inputs the lake model was calibrated on; catchment-model bias cancels as GCM bias does |
 | Where alum enters | A **separate step** between catchment and lake model, applied to the delivered no-alum inflows | Dosing is a management choice, not a catchment process; keeping it apart lets any climate branch be paired with any dosing scenario | [Alum scenarios](alum-future-scenarios.qmd) |
 | Alum dose | Held as a **load** (L/day by day of year); BAU = HY2022–25 mean, 75.1 t Al/yr | The record shows no flow or DRP pacing since about 2014; every climate gets the same tonnes, so the cost index is climate-independent | [Alum scenarios](alum-future-scenarios.qmd) |
 | Cost | **Relative index** (t Al/yr ÷ BAU) | The question is the change in cost relative to present operation; unit costs (NZD) are not part of this work | [Alum scenarios](alum-future-scenarios.qmd) |
@@ -167,7 +167,7 @@ The example suite ([Climate × alum example suite](climate-chain-example.qmd)) s
 
 - **Ensemble.** 7 GCMs (`ACCESS-CM2`, `AWI-CM-1-1-MR`, `CNRM-CM6-1`, `EC-Earth3`, `GFDL-ESM4`, `NZESM`, `NorESM2-MM`) × SSP126/245/370/585, less NZESM SSP585: 27 branches plus `control`. GCM choice matters: SSP585 warming by 2071–2100 (the 2084 delta) ranges from +2.8 °C (`NorESM2-MM`) to +4.6 °C (`ACCESS-CM2`). Do not rely on one GCM.
 - **Rain deltas apply to VCSN rain** in both models (@sec-timeline, design table).
-- **Rain deltas are noisy** at a single grid point. Individual GCM-months reach ratios of 2 to 4, and the sign of the annual change differs between GCMs. Treat rain-driven results with more caution than temperature-driven ones. Once inflows come from the catchment model, it integrates the rain through soil and groundwater, so the raw monthly ratio no longer scales stream flow directly.
+- **Rain deltas are noisy** from month to month and between GCMs, not between places. With the 30-year window, monthly ratios at the lake point range from 0.53 to 1.70 (2 % of GCM-months outside 0.67–1.5), and the sign of the annual change differs between GCMs. Averaging over the catchment would not help: the lake-point ratio and the 21-cell catchment mean correlate at 0.995 (log ratio, 2041–84), the cells within one GCM-month differ by about 3 % against about 17 % between GCMs, and the annual 2084 change differs by at most 2 percentage points (12 December check). The lake point therefore stays. Treat rain-driven results with more caution than temperature-driven ones. Once inflows come from the catchment model, it integrates the rain through soil and groundwater, so the raw monthly ratio no longer scales stream flow directly.
 - **Real weather to June 2026, shuffled after.** The historical run is the validation and the spin-up; only the scenario period uses shuffled ERA5 years.
 - **End of the period.** The scenarios stop in 2084, the last year with a full 30-year delta window (@sec-timeline). Report 30-year means, not single decades: decadal means from one shuffled sequence wander by about ±0.3 °C and ±15 % rain ([forcing comparison](forcing-method-comparison.qmd)). The balanced year map (@sec-enso) holds each 30-year reporting window to within 1 % of the pool's rain; an unbalanced map could be several per cent off.
 - **Heavy rain.** The rain-intensity factor gives heavy days the GCM's change at their quantile and keeps each month's total change at the delta. Daily factors are applied to every hour of the day in the hourly lake forcing.
@@ -189,9 +189,9 @@ After the branch point, each simulated year takes the weather (and, in the lake,
 
 **Assumption.** The future keeps the 1979–2025 mix of ENSO phases and their local effects. The deltas do not change ENSO, and the downscaled GCMs cannot show that they capture it ([ENSO page](enso-lake-rotorua.qmd#sec-cmip6)), so future ENSO change is an unsampled uncertainty.
 
-**At the branch point.** A strong El Niño was under way in late 2026 (ONI +2.7 for September–November), so the real HY2027 will probably be dry. The shuffled first year is random. This does not bias scenario − control (both use the same years). Fixing HY2027 to an El Niño source year would make the first scenario year look like reality; it is optional.
+**At the branch point: the first year is fixed to El Niño.** A strong El Niño was under way in late 2026 (ONI +2.7 for September–November), so the real HY2027 will probably be dry. HY2027 (July 2026 to June 2027) therefore takes HY1983 (July 1982 to June 1983), the pool's strongest El Niño (October–March SOI −2.58) and the driest of its El Niño years (catchment rain 1,186 mm against a pool mean of 1,733 mm). The first scenario year then resembles reality, and the comparison with the real HY2027 becomes a check of the forcing. It does not bias scenario − control (both use the same years). The fixed year is counted in the window balance, and 1982–83 does not recur within 10 years. Decided 12 December.
 
-Code: `build_transient_year_map()` (balancing arguments), `soi_year_phase()` and `vcsn_annual_rain()` (`R/enso_helpers.R`); targets `transient_pool_years`, `enso_year_phase`, `transient_pool_rain`, `transient_report_windows`, `transient_year_map`.
+Code: `build_transient_year_map()` (balancing and `fixed` arguments), `soi_year_phase()` and `vcsn_annual_rain()` (`R/enso_helpers.R`); targets `transient_pool_years`, `enso_year_phase`, `transient_pool_rain`, `transient_report_windows`, `transient_fixed_years`, `transient_year_map`.
 
 ## Catchment model and delivery to the lake
 
@@ -202,21 +202,33 @@ Climate changes what enters the lake as much as the lake itself. Rotorua's strea
 - the same GCM × SSP branches and the same `control`;
 - the same monthly deltas: 1985–2014 reference, 30-year sliding window, the same add/ratio rules for each variable, ending in 2084;
 - the same rain-intensity factors (`gcm_rain_factors_df`), so storms intensify identically in both models;
+- the same GCM variables behind evaporation: the lake's forcing takes the GCM's tas, rsds, hurs and sfcWind changes directly, the catchment's PET factor is computed from the same four;
 - the same balanced year map (`transient_year_map`, @sec-enso), so each simulated day has the same weather in both models;
 - the same historical run on real weather to 30 June 2026, and the same branch point;
 - scenario minus control as the result.
 
 **What may differ:**
 
-- the catchment forcing is VCSN by cell, not the lake point, and uses VCSN temperature directly; it needs no separate gauge correction, because VCSN rain already matches the gauges and the GCM rain is bias-corrected to VCSN. Its deltas come from the same GCM files **per cell**: NIWA's 5 km GCM grid shares the VCSN cell centres, so each of the 21 catchment cells takes the change of its own GCM cell, by the same method as the lake (`R/catchment_climate.R`). **PET is not supplied**: the catchment model calculates it with its own method from the changed temperature, radiation, humidity and wind (the GCM's tas, rsds, hurs, sfcWind). The cropped GCM files have no tasmax/tasmin, so the tas change applies to both;
-- the catchment model's historical run starts earlier than the lake's (VCSN from 1972, gauge rain before that), because groundwater memory is longer; it needs its own no-delta run as well as the control and branches.
+- the catchment forcing is VCSN by cell, not the lake point, and only **rain and PET**. The catchment model uses VCSN rain per cell, with the Bay of Plenty gauges for timing within the day, and VCSN Penman PET per cell; PET sets the season and year-to-year swings of AET, and the amounts come from calibrated land-use AET values. It needs no separate gauge correction, because VCSN rain already matches the gauges and the GCM rain is bias-corrected to VCSN. Its changes come from the same GCM files **per cell**: NIWA's 5 km GCM grid shares the VCSN cell centres, so each of the 21 catchment cells takes the change of its own GCM cell (`R/catchment_climate.R`):
+    - **Rain:** the monthly `pr` ratio and the rain-intensity factors, by the same method as the lake. Gauge timing comes with the source year in the year map; for 1979–85 only Whakarewarewa exists (Kaharoa starts September 1985).
+    - **PET:** VCSN Penman PET × a monthly factor per cell: FAO-56 Penman-Monteith PET from the GCM's own tas, rsds, hurs and sfcWind in the 30-year window, over the same in 1985–2014 (`catchment_pet_factor()`). Using all four variables carries the GCMs' falling humidity and rising radiation as well as warming. By 2084 (2070–99) PET rises by a median 4.7 % under SSP126, 10 % under SSP245, 14 % under SSP370 and 16 % under SSP585 (range 3–21 %, about 4.6 % per °C); the control's 2026 factor is 1.034. Temperature alone (humidity, radiation and wind held) would give about 3.8 % per °C, and a temperature-only formula (Oudin) about 5.6 % per °C (15 December check). The cropped files have no tasmax/tasmin, so FAO-56 uses tas for both; that affects the PET level (GCM 755 mm a year against VCSN 825 mm, 1985–2014) more than its ratio.
+    - **No temperature input:** the catchment model does not simulate stream temperature (delivery step 4);
+- the catchment model's historical run starts much earlier than the lake's (about 1900), because groundwater residence times are 60–140 years; it needs its own no-delta run as well as the control and branches.
+
+**Catchment forcing before VCSN.** The only long local record is the Whakarewarewa daily rain gauge, complete from 1902 (decadal means 1,287–1,589 mm). There is no local temperature, humidity or PET before VCSN (1972), and ERA5 before 1979 failed the homogeneity check. Proposed reconstruction, to agree with the catchment modellers:
+
+1. **Rain:** Whakarewarewa daily rain, spread to each VCSN cell by the cell's monthly ratio to the gauge, fitted over the 1960–2025 overlap. This keeps the real wet and dry years and decades, which matter because recharge rises faster than rain in wet years.
+2. **PET:** analogue years. Each year before 1972 takes the VCSN Penman PET of the VCSN year from 1972–2025 whose monthly rain best matches the gauge year, so PET stays consistent with the rain (wet years are cloudier). PET is then lowered for the warming since that time, at about 4.6 % per °C (NIWA's long-term NZ series for the warming; the value is to be confirmed).
+3. **Not used:** looping recent years (loses the real decades) and reanalysis rain (coarse; ERA5's early rain is poor here).
+
+For groundwater N, the land-use and N-leaching history matters more than daily weather before 1960; the reconstruction mainly has to carry long-term recharge and its decadal swings.
 
 **Delivery: delta change on the inflows.** The handover mirrors the climate forcing:
 
 1. From the 2026 branch point, the catchment model runs the no-delta run, the control and every branch on the shared forcing, with **no alum**.
 2. For each inflow and day, the change is run ÷ no-delta run, for flow and for each nutrient load. All runs see identical weather, so the day-by-day ratio is well defined, and it carries the groundwater lag and the evapotranspiration effect.
 3. The ratios are applied to the **PC10 no-alum inflows** of the source year, which are the real-weather match of the no-delta run. The lake control and every branch get their inflows this way, so the lake sees the inputs it was calibrated on, changed only by the simulated climate effect, and catchment-model bias cancels.
-4. Stream temperature takes the catchment model's change if it simulates it; otherwise the air-temperature delta damped by each stream's baseflow share.
+4. Stream temperature: the catchment model does not simulate it, so each stream takes the air-temperature delta damped by its baseflow share.
 
 Using the catchment model's own flows and loads directly (bias-corrected per stream) is kept as a side test, not the main path. Geothermal and wastewater inflows are fixed, and rain on and evaporation from the lake come from the lake forcing, which is the same weather.
 
@@ -224,8 +236,15 @@ Using the catchment model's own flows and loads directly (bias-corrected per str
 |---|---|---|
 | T1 | PC10 no-alum inflows: the real series in the historical run; the source-year series, unchanged, after the branch point | Available |
 | Pilot | Flow × the lake's monthly rain ratio, concentrations held, stream temperature + 0.5 × air delta (`build_transient_inflows()`) | Used in the pilot runs only. It has no evapotranspiration or groundwater lag and scales particulate P linearly, so it is not used for production |
-| T2 | Catchment model control and branches, delivered as ratios to its no-delta run, applied to the PC10 inflows | **Production path.** Waits for the catchment model |
-| T3 | T2 plus a PC10 land-use load pathway (for example the N cut from 2032) | Optional; run as a factorial with climate so the two can be separated |
+| T2 | Catchment model control and branches, delivered as ratios to its no-delta run, applied to the PC10 inflows | Waits for the catchment model; the climate effect with legacy N removed |
+| T2L | T2 plus the legacy N trend from the catchment no-delta run (@sec-legacy) | **Production path** once the catchment model runs; T2 alone shows the climate effect without legacy |
+| T3 | T2L plus a PC10 land-use load pathway (for example the N cut from 2032) | Optional; run as a factorial with climate so the two can be separated |
+
+![Delivery tiers. (a) The steps of the chain each tier includes. (b) An illustrative annual TN load under each tier (made-up shapes, not results): T1 and T2 hold the load at the level of the source years, because the ratio removes the legacy trend; T2L adds it back; T3 adds a land-use pathway. Produced by `R/plot_delivery_tiers.R`.](figures/delivery_tiers.png){#fig-tiers}
+
+### Legacy N {#sec-legacy}
+
+The scenario and no-delta catchment runs carry the same legacy N, still arriving after 2026 from past land use, so the ratio removes it. That isolates the climate effect, but on its own it would hold the lake's N inputs at source-year levels (1979–2025) when the real load keeps changing with or without climate change. The legacy trend is therefore added explicitly: the delivered N load is also multiplied by the no-delta run's smoothed load (30-year running mean, which removes the weather) in that year relative to 2026. Every lake run, the control included, gets the same factor, so scenario − control still isolates climate. T3 (the PC10 land-use pathway) builds on this.
 
 ## Alum scenarios: a separate step
 
@@ -264,6 +283,7 @@ D8 runs in two passes (`run_trigger_transient.R`): a decision pass in one-year c
 - **Alum behaviour** as its own dimension: floc settling 0.3–1.5 m/d, binding efficiency 0.15–1.4 (field to jar test), resuspension on or off.
 - **Structural checks.** Temperature dependence of sediment release and mineralisation (`theta_*`) at default and stronger; phytoplankton `T_opt` shifts.
 - **Forcing method.** QDM side test on 2–3 GCMs, with the GCM's own rain sent through the catchment model too; report the difference from delta change as a range, not a correction.
+- **PET method.** The catchment PET factor uses the full FAO-56 change (tas, rsds, hurs, sfcWind). A temperature-only factor (about 20 % smaller) is the sensitivity test, in the catchment model only.
 - **Catchment response.** The catchment model's uncertainty is a dimension of its own (for example its parameter sets, or ratio delivery against its direct output). Agree with the catchment modellers which members to pass on, and keep the number small, because each one multiplies the lake runs.
 - **Lake model.** Only GLM-AED. A Simstrat set-up exists but is out of scope unless time allows; state it as an unsampled source of uncertainty.
 
@@ -272,13 +292,13 @@ D8 runs in two passes (`run_trigger_transient.R`): a decision pass in one-year c
 | Phase | Runs | Purpose |
 |---|---|---|
 | P0 Rebuild | No lake runs | Close the checklist in @sec-ready; catchment model runs the control and branches on the shared forcing |
-| P1 Historical run | Lake 1979–2026 on real weather, PC10 inflows and recorded dose, best member then the screened members; catchment model on the same real weather (gauge rain before 1979) | Lake: TLI4 and its components against observations from HY1990. Catchment: flows and loads against PC10. Saves the 2026 state of both models. **Go / no-go on skill** |
+| P1 Historical run | Lake 1979–2026 on real weather, PC10 inflows and recorded dose, best member then the screened members; catchment model from about 1900 on reconstructed weather, then the same real weather | Lake: TLI4 and its components against observations from HY1990. Catchment: flows and loads against PC10. Saves the 2026 state of both models. **Go / no-go on skill** |
 | P2 Pilot | From the 2026 state: `control` + `ACCESS-CM2` SSP585, D1 and D0, on catchment-delivered inflows | Test the branch point and the catchment → delivery → alum → lake handover end to end; run the join checks; time the run, check disk |
 | P3 Core | D0, D1, D2, D3, D6, D8 × (control + `NorESM2-MM`, `ACCESS-CM2`, one mid-range GCM × SSP245, SSP585) = 30–42 runs, best member | The core climate × alum result |
 | P4 Breadth | D0 and D1 on the remaining branches (up to 27 + control + no-delta) | Full GCM and SSP spread |
 | P5 Phase-2 alum | D4, D5, D7, D9 on the P3 branches, if P3 shows the need | |
-| P6 Uncertainty | ~5 members × D0, D1, D3 on a subset; alum-behaviour range; QDM on 2–3 GCMs; structural checks; a second year-map seed on control + 2 branches, D0 and D1 | Robustness and variance partitioning; the seed run shows how much of a result is weather sequence |
-| P7 Lag extension (optional) | A few branches, deltas held at 2084 for 30–50 years; catchment first, lake if needed | Size of the groundwater-lagged change still to be delivered after 2084 |
+| P6 Uncertainty | ~5 members × D0, D1, D3 on a subset; alum-behaviour range; QDM on 2–3 GCMs; temperature-only PET factor (catchment); structural checks; a second year-map seed on control + 2 branches, D0 and D1 | Robustness and variance partitioning; the seed run shows how much of a result is weather sequence |
+| P7 Lag extension (optional) | A few branches, deltas held at 2084 for up to ~100 years; catchment first, lake if needed | Size of the groundwater-lagged change still to be delivered after 2084 |
 
 Run with `calibration/transient/run_ensemble.ps1` (members × branches, capped concurrency, resumable). A branch must never run twice at once. About 11.6 GB of temporary `output.nc` per full run means **disk, not cores, limits concurrency**. Each member needs its own historical run (66 years) once; each scenario run is then 73 years from the 2026 state. Run time has not been recorded; time P1 and the P2 pilot before sizing P3 onwards.
 
@@ -333,22 +353,22 @@ Item 4 (scenario period from 2026, in hydrological years) also decides the year 
 |---|---|---|---|
 | 1 | **Calibrated model** | Runners load `calibration/step3/aeme_base_2005_alum.rds` and `step3_best` | Finish staged28 (stage 3 / joint biology refit pending a decision), then point `transient_base()` and `transient_params()` at it and rebuild members |
 | 2 | **Baseline inflows** | `transient_common.R` reads `rotorua_inflow_list_matrix` (to Jun 2022) | Switch to the PC10 **no-alum** inflows (to Jun 2026) so every weather year has paired inflows and alum is added only in the alum step |
-| 3 | **Weather pool and year map** | Code done 11 Dec: pool 1979–2025 (`transient_pool_years`), balanced on ENSO phase and catchment VCSN rain (@sec-enso). Still on **calendar** years; not rebuilt. `build_transient_inflows()` swaps in a random year wherever a source year has no inflow record, which would undo the balance | Rebuild; move the map to hydrological years with item 4 (`start_month = 7L` in `transient_pool_rain`); make sure every pool year has inflows (item 2), and fail rather than substitute |
+| 3 | **Weather pool and year map** | Code done 11 Dec: pool 1979–2025 (`transient_pool_years`), balanced on ENSO phase and catchment VCSN rain (@sec-enso). 12 Dec: HY2027 fixed to HY1983 (El Niño); `transient_year_map` and the catchment hand-off rebuilt. Still on **calendar** years, so the fix sets 2026 → 1982 and 2027 → 1983. `build_transient_inflows()` swaps in a random year wherever a source year has no inflow record, which would undo the balance | Rebuild; move the map to hydrological years with item 4 (`start_month = 7L` in `transient_pool_rain`); set `transient_fixed_years` to `c("2027" = 1983L)` at the same time; make sure every pool year has inflows (item 2), and fail rather than substitute |
 | 4 | **Historical run and branch point** | Runners build one 2005–2099 shuffled run with `SPIN_DAYS <- 540`; transient forcing starts in 2005 | Add a historical runner (real ERA5, PC10 no-alum, alum step with recorded dose, 1979–2026) that saves the GLM restart; start scenario runs from it on 1 Jul 2026; rebuild the transient forcing and year map for 2026–2084; drop the 2005 spin-up weather |
 | 4a | **Control and no-delta runs** | `control` has no deltas in `calibration/transient/`; `ctrl2026` and `nodelta` built in the example chain (`R/climate_chain.R`) | Make `control` the ensemble-median 2026 delta held constant; run a no-delta branch in both the catchment model (delivery baseline) and the lake (realised warming) |
 | 4b | **Join checks** | Historical runner and restart branch tested in the example suite (`calibration/transient/chain/`); no formal checks | Script the three checks in @sec-timeline (forcing level, restart fidelity, no step) as pass/fail and run them on P1–P2 |
 | 5 | **Stratification metric** | `R/transient_metrics.R` uses ΔT ≥ 1 °C | Switch to `is_stratified()` (Δρ > 0.2 kg/m³) |
 | 6 | **Alum step** | Dose is added inside `build_transient_inflows()`; runs without `ALUM_SCEN` use the old 2021–22 concentration | Make the alum step a separate function applied after delivery (dose load + in-stream reaction); always set a scenario, D1 by default |
 | 7 | **Outputs** | Daily summary rds; model folder deleted | Add TLI4 inputs, P budget, benthic fluxes, Ōhau P export; write full output with `AEME::write_aeme_parquet()` before cleanup |
-| 8 | **Catchment forcing hand-off** | Code done 11 Dec, not built: per-cell monthly deltas (tas, rsds, pr, sfcWind, hurs) and rain factors for every GCM × SSP, the control (each cell's ensemble-median 2026 delta), the cells and the year map, written to `data/processed/catchment_climate/` with a README (target `catchment_climate_handoff`; 147 GCM × cell branches, about 80 s each) | Build; agree the format with the catchment modellers; ask whether they need tasmax/tasmin (not in the cropped files) or VCSN radiation (not in the VCSN delivery) |
+| 8 | **Catchment forcing hand-off** | Built 11 Dec; PET factor added 15 Dec. Per-cell monthly `pr` ratios and rain factors and the **`pet` factor** (FAO-56 from tas, rsds, hurs, sfcWind; target `catchment_pet_factor_df`) for every GCM × SSP, the control (each cell's ensemble-median 2026 change), the cells and the year map, in `data/processed/catchment_climate/` with a README (target `catchment_climate_handoff`). The catchment model uses only `pr` and `pet`; tas, rsds, hurs and sfcWind are there for information. tasmax/tasmin are not needed | Agree the format with the catchment modellers; confirm how the model's AET responds to a PET change (open decision 9) and how gauge timing is taken for each source year |
 | 9 | **Delivery** | Pilot rain-ratio scaling in `build_transient_inflows()` | Replace with ratios from the catchment model (flow and each nutrient load, per inflow, per day); agree the hand-off file format and how ungauged inflow is covered |
-| 10 | **Catchment historical run and state** | Not set up | Catchment historical run from 1950 (or its earliest forcing) to 30 Jun 2026; save its state at the branch point for every scenario run |
+| 10 | **Catchment historical run and state** | Not set up | Catchment historical run from about 1900 (reconstructed weather before VCSN, see *Catchment forcing before VCSN*) to 30 Jun 2026; save its state at the branch point for every scenario run |
 | 11 | **Calibration targets for TLI4** | TP, TN and Secchi/Kd were not targets in the older calibration | Confirm staged28 fits them; otherwise add them |
 | 12 | **Rain units** | Handled at the AEME boundary (× 1000 in `transient_common.R` and `build_calib_base_aeme()`) | Keep, and add an annual-rain check to the runner |
 | 13 | **`aemetools` unit bug** | Worked around with a patched copy | Fix upstream (scenario runs read via `AEME`, so not affected) |
 | 14 | **Time slices** | Slice targets gated off in `_targets.R` | Dropped as runs (8 Dec); leave gated off |
 | 15 | **Scenario end and rain factor** | Code done 8 Dec: `transient_years` 2005–2084, `compute_gcm_transient_deltas(full_window_only = TRUE)`, `gcm_rain_factors_df`, `build_transient_daily_met()` and the chain apply the factor; old runners end 2084-06-29. Targets **not yet rebuilt** | Rebuild after item 16, so the factors use VCSN rain: `gcm_transient_deltas_df`, `gcm_rain_factors_df` and the transient met; give the catchment modellers the factors with the deltas |
-| 16 | **VCSN rain in the scenario baseline** | Code done 11 Dec: `era5_corrected_daily_baseline` takes its rain from `era5_corrected_hourly` (VCSN), so the year map, `era5_rain_reference`, `gcm_rain_factors_df` and the shuffled scenario years use the same rain as the historical run. `era5_corrected_hourly` itself (VCSN since 8 Dec) is **not yet rebuilt** in the store | Rebuild `era5_corrected_hourly`, then the baseline and everything downstream (item 15); check the baseline's annual rain is about 1,540 mm (2002–25) |
+| 16 | **VCSN rain in the scenario baseline** | Code done 11 Dec: `era5_corrected_daily_baseline` takes its rain from `era5_corrected_hourly` (VCSN), so the year map, `era5_rain_reference`, `gcm_rain_factors_df` and the shuffled scenario years use the same rain as the historical run. Rebuilt 11 Dec: baseline annual rain 1,538 mm (2002–25) | Rebuild what is downstream (item 15) |
 | 17 | **Stage 1 refit on VCSN rain** | VCSN rain changes the water balance (outflow, level); the met-source page asks for a stage 1 physics refit with the weir crest factor free before adoption | To confirm whether it has been done; otherwise refit before P1 |
 | 18 | **ERA5 duplicate rows** | Fixed in `read_era5_hourly_met` (8 Dec, commit `1c97f95`) | Rebuild what they touched (`era5_corrected_hourly`, `aeme_base*.rds`); do not use runs from 7–8 Dec that cover 2023–25 |
 
@@ -360,6 +380,7 @@ Item 4 (scenario period from 2026, in hydrological years) also decides the year 
 | Model understates harm of stopping alum | Report D0, D3, D6–D8 as lower bounds; revisit once the sediment structure fits the 2018–20 pause |
 | Catchment model not ready when the lake runs are | Run the lake chain on T1 inflows (in-lake climate effect only) and label it so; add delivery when the catchment runs arrive. Do not use the pilot rain-ratio inflows for results |
 | Catchment and lake forcing drift apart (different years, deltas or reference) | One shared source for the year map and deltas; check day-matched rain between the two forcings before every batch |
+| Catchment AET does not follow the PET change (amounts fixed by calibrated land-use AET, PET used only for timing) | Warming's effect on recharge would be lost. Confirm with the catchment modellers (open decision 9); if so, scale the land-use AET amounts by the annual PET factor, water limits still applying |
 | Catchment-model bias passed to the lake | Deliver changes as ratios on PC10 inflows, not absolute flows and loads |
 | Ratios unstable at very low flow or load | Floor or smooth the ratio where control flow is near zero; report how often it binds |
 | Delta change fixes variability | Rain-intensity factor for heavy rain; QDM side test (under review) and extreme-event indices |
@@ -367,7 +388,8 @@ Item 4 (scenario period from 2026, in hydrological years) also decides the year 
 | Future ENSO differs from 1979–2025 | Not represented: the balanced map keeps the observed phase mix; state as unsampled uncertainty (@sec-enso) |
 | Lake and catchment rain drift apart | Both use VCSN; the lake forcing, the scenario baseline and the rain-intensity reference take their rain from one target (`era5_corrected_hourly`) |
 | Step at the 2026 branch point (real weather to shuffled weather plus deltas) | Control held at 2026 deltas; join checks in P2; detrend the pool to the reference level if the gap matters |
-| Groundwater response not finished by 2084 | Report late-century change as lagging; optional lag extension (P7) |
+| Groundwater response not finished by 2084 | Most of the late-century recharge change arrives after 2084 (60–140-year residence); report as lagging; lag extension (P7) |
+| Legacy N trend dropped by the ratio delivery | Added explicitly from the no-delta run's smoothed load (T2L, @sec-legacy); lake results reported with and without it |
 | One lake model | State as unsampled uncertainty |
 | Disk and run time | Time the pilot; limit concurrency by disk; skip finished runs on restart |
 
@@ -376,11 +398,16 @@ Item 4 (scenario period from 2026, in hydrological years) also decides the year 
 1. Headline metric: annual TLI4 against 4.2, or the 3-year rolling mean BOPRC reports (D8 supports `TRIGGER_WINDOW=3`)?
 2. ~~Weather pool start~~ Settled: 1979, after the homogeneity check. Is losing 1976–89 from the lake skill scoring acceptable, or should the lake run start earlier on gauge rain with ERA5 for the other variables?
 3. Include a PC10 land-use load pathway (T3) and other point-source changes, or keep the question climate-only?
-4. Catchment model: when its control and branch runs will be available, which inflows it covers (and how the rest, including ungauged inflow, are scaled), and whether it simulates stream temperature.
-5. Should changes to dosing locations or Ōhau weir operation be scenarios of their own?
-6. Run the optional lag extension (P7), and for how long?
-7. Keep QDM as a side test? The [forcing comparison](forcing-method-comparison.qmd) found it loses the mean rain change and has about a third less interannual variability than observed; the rain factor now covers heavy rain.
-8. With VCSN rain (from 1972), should the weather pool start before 1979? Only the ERA5 wind and temperature offsets now argue against it.
+4. Catchment model: when its control and branch runs will be available, which inflows it covers (and how the rest, including ungauged inflow, are scaled), its start date and land-use and N-loss history before 2026, and whether the reconstructed pre-VCSN forcing suits it.
+5. Run the optional lag extension (P7), and for how long (60–140-year residence suggests up to ~100 years)?
+6. Keep QDM as a side test? The [forcing comparison](forcing-method-comparison.qmd) found it loses the mean rain change and has about a third less interannual variability than observed; the rain factor now covers heavy rain.
+7. With VCSN rain (from 1972), should the weather pool start before 1979? Only the ERA5 wind and temperature offsets now argue against it.
+8. How to carry legacy N into the lake inputs: the no-delta run's smoothed trend (T2L, proposed), the PC10 land-use pathway (T3), or the catchment model's absolute loads?
+9. Catchment AET under climate change: does the catchment model's annual AET rise with the PET factor, or is it held at the calibrated land-use amounts? If held, scale those amounts by the annual PET factor (water limits still applying).
+
+Settled on 15 December: the catchment model takes rain and VCSN Penman PET only; PET is changed by a monthly FAO-56 factor from the GCM's tas, rsds, hurs and sfcWind (temperature-only as a sensitivity test); tasmax/tasmin are not needed; stream temperature is the damped air-temperature delta.
+
+Settled on 12 December: the first scenario year (HY2027) fixed to El Niño HY1983; rain deltas kept at the lake point (area averaging makes no material difference).
 
 Settled on 11 December: a balanced year map (ENSO phase and catchment rain matched to the pool in every reporting window), shared by both models.
 

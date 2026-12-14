@@ -2370,13 +2370,25 @@ list(
     list(`2027-56` = 2027:2056, `2041-70` = 2041:2070, `2055-84` = 2055:2084,
          `2027-84` = 2027:2084)
   ),
+  # First scenario year fixed to an El Nino year (decision Dec 12 2026): a
+  # strong El Nino was under way at the branch point (ONI +2.7, SON 2026), so
+  # Jul 2026-Jun 2027 takes Jul 1982-Jun 1983, the pool's strongest El Nino
+  # (Oct-Mar SOI -2.58, the driest hydrological year of the El Nino years).
+  # On calendar years this needs both halves: 2026 -> 1982 (only Jul-Dec is
+  # used, the historical run covers Jan-Jun) and 2027 -> 1983. When the map
+  # moves to hydrological years this becomes c(`2027` = 1983L).
+  tar_target(
+    transient_fixed_years,
+    c(`2026` = 1982L, `2027` = 1983L)
+  ),
   tar_target(
     transient_year_map,
     build_transient_year_map(
       transient_years, transient_pool_years, seed = transient_weather_seed,
       strata = setNames(enso_year_phase$phase, enso_year_phase$year),
       score = setNames(transient_pool_rain$rain_mm, transient_pool_rain$year),
-      windows = transient_report_windows, strata_tol = 1, score_tol = 0.01)
+      windows = transient_report_windows, strata_tol = 1, score_tol = 0.01,
+      fixed = transient_fixed_years)
   ),
   tar_target(
     gcm_transient_deltas,
@@ -2409,7 +2421,9 @@ list(
   # Same method as the lake (sliding window, 1985-2014, full windows only, rain
   # intensity factors) for every VCSN cell in the catchment; the GCM cells share
   # the VCSN centres (R/catchment_climate.R). One branch per GCM x cell
-  # (~80 s each, 147 branches). PET is left to the catchment model.
+  # (~80 s each, 147 branches). The catchment model takes rain and VCSN Penman
+  # PET only: PET gets a monthly FAO-56 factor from the GCM's tas, rsds, hurs and
+  # sfcWind (decision Dec 15 2026, catchment_pet_factor_df).
   tar_target(catchment_cells_df, catchment_cells(vcsn_agents)),
   tar_target(catchment_cell_id, catchment_cells_df$agent),
   tar_target(
@@ -2430,12 +2444,18 @@ list(
     dplyr::bind_rows(lapply(catchment_gcm_climate, `[[`, "rain_factors"))
   ),
   tar_target(
+    catchment_pet_factor_df,
+    catchment_pet_factor(catchment_gcm_deltas_df, catchment_cells_df, elev = lake_meta$elevation)
+  ),
+  tar_target(
     catchment_control_deltas_df,
-    catchment_control_deltas(catchment_gcm_deltas_df, target_years = transient_years)
+    catchment_control_deltas(dplyr::bind_rows(catchment_gcm_deltas_df, catchment_pet_factor_df),
+                             target_years = transient_years)
   ),
   tar_target(
     catchment_climate_handoff,
-    write_catchment_climate_handoff(catchment_gcm_deltas_df, catchment_control_deltas_df,
+    write_catchment_climate_handoff(dplyr::bind_rows(catchment_gcm_deltas_df, catchment_pet_factor_df),
+                                    catchment_control_deltas_df,
                                     catchment_rain_factors_df, catchment_cells_df,
                                     transient_year_map),
     format = "file",
