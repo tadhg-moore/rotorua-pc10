@@ -297,17 +297,3 @@ Re-supply has been requested. Until then the project fills those three runs from
 ::: {.callout-note}
 None of the web pages reviewed (NIWA, MfE home, Daily Data, Variable Info, Core Public Dataset, MfE definitions) explain the "srad" suffix or give the PED water-balance method. The MfE definitions page was a stored copy of unknown date.
 :::
-
-# Optional: reading the NetCDF metadata
-
-Run this once the files are downloaded to confirm variable definitions (`eval: false` is set at the top of the file, so change it to run the chunk).
-
-```{python}
-import xarray as xr
-
-ds = xr.open_dataset("path/to/daily_file.nc")  # file naming for daily files is not documented; use the real file name
-print(ds)
-for name, var in ds.data_vars.items():
-    print(name, var.attrs.get("long_name"), var.attrs.get("units"), var.attrs.get("comment"))
-print(ds.attrs)
-```
