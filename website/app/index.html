@@ -16,13 +16,14 @@
   <section id="intro">
     <p class="super">Plan Change 10 · Climate</p>
     <h1>How will the Rotorua catchment’s climate change?</h1>
-    <p id="lede">Every scenario and period at once, from NIWA’s downscaled CMIP6 projections on a 5 km grid. Each small map is the catchment; colours show change since <span id="base"></span>. Pick a map to look closer.</p>
+    <p id="lede">Every scenario and period at once, from NIWA’s downscaled CMIP6 projections on a 5 km grid. Each small map is the Lake Rotorua catchment; colours show change since <span id="base"></span>. Pick a map to look closer.</p>
   </section>
 
   <section id="controls" aria-label="Controls">
     <div class="tabs" id="vars" role="tablist" aria-label="Variable"></div>
     <div class="selects">
       <label>Season<select id="season"></select></label>
+      <label>Source<select id="src"><option value="gcm">Climate models (vs 1995–2014)</option><option value="inputs">Model inputs (vs 1985–2014)</option></select></label>
       <label>Show<select id="view"><option value="change">Change</option><option value="base">Baseline value</option></select></label>
       <label>Models<select id="gcm"></select></label>
     </div>
@@ -43,13 +44,23 @@
       <p class="fine" id="f-note"></p>
     </aside>
   </div>
+
+  <section id="summary" aria-live="polite">
+    <h2>In plain words</h2>
+    <p class="fine" id="s-scope"></p>
+    <p id="s-overall"></p>
+    <ul id="s-list"></ul>
+    <p class="fine">“Agree” means the six climate models all point the same way (warmer or cooler, wetter or drier). Where they split, the change could go either way. Numbers are medians across the models; ranges show the lowest and highest model.</p>
+  </section>
 </main>
 
 <dialog id="about">
   <h2>About the numbers</h2>
-  <p><b>Source.</b> NIWA’s bias-corrected downscaled CMIP6 projections on the 5 km New Zealand grid, cropped to the Rotorua lakes catchment (112 cells). Six global climate models are shown for four scenarios (SSP1-2.6, SSP2-4.5, SSP3-7.0, SSP5-8.5).</p>
+  <p><b>Source.</b> NIWA’s bias-corrected downscaled CMIP6 projections on the 5 km New Zealand grid, cropped to the Rotorua lakes area (112 cells). The maps focus on the Lake Rotorua catchment (21 cells, solid colour, averaged for the numbers shown); the faded cells around it are the neighbouring grid cells. Six global climate models are shown for three scenarios (SSP1-2.6, SSP2-4.5, SSP3-7.0), the same ones used for the lake model runs.</p>
   <p><b>Change.</b> The average over a 20-year period minus (or as a percentage of) the average over the baseline, <span class="bl"></span>. Seasons are by calendar month: summer is December to February. Temperature and humidity changes are differences; rainfall, evaporation, solar radiation and wind are percentage changes.</p>
   <p><b>Ensemble median</b> is the middle of the six models in each cell. Black dots mark cells where fewer than 80% of the models agree on the direction of change. Choose a single model, or the spread (largest minus smallest), to see how much they differ.</p>
+  <p><b>Periods.</b> The three 20-year periods (2027–46, 2041–60, 2065–84) are the reporting periods for the lake model runs. The runs start in July 2026 and end in 2084.</p>
+  <p><b>Source.</b> “Climate models” summarises the climate models themselves, in the style of the MfE climate data portal: the 20-year period minus 1995–2014. “Model inputs” shows the monthly change factors that actually drive the catchment and lake models. These are worked out against 1985–2014 over sliding 30-year windows, then averaged here over each period, so the warming is a little larger (roughly 0.2 °C by mid-century under SSP3-7.0). They exist for the 21 catchment cells only, and the catchment model also applies rain-intensity factors that are not shown.</p>
   <p><b>Baseline value</b> is the average of the six models over the baseline period.</p>
   <p><b>Scope.</b> This viewer shows climate model output only. Lake model results will be added after the scenario runs are complete.</p>
   <button type="button" id="about-x">Close</button>
