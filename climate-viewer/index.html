@@ -8,15 +8,29 @@
 <link href="css/style.css" rel="stylesheet">
 </head><body>
 <header id="top">
-  <a class="brand" href="../index.html">Rotorua Lake Modelling</a>
-  <nav><a href="../index.html">Project site</a><a href="../climate-impact-strategy.html">Climate strategy</a><button type="button" id="about-btn" class="navlink">About the numbers</button></nav>
+  <nav>
+    <a class="brand" href="../index.html">Rotorua Lake Modelling</a>
+    <ul>
+      <li><a href="../index.html">Home</a></li>
+      <li><a href="../gantt.html">Project admin</a></li>
+      <li><a href="../data.html">Data</a></li>
+      <li><a href="../burger-2007-benthic-fluxes.html">Background info</a></li>
+      <li><a href="../rotorua-glm-config_v4.html">Model setup</a></li>
+      <li><a href="../alum-model.html">Alum model</a></li>
+      <li><a href="../aed_calibration_sa_plan.html">Sensitivity &amp; calibration</a></li>
+      <li><a href="../climate-impact-strategy.html">Climate change</a></li>
+      <li><a href="../presentations.html">Presentations</a></li>
+      <li><a href="index.html" class="active" aria-current="page">Climate viewer</a></li>
+    </ul>
+    <a class="gh" href="https://github.com/tadhg-moore/rotorua-pc10" aria-label="GitHub"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+  </nav>
 </header>
 
 <main>
   <section id="intro">
     <p class="super">Plan Change 10 · Climate</p>
     <h1>How will the Rotorua catchment’s climate change?</h1>
-    <p id="lede">Every scenario and period at once, from NIWA’s downscaled CMIP6 projections on a 5 km grid. Each small map is the Lake Rotorua catchment; colours show change since <span id="base"></span>. Pick a map to look closer.</p>
+    <p id="lede">Every scenario and period at once, from NIWA’s downscaled CMIP6 projections on a 5 km grid. Each small map is the Lake Rotorua catchment; colours show change since <span id="base"></span>. Pick a map to look closer. <button type="button" id="about-btn" class="linkbtn">About the numbers</button></p>
   </section>
 
   <section id="controls" aria-label="Controls">
@@ -29,7 +43,8 @@
     </div>
   </section>
 
-  <section id="legend" aria-label="Colour key"><div id="ramp"></div><div id="ticks"><span></span><span></span><span></span></div><p class="fine" id="leg-note"></p></section>
+  <section id="legend" aria-label="Colour key"><div id="ramp"></div><div id="ticks"><span></span><span></span><span></span></div><p class="fine" id="leg-note"></p>
+    <p class="fine" id="dotkey"><svg viewBox="0 0 54 12" width="54" height="12" aria-hidden="true"><circle cx="6" cy="6" r="3.5" fill-opacity=".47"/><circle cx="27" cy="6" r="3.5" fill-opacity=".73"/><circle cx="48" cy="6" r="3.5" fill-opacity="1"/></svg> Dots mark cells where some models disagree with the median on the direction of change: faint = 1 of 6, darker = 2, solid = an even split (3). No dot = all agree. <button type="button" class="linkbtn" id="about-dis">How this is worked out</button></p></section>
 
   <div id="layout">
     <section id="multiples" aria-label="Maps by scenario and period"><div id="grid"></div></section>
@@ -58,7 +73,8 @@
   <h2>About the numbers</h2>
   <p><b>Source.</b> NIWA’s bias-corrected downscaled CMIP6 projections on the 5 km New Zealand grid, cropped to the Rotorua lakes area (112 cells). The maps focus on the Lake Rotorua catchment (21 cells, solid colour, averaged for the numbers shown); the faded cells around it are the neighbouring grid cells. Six global climate models are shown for three scenarios (SSP1-2.6, SSP2-4.5, SSP3-7.0), the same ones used for the lake model runs.</p>
   <p><b>Change.</b> The average over a 20-year period minus (or as a percentage of) the average over the baseline, <span class="bl"></span>. Seasons are by calendar month: summer is December to February. Temperature and humidity changes are differences; rainfall, evaporation, solar radiation and wind are percentage changes.</p>
-  <p><b>Ensemble median</b> is the middle of the six models in each cell. Black dots mark cells where fewer than 80% of the models agree on the direction of change. Choose a single model, or the spread (largest minus smallest), to see how much they differ.</p>
+  <p><b>Ensemble median</b> is the middle of the six models in each cell. Choose a single model, or the spread (largest minus smallest), to see how much they differ.</p>
+  <p id="dis-help"><b>Model agreement (the dots).</b> For each cell, the six models each give a change. If the median says “warmer” (or “wetter”), the dot counts how many models say the opposite. One model out of six disagreeing gives a faint dot, two a darker one, and three (an even split, so the median is close to zero) a solid one. No dot means all six models point the same way. It measures agreement on the <em>direction</em> of change, not its size; for size, use the Spread view or the range in the focus panel. A model with exactly zero change counts as agreeing. With only six models this is a rough guide, not a probability.</p>
   <p><b>Periods.</b> The three 20-year periods (2027–46, 2041–60, 2065–84) are the reporting periods for the lake model runs. The runs start in July 2026 and end in 2084.</p>
   <p><b>Source.</b> “Climate models” summarises the climate models themselves, in the style of the MfE climate data portal: the 20-year period minus 1995–2014. “Model inputs” shows the monthly change factors that actually drive the catchment and lake models. These are worked out against 1985–2014 over sliding 30-year windows, then averaged here over each period, so the warming is a little larger (roughly 0.2 °C by mid-century under SSP3-7.0). They exist for the 21 catchment cells only, and the catchment model also applies rain-intensity factors that are not shown.</p>
   <p><b>Baseline value</b> is the average of the six models over the baseline period.</p>
@@ -66,5 +82,6 @@
   <button type="button" id="about-x">Close</button>
 </dialog>
 <div class="tip" id="tip" hidden></div>
+<p class="fine" id="credit" hidden></p>
 <script src="js/app.js"></script>
 </body></html>
