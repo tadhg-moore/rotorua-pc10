@@ -2364,31 +2364,43 @@ list(
   tar_target(
     transient_weather_seed, 42
   ),
-  # Weather pool (climate-impact-strategy.qmd): real years 1979-2025; ERA5
+  # Weather pool (climate-impact-strategy.qmd): real hydrological years
+  # HY1980-HY2026 (Jul 1979-Jun 2026), labelled by the year they end in; ERA5
   # wind and temperature before 1979 cannot be checked independently.
+  # Hydrological years since Dec 16 2026 (were calendar 1979-2025).
+  tar_target(transient_map_start_month, 7L),
   tar_target(
-    transient_pool_years,
-    intersect(1979:2025, complete_years(era5_corrected_daily_baseline))
+    transient_pool_years, {
+      d <- as.Date(era5_corrected_daily_baseline$Date)
+      n <- table(map_year_label(d, transient_map_start_month))
+      y <- as.integer(names(n))
+      full <- y[n == ifelse((y %% 4 == 0 & y %% 100 != 0) | y %% 400 == 0, 366L, 365L)]
+      intersect(1980:2026, full)
+    }
   ),
+  # Simulated map years: HY2006-HY2084 (Jul 2005-Jun 2084); the deltas stay on
+  # calendar years (transient_years).
+  tar_target(transient_map_years, 2006:2084),
   # Balanced year map (decision Dec 11 2026): each reporting window holds the
   # pool's share of ENSO phases (Oct-Mar SOI, as on enso-lake-rotorua.qmd)
   # and its catchment-mean VCSN rain within 1 % of the pool mean, so the
   # windows' recharge, inflows and loads are not skewed by the shuffle. The
   # catchment and lake models share this map.
-  # NB: the map is still on calendar years; when it moves to hydrological
-  # years (strategy checklist item 4) set start_month = 7L below and the
-  # windows to hydrological years.
+  # Map years are hydrological (Jul-Jun); SOI years (Oct-Mar) and the rain
+  # totals use the same labels.
   tar_target(enso_year_phase, soi_year_phase(soi_long)),
   tar_target(
     transient_pool_rain,
-    vcsn_annual_rain(vcsn_daily, vcsn_agents, cells = "catchment", start_month = 1L)
+    vcsn_annual_rain(vcsn_daily, vcsn_agents, cells = "catchment",
+                     start_month = transient_map_start_month)
   ),
   tar_target(
     transient_report_windows,
     # 20-year reporting periods aligned with the MfE portal where the runs
     # allow (decision Dec 16 2026): near 2027-46 (portal 2021-40; runs start
     # Jul 2026), mid 2041-60 (= portal), late 2065-84 (portal 2080-99; runs
-    # end 2084). Whole-run 2027-84 also balanced.
+    # end 2084). Whole-run 2027-84 also balanced. Hydrological years:
+    # 2027-46 = Jul 2026-Jun 2046.
     list(`2027-46` = 2027:2046, `2041-60` = 2041:2060, `2065-84` = 2065:2084,
          `2027-84` = 2027:2084)
   ),
@@ -2396,22 +2408,20 @@ list(
   # strong El Nino was under way at the branch point (ONI +2.7, SON 2026), so
   # Jul 2026-Jun 2027 takes Jul 1982-Jun 1983, the pool's strongest El Nino
   # (Oct-Mar SOI -2.58, the driest hydrological year of the El Nino years).
-  # On calendar years this needs both halves: 2026 -> 1982 (only Jul-Dec is
-  # used, the historical run covers Jan-Jun) and 2027 -> 1983. When the map
-  # moves to hydrological years this becomes c(`2027` = 1983L).
+  # Hydrological years: HY2027 (Jul 2026-Jun 2027) <- HY1983.
   tar_target(
     transient_fixed_years,
-    c(`2026` = 1982L, `2027` = 1983L)
+    c(`2027` = 1983L)
   ),
   tar_target(
     transient_year_map,
     build_transient_year_map(
-      transient_years, transient_pool_years, seed = transient_weather_seed,
+      transient_map_years, transient_pool_years, seed = transient_weather_seed,
       strata = setNames(enso_year_phase$phase, enso_year_phase$year),
       score = setNames(transient_pool_rain$rain_mm, transient_pool_rain$year),
       # 1.5 % rain: 1 % has no solution for 20-year windows (tested Dec 16)
       windows = transient_report_windows, strata_tol = 1, score_tol = 0.015,
-      fixed = transient_fixed_years)
+      fixed = transient_fixed_years, start_month = transient_map_start_month)
   ),
   tar_target(
     gcm_transient_deltas,
@@ -2513,8 +2523,15 @@ list(
   ),
   tar_target(
     catchment_control_deltas_df,
-    catchment_control_deltas(dplyr::bind_rows(catchment_gcm_deltas_df, catchment_pet_all_df),
-                             target_years = transient_years)
+    # control = 2011 change held (window 1997-2026, the reporting baseline);
+    # control2026 = today's climate (decision Dec 16 2026)
+    {
+      all_d <- dplyr::bind_rows(catchment_gcm_deltas_df, catchment_pet_all_df)
+      dplyr::bind_rows(
+        catchment_control_deltas(all_d, target_years = transient_years, year_ref = 2011),
+        catchment_control_deltas(all_d, target_years = transient_years, year_ref = 2026,
+                                 scenario = "control2026"))
+    }
   ),
   tar_target(
     catchment_climate_handoff,
@@ -2578,13 +2595,15 @@ list(
     format = "file",
     deployment = "main"
   ),
-  # 18 GCM x SSP branches + control (ensemble-median 2026 change held, as the
-  # catchment control) + nodelta (no change at all; reference only).
+  # 18 GCM x SSP branches + control (ensemble-median 2011 change held: the
+  # climate of 1997-2026, the reporting baseline; decision Dec 16 2026) +
+  # control2026 (2026 change held: today's climate) + nodelta (no change).
+  # The controls match the catchment's (catchment_control_deltas_df).
   tar_target(
     transient_delta_grid, {
       tidyr::crossing(gcm = scenario_gcm, scenario = run_scenarios) |>
-        dplyr::bind_rows(data.frame(gcm = c("ensemble-median", "none"),
-                                    scenario = c("control", "nodelta")))
+        dplyr::bind_rows(data.frame(gcm = c("ensemble-median", "ensemble-median", "none"),
+                                    scenario = c("control", "control2026", "nodelta")))
     }
   ),
   # Daily is cheap, so it keeps the default cue (always current with the
@@ -2600,7 +2619,7 @@ list(
     pattern = map(transient_delta_grid),
     iteration = "list"
   ),
-  # 80 years x 20 branches (18 + control + nodelta) disaggregated to hourly. Build explicitly with
+  # 80 years x 21 branches (18 + 2 controls + nodelta) disaggregated to hourly. Build explicitly with
   # tar_make(names = "scenario_transient_hourly_met"); after any change to the
   # daily met, tar_invalidate("scenario_transient_hourly_met") first.
   tar_target(

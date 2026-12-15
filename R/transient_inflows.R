@@ -57,8 +57,9 @@ build_transient_inflows <- function(inflows, year_map, deltas = NULL, from, to,
   inflows$Rainfall <- NULL
   from <- as.Date(from); to <- as.Date(to)
 
-  # source years that have a full inflow record
-  yrs <- as.integer(format(inflows[[1]]$Date, "%Y"))
+  # source years (map years: calendar or hydrological) with a full inflow record
+  sm <- if (is.null(year_map$start_month)) 1L else year_map$start_month[1]
+  yrs <- map_year_label(as.Date(inflows[[1]]$Date), sm)
   n <- table(yrs)
   have <- as.integer(names(n))[n == ifelse(is_leap(as.integer(names(n))), 366L, 365L)]
 
@@ -77,10 +78,8 @@ build_transient_inflows <- function(inflows, year_map, deltas = NULL, from, to,
 
   dates <- seq(from, to, by = "day")
   ty <- as.integer(format(dates, "%Y"))
-  md <- format(dates, "%m-%d")
-  src_year <- ym$source_year[match(ty, ym$target_year)]
-  if (anyNA(src_year)) stop("year_map does not cover ", from, " to ", to, call. = FALSE)
-  src_date <- as.Date(paste0(src_year, "-", md))
+  # calendar or hydrological map (start_month column of build_transient_year_map())
+  src_date <- transient_source_dates(dates, ym)
   mon <- as.integer(format(dates, "%m"))
 
   factor_for <- function(var) {

@@ -225,19 +225,23 @@ fill_pet_factor_ssp585 <- function(niwa, fao56, scenario = "ssp585") {
   dplyr::bind_rows(niwa, add[names(niwa)])
 }
 
-#' The control branch per cell: each cell's ensemble-median 2026 delta, held
+#' A control branch per cell: each cell's ensemble-median delta of one year, held
 #'
-#' Matches the lake control (climate-impact-strategy.qmd: deltas held at the
-#' 2026 ensemble-median level). The control keeps the plain monthly rain ratio.
+#' Matches the lake control ([lake_control_deltas()]). `control` holds the
+#' 2011 delta, whose 30-year window is 1997-2026, so it carries the climate of
+#' the last 30 years (decision 16 Dec 2026); `control2026` holds the 2026 delta
+#' (today's climate). Controls keep the plain monthly rain ratio.
 #'
 #' @param deltas bound `deltas` from [compute_catchment_gcm_climate()]
 #' @param target_years years to fill
 #' @param year_ref year whose deltas are held
-catchment_control_deltas <- function(deltas, target_years, year_ref = 2026) {
+#' @param scenario label of the branch
+catchment_control_deltas <- function(deltas, target_years, year_ref = 2011,
+                                     scenario = "control") {
   d <- deltas[deltas$year == year_ref, ]
   med <- stats::aggregate(delta ~ agent + variable + cmip_var + kind + month, d, stats::median)
   out <- merge(med, data.frame(year = target_years), by = NULL)
-  out$gcm <- "ensemble-median"; out$scenario <- "control"
+  out$gcm <- "ensemble-median"; out$scenario <- scenario
   out[c("agent", "gcm", "scenario", "year", "month", "variable", "cmip_var", "kind", "delta")]
 }
 
@@ -275,14 +279,16 @@ write_catchment_climate_handoff <- function(deltas, control, rain_factors, cells
           "(R/catchment_climate.R; plan: website/climate-impact-strategy.qmd)."),
     "",
     "- GCMs: NIWA's six CCAM-downscaled CMIP6 models (ACCESS-CM2, AWI-CM-1-1-MR, CNRM-CM6-1, EC-Earth3, GFDL-ESM4,",
-    "  NorESM2-MM) x SSP126/245/370 = 18 branches, plus `control`. NZESM is not used; SSP585 is set aside",
+    "  NorESM2-MM) x SSP126/245/370 = 18 branches, plus `control` and `control2026`. NZESM is not used; SSP585 is set aside",
     "  (decision 16 Dec 2026) and can be added back.",
     "- `cells.csv`: VCSN agents inside the catchment; GCM cells share the same centres (NIWA NZ5km grid).",
-    "- `year_map.csv`: target_year -> source_year. Each simulated year takes the VCSN weather of its source year; the lake model uses the same map.",
+    "- `year_map.csv`: target_year -> source_year, in **hydrological years** (July-June, labelled by the year they end in; `start_month` = 7). Simulated HY2027 (1 Jul 2026 - 30 Jun 2027) takes the VCSN weather of 1 Jul 1982 - 30 Jun 1983, same month and day. The lake model uses the same map.",
     "- `cell_monthly_deltas.parquet` / `cell_monthly_deltas_wide.csv`: per agent, GCM, scenario, year and month,",
     "  the 30-year sliding-window change against 1985-2014. `tas` and `rsds` are added (degC, W/m2);",
     "  `pr`, `sfcWind` and `hurs` are ratios (multiply). Scenario `control` = each cell's ensemble-median",
-    "  2026 delta held for every year. The no-delta run uses no deltas.",
+    "  2011 delta (30-year window 1997-2026: the climate of the last 30 years) held for every year;",
+    "  results are reported as scenario minus control, i.e. change from 1997-2026. `control2026` holds",
+    "  the 2026 delta instead (today's climate). The no-delta run uses no deltas.",
     "- `cell_rain_factors.parquet`: heavy-rain intensity factors (agent, gcm, scenario, year, season, tau, factor).",
     "  A wet day's rain is multiplied by the month's `pr` ratio x the factor at the day's quantile (tau) in the",
     "  cell's 1985-2014 VCSN wet-day distribution for its season, then renormalised so each month's mean change",

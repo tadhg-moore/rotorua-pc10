@@ -354,13 +354,18 @@ complete_years <- function(daily) {
 #' @param fixed named integer vector (names = target years, values = source
 #'   years), or NULL. Leap and non-leap years must match.
 #' @param fixed_gap minimum distance (years) before a fixed source year recurs
-#' @return data frame: target_year, source_year (balanced maps carry attribute
-#'   "balance": tries and the per-window check table)
+#' @param start_month first month of a map year: 1 = calendar years, 7 =
+#'   hydrological years (July-June) labelled by the year they end in. With 7,
+#'   a year's leap class is that of its February (the label year), so the
+#'   leap-year rule above holds unchanged. Stored in the `start_month` column
+#'   and used by [transient_source_dates()].
+#' @return data frame: target_year, source_year, start_month (balanced maps
+#'   carry attribute "balance": tries and the per-window check table)
 build_transient_year_map <- function(target_years, source_years, seed = 42,
                                      strata = NULL, score = NULL, windows = NULL,
                                      strata_tol = 1, score_tol = 0.01,
                                      max_tries = 1e5, fixed = NULL,
-                                     fixed_gap = 10) {
+                                     fixed_gap = 10, start_month = 1L) {
   is_leap <- function(y) (y %% 4 == 0 & y %% 100 != 0) | y %% 400 == 0
   if (!is.null(fixed)) {
     fy <- as.integer(names(fixed)); fixed <- as.integer(fixed)
@@ -403,7 +408,8 @@ build_transient_year_map <- function(target_years, source_years, seed = 42,
       repeat { src <- one_map(); if (fixed_ok(src)) break }
       src
     })
-    res <- data.frame(target_year = target_years, source_year = src)
+    res <- data.frame(target_year = target_years, source_year = src,
+                      start_month = as.integer(start_month))
     if (!is.null(fixed)) attr(res, "fixed") <- setNames(fixed, fy)
     return(res)
   }
@@ -455,32 +461,59 @@ build_transient_year_map <- function(target_years, source_years, seed = 42,
   if (!all(out$ch$ok))
     stop("no balanced year map in ", max_tries, " tries; loosen strata_tol or score_tol",
          call. = FALSE)
-  res <- data.frame(target_year = target_years, source_year = out$src)
+  res <- data.frame(target_year = target_years, source_year = out$src,
+                    start_month = as.integer(start_month))
   attr(res, "balance") <- list(tries = out$tries, windows = out$ch,
                                strata_tol = strata_tol, score_tol = score_tol)
   if (!is.null(fixed)) attr(res, "fixed") <- setNames(fixed, fy)
   res
 }
 
+#' Map year label of a date (calendar or hydrological year ending in the label)
+map_year_label <- function(dates, start_month = 1L) {
+  y <- as.integer(format(dates, "%Y")); m <- as.integer(format(dates, "%m"))
+  if (start_month == 1L) y else y + (m >= start_month)
+}
+
+#' Dates covered by a year map
+transient_map_dates <- function(year_map) {
+  s <- if (is.null(year_map$start_month)) 1L else year_map$start_month[1]
+  first <- min(year_map$target_year); last <- max(year_map$target_year)
+  if (s == 1L) seq(as.Date(paste0(first, "-01-01")), as.Date(paste0(last, "-12-31")), by = "day")
+  else seq(as.Date(sprintf("%d-%02d-01", first - 1L, s)),
+           as.Date(sprintf("%d-%02d-01", last, s)) - 1, by = "day")
+}
+
+#' Source date of each target date under a year map
+#'
+#' Same month and day, shifted by (source - target) years of the map year that
+#' holds the date. Works for calendar (`start_month` 1) and hydrological maps.
+transient_source_dates <- function(dates, year_map) {
+  s <- if (is.null(year_map$start_month)) 1L else year_map$start_month[1]
+  lab <- map_year_label(dates, s)
+  src <- year_map$source_year[match(lab, year_map$target_year)]
+  if (anyNA(src)) stop("year_map does not cover ", min(dates[is.na(src)]), call. = FALSE)
+  y <- as.integer(format(dates, "%Y")) + (src - lab)
+  as.Date(paste0(y, format(dates, "-%m-%d")))
+}
+
 #' Stitch the ERA5 daily baseline into a continuous series on target dates
 #'
 #' @param baseline bias-corrected daily baseline (one row per day)
-#' @param year_map output of [build_transient_year_map()]
+#' @param year_map output of [build_transient_year_map()] (calendar or
+#'   hydrological years, from its `start_month` column)
 build_transient_weather <- function(baseline, year_map) {
-  yr <- as.integer(format(baseline$Date, "%Y"))
-  md <- format(baseline$Date, "%m-%d")
+  dates <- transient_map_dates(year_map)
+  src <- transient_source_dates(dates, year_map)
+  i <- match(src, as.Date(baseline$Date))
+  if (anyNA(i)) stop("baseline lacks source dates, e.g. ", src[is.na(i)][1], call. = FALSE)
+  out <- baseline[i, , drop = FALSE]
   tz <- attr(baseline$Date, "tzone")
-  lapply(seq_len(nrow(year_map)), function(i) {
-    sel <- yr == year_map$source_year[i]
-    src <- baseline[sel, , drop = FALSE]
-    new_date <- paste0(year_map$target_year[i], "-", md[sel])
-    src$Date <- if (inherits(baseline$Date, "POSIXct")) {
-      as.POSIXct(new_date, tz = if (is.null(tz) || !nzchar(tz)) "UTC" else tz)
-    } else {
-      as.Date(new_date)
-    }
-    src
-  }) |> dplyr::bind_rows()
+  out$Date <- if (inherits(baseline$Date, "POSIXct")) {
+    as.POSIXct(format(dates), tz = if (is.null(tz) || !nzchar(tz)) "UTC" else tz)
+  } else dates
+  rownames(out) <- NULL
+  out
 }
 
 #' Apply year-varying monthly deltas to a stitched weather series
@@ -516,17 +549,20 @@ apply_transient_deltas_to_baseline <- function(weather, deltas, lat, lon, elev, 
   .finalise_delta_met(out, lat, lon, elev, tz)
 }
 
-#' Lake control deltas: the 2026 change held
+#' Lake control deltas: one year's change held
 #'
 #' Median over all GCM x SSP branches of each variable's `year_ref` monthly
 #' delta, repeated for every target year. Same definition as
 #' [catchment_control_deltas()], so the lake and catchment controls match.
-lake_control_deltas <- function(deltas_df, target_years, year_ref = 2026) {
+#' `year_ref = 2011` (window 1997-2026) gives the climate of the last 30
+#' years, the reporting baseline (decision 16 Dec 2026); 2026 gives today's.
+lake_control_deltas <- function(deltas_df, target_years, year_ref = 2011,
+                                scenario = "control") {
   d <- as.data.frame(deltas_df[deltas_df$year == year_ref, c("variable", "kind", "month", "delta")])
   if (!nrow(d)) stop("no deltas for year ", year_ref, call. = FALSE)
   med <- stats::aggregate(delta ~ variable + kind + month, d, stats::median)
   out <- merge(med, data.frame(year = target_years), by = NULL)
-  out$gcm <- "ensemble-median"; out$scenario <- "control"
+  out$gcm <- "ensemble-median"; out$scenario <- scenario
   out[c("gcm", "scenario", "year", "month", "variable", "kind", "delta")]
 }
 
@@ -536,8 +572,9 @@ lake_control_deltas <- function(deltas_df, target_years, year_ref = 2026) {
 #' @param year_map output of [build_transient_year_map()]
 #' @param deltas_df all GCMs/scenarios of [compute_gcm_transient_deltas()]
 #' @param gcm,scenario which trajectory. `scenario = "control"` holds the
-#'   ensemble-median 2026 change every year (as [catchment_control_deltas()]
-#'   does for the catchment); `scenario = "nodelta"` applies no change at all.
+#'   ensemble-median 2011 change (climate of 1997-2026) every year,
+#'   `"control2026"` the 2026 change (as [catchment_control_deltas()] does for
+#'   the catchment); `scenario = "nodelta"` applies no change at all.
 #' @param rain_factors_df all GCMs/scenarios of [compute_rain_quantile_factors()]
 #'   (columns gcm, scenario, year, season, tau, factor), or `NULL` for plain monthly
 #'   rain ratios. A branch with no factors (NZESM: interpolated daily rain) falls back
@@ -545,17 +582,19 @@ lake_control_deltas <- function(deltas_df, target_years, year_ref = 2026) {
 #' @param rain_ref [rain_obs_reference()] of `baseline`
 build_transient_daily_met <- function(baseline, year_map, deltas_df, gcm, scenario,
                                       lat, lon, elev, tz,
-                                      rain_factors_df = NULL, rain_ref = NULL) {
+                                      rain_factors_df = NULL, rain_ref = NULL,
+                                      control_ref_years = c(control = 2011L, control2026 = 2026L)) {
   weather <- build_transient_weather(baseline, year_map)
   d <- if (identical(scenario, "nodelta")) {
     NULL
-  } else if (identical(scenario, "control")) {
-    lake_control_deltas(deltas_df, target_years = unique(deltas_df$year))
+  } else if (scenario %in% names(control_ref_years)) {
+    lake_control_deltas(deltas_df, target_years = unique(deltas_df$year),
+                        year_ref = control_ref_years[[scenario]], scenario = scenario)
   } else {
     deltas_df[deltas_df$gcm == gcm & deltas_df$scenario == scenario, ]
   }
   # control rain: plain monthly ratio (no GCM's intensity factors), as for the catchment
-  rf <- if (is.null(rain_factors_df) || scenario %in% c("control", "nodelta")) NULL else
+  rf <- if (is.null(rain_factors_df) || scenario %in% c(names(control_ref_years), "nodelta")) NULL else
     rain_factors_df[rain_factors_df$gcm == gcm & rain_factors_df$scenario == scenario, ]
   apply_transient_deltas_to_baseline(weather, d, lat, lon, elev, tz,
                                      rain_factors = rf, rain_ref = rain_ref)
