@@ -71,8 +71,11 @@
   function cellVal(d, k, ssp, p) {
     if (S.view === "base") return { val: d.base[S.se][k], dis: false };
     const a = cellGcm(d, ssp, p, S.se, k);
-    if (S.g === "median") { const m = median(a), b = a.filter(ok); const agree = m === null ? 1 : b.filter(x => Math.sign(x) === Math.sign(m) || x === 0).length / b.length;
-      return { val: m, dis: m !== null && agree < 0.8 }; }
+    if (S.g === "median") { const m = median(a), b = a.filter(ok);
+      // dis: how many models point the opposite way to the median (0 = all agree; zero change counts as agreeing)
+      const pos = b.filter(x => x > 0).length, neg = b.filter(x => x < 0).length;
+      const dis = m === null ? 0 : m > 0 ? neg : m < 0 ? pos : Math.min(pos, neg);
+      return { val: m, dis, n: b.length }; }
     if (S.g === "spread") { const b = a.filter(ok); return { val: b.length ? Math.max(...b) - Math.min(...b) : null, dis: false }; }
     const i = d.gcms.indexOf(S.g); return { val: i < 0 ? null : a[i], dis: false };
   }
@@ -123,16 +126,27 @@
     outline = rings.map(r => "M" + r.map(c => `${px(c[0])} ${py(c[1])}`).join("L") + "Z").join("");
   } catch (e) { console.warn("no lake outline", e); }
 
+  // dot opacity grows with the share of models that disagree: 1 of 6 faint, 3 of 6 (an even split) solid
+  const disOp = r => Math.min(1, .2 + .8 * r.dis / (r.n / 2));
+  // optional fixed basemap (img/basemap.png, see R/build_climate_basemap.R), drawn under the cells
+  let bm = "";
+  try {
+    const b = await json("img/basemap.json");
+    const [x0, y0, x1, y1] = b.bbox;
+    bm = `<image class="bm" href="${b.file}" x="${px(x0)}" y="${py(y1)}" width="${((x1 - x0) * KX).toFixed(4)}" height="${(y1 - y0).toFixed(4)}" preserveAspectRatio="none"/>`;
+    $("#credit").textContent = b.attribution; $("#credit").hidden = false; document.body.classList.add("has-bm");
+  } catch (e) { /* no basemap: plain cells */ }
+
   function mapSVG(d, c, ssp, p, big) {
     let cells = "", dots = "";
     for (let k = 0; k < N; k++) {
       if (!inView(k)) continue;
       const r = cellVal(d, k, ssp, p), x = px(man.cells.lon[k] - H), y = py(man.cells.lat[k] + H);
       cells += `<rect class="cell${isCatch(k) ? "" : " out"}" data-k="${k}" x="${x}" y="${y}" width="${(CS * KX).toFixed(4)}" height="${CS}" fill="${r.val === null ? "#eee" : c.f(r.val)}"/>`;
-      if (r.dis && isCatch(k)) dots += `<circle class="dis" cx="${px(man.cells.lon[k])}" cy="${py(man.cells.lat[k])}" r="${big ? .0075 : .008}"/>`;
+      if (r.dis && isCatch(k)) dots += `<circle class="dis" cx="${px(man.cells.lon[k])}" cy="${py(man.cells.lat[k])}" r="${big ? .0042 : .0036}" fill-opacity="${disOp(r).toFixed(2)}"/>`;
     }
     const pin = S.pin !== null ? `<rect class="pin" x="${px(man.cells.lon[S.pin] - H)}" y="${py(man.cells.lat[S.pin] + H)}" width="${(CS * KX).toFixed(4)}" height="${CS}"/>` : "";
-    return `<svg viewBox="0 0 ${W.toFixed(4)} ${HT.toFixed(4)}" data-s="${ssp}" data-p="${p}" role="img" aria-label="${big ? "Map of the catchment" : SSP[ssp]?.[0] + ", " + p}">${cells}${dots}<path class="lakepoly" d="${outline}"/>${pin}</svg>`;
+    return `<svg viewBox="0 0 ${W.toFixed(4)} ${HT.toFixed(4)}" data-s="${ssp}" data-p="${p}" role="img" aria-label="${big ? "Map of the catchment" : SSP[ssp]?.[0] + ", " + p}">${bm}${cells}${dots}<path class="lakepoly" d="${outline}"/>${pin}</svg>`;
   }
 
   // ---- controls
@@ -146,7 +160,7 @@
   $("#view").onchange = e => { S.view = e.target.value; render(); };
   $("#src").onchange = e => { S.src = e.target.value; render(); };
   $("#base").textContent = man.baseline; document.querySelectorAll(".bl").forEach(e => e.textContent = man.baseline);
-  const about = $("#about"); $("#about-btn").onclick = () => about.showModal(); $("#about-x").onclick = () => about.close();
+  const about = $("#about"); $("#about-btn").onclick = () => about.showModal(); $("#about-x").onclick = () => about.close(); $("#about-dis").onclick = () => { about.showModal(); $("#dis-help").scrollIntoView({ block: "center" }); };
   about.addEventListener("click", e => { if (e.target === about) about.close(); });
 
   // hover value on any cell; click a cell in the large map to pin it
@@ -155,7 +169,7 @@
     const r = e.target.closest?.("rect.cell"); if (!r || !cur) { tip.hidden = true; return; }
     const svg = r.ownerSVGElement, c = cellVal(cur, +r.dataset.k, svg.dataset.s, svg.dataset.p);
     tip.hidden = false; tip.style.left = e.clientX + "px"; tip.style.top = e.clientY + "px";
-    tip.textContent = `${fmt(c.val, cur)} ${unitOf(cur)}${c.dis ? " · models disagree" : ""}`;
+    tip.textContent = `${fmt(c.val, cur)} ${unitOf(cur)}${c.dis ? ` · ${c.dis} of ${c.n} models disagree on the direction` : ""}`;
   });
   $("#f-map").addEventListener("click", e => { const r = e.target.closest("rect.cell"); if (!r) return; const k = +r.dataset.k; S.pin = S.pin === k ? null : k; render(); });
 
@@ -170,8 +184,9 @@
     $("#ramp").style.background = `linear-gradient(90deg,${[...Array(11).keys()].map(i => c.f(c.lo + (c.hi - c.lo) * i / 10)).join(",")})`;
     const t = $("#ticks").children; t[0].textContent = fmt(c.lo, d); t[1].textContent = c.mid === 0 ? "0" : ""; t[2].textContent = fmt(c.hi, d) + " " + u;
     $("#leg-note").textContent = (base ? `Average ${d.label.toLowerCase()}, ${man.baseline}` : S.g === "spread" ? "Largest minus smallest model change" : `Change in ${d.label.toLowerCase()} since ${baseLab(d)}`)
-      + (!base && S.g === "median" ? ". Black dots: models disagree on the direction." : ".")
+      + "."
       + (useInputs(d) ? " Model inputs exist for the catchment cells only." : "");
+    $("#dotkey").hidden = base || S.g !== "median";
     $("#base").textContent = baseLab(d); $("#src").value = S.src; $("#src").disabled = base || !d.inputs;
     // small multiples
     const g = $("#grid"), kids = [el("div")];

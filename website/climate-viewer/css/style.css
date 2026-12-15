@@ -17,12 +17,18 @@ button,select{font:inherit;color:inherit;cursor:pointer}
 .fine{font-size:13px;color:var(--soft)}
 .super{font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--soft)}
 
-/* top bar, like the Quarto navbar */
-#top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px max(18px,4vw);border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:20}
-.brand{font-weight:700;font-size:18px;color:var(--ink);text-decoration:none}
-#top nav{display:flex;gap:20px;align-items:center}
-#top nav a,.navlink{color:var(--soft);text-decoration:none;font-size:15px;background:none;border:0;padding:0}
-#top nav a:hover,.navlink:hover{color:var(--hover)}
+/* top bar: the Quarto site's navbar (red, black Source Sans links, same item order) */
+#top{background:var(--red);position:sticky;top:0;z-index:20}
+#top nav{display:flex;align-items:center;padding:8.5px 4px;flex-wrap:wrap}
+#top ul{display:flex;flex-wrap:wrap;list-style:none;margin:0 auto 0 0;padding:0}
+#top a{color:#000;text-decoration:none}
+#top .brand{font-size:20px;font-weight:400;padding:5px 10px;white-space:nowrap}
+#top ul a{display:block;font-size:16px;padding:8.5px 5px;white-space:nowrap}
+#top ul a:hover,#top .gh:hover,#top .brand:hover{color:#fff}
+#top ul a.active{font-weight:600}
+#top .gh{padding:8.5px 8px;display:flex}
+.linkbtn{background:none;border:0;padding:0;color:var(--blue);text-decoration:underline;font-size:inherit;cursor:pointer}
+.linkbtn:hover{color:var(--hover)}
 
 main{width:min(1240px,100%);margin:0 auto;padding:28px max(18px,4vw) 60px}
 #intro{margin-bottom:18px}
@@ -62,7 +68,14 @@ svg .cell{shape-rendering:crispEdges}
 svg .cell.out{opacity:.3}
 svg .cell:hover{stroke:#000;stroke-width:1.5px;vector-effect:non-scaling-stroke}
 svg .lakepoly{fill:#0072B2;fill-opacity:.22;stroke:#0072B2;stroke-width:2px;vector-effect:non-scaling-stroke;pointer-events:none}
-svg .dis{fill:#000;opacity:.75;pointer-events:none}
+svg .dis{fill:#000;pointer-events:none}
+svg .bm{pointer-events:none}
+body.has-bm svg .cell:not(.out){fill-opacity:.62}
+body.has-bm svg .cell.out{opacity:.18}
+#dotkey{max-width:70ch;margin-top:4px}
+#dotkey svg{vertical-align:middle;margin-right:6px}
+#dotkey svg circle{fill:#000}
+#credit{margin:28px max(18px,4vw) 18px;text-align:right}
 svg .pin{fill:none;stroke:var(--red);stroke-width:2.5px;vector-effect:non-scaling-stroke;pointer-events:none}
 
 /* focus panel */
@@ -100,7 +113,6 @@ dialog p{margin:10px 0}
 #controls{position:static}
 }
 @media(max-width:600px){
-#top nav a{display:none}
 #grid{grid-template-columns:3.6em repeat(3,minmax(0,1fr));gap:6px}
 .tile{padding:2px}
 .tile .tv{font-size:12px}

@@ -1,8 +1,8 @@
 #' Export the gridded CMIP6 climate change for the web viewer
 #'
 #' Writes one small JSON file per variable (plus `manifest.json` and
-#' `boundary.geojson`) into `website/app/data/climate/`, read by the viewer in
-#' `website/app/`. Change is per grid cell (the NIWA 5 km grid cropped to the
+#' `boundary.geojson`) into `website/climate-viewer/data/climate/`, read by the viewer in
+#' `website/climate-viewer/`. Change is per grid cell (the NIWA 5 km grid cropped to the
 #' Rotorua catchment), per GCM, SSP, future period and season, relative to a
 #' historical base period. It uses the same definitions as
 #' [portal_climate_summary_gcm()]: seasons by calendar month with each month

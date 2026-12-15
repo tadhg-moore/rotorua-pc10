@@ -2568,12 +2568,12 @@ list(
   ),
   #* Climate viewer data ----
   # Per-cell change (GCM x SSP x portal period x season) for the web viewer in
-  # website/app/ (R/export_climate_grid.R). Same definitions as the portal
+  # website/climate-viewer/ (R/export_climate_grid.R). Same definitions as the portal
   # summary above; base period 1995-2014.
   tar_target(
     climate_grid_export,
     export_climate_grid(c(cmip6_files, niwa_pet_files),
-                        out_dir = here::here("website", "app", "data", "climate"),
+                        out_dir = here::here("website", "climate-viewer", "data", "climate"),
                         gcms = scenario_gcm, scenarios = run_scenarios,
                         periods = PORTAL_PERIODS$run,   # 2027-46, 2041-60, 2065-84 (the runs' reporting periods)
                         catchment_cells = catchment_cells_df,
