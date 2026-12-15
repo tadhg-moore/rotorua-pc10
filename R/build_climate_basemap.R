@@ -10,12 +10,12 @@
 #' attribution the viewer shows, and do not re-run it more often than needed.
 #'
 #' @param viewer_dir the viewer folder
-#' @param provider a `maptiles` provider name, e.g. "CartoDB.Positron" (light,
-#'   OSM data) or "OpenStreetMap" (standard OSM style)
+#' @param provider a `maptiles` provider name, e.g. "Esri.WorldGrayCanvas" (pale
+#'   grey) or "OpenStreetMap" (standard OSM style). CARTO's free tiles now need a key.
 #' @param zoom tile zoom level (12 is about 40 m per pixel here)
 #' @param margin degrees added around the catchment cells
 build_climate_basemap <- function(viewer_dir = here::here("website", "climate-viewer"),
-                                  provider = "CartoDB.Positron", zoom = 12, margin = 0.2) {
+                                  provider = "Esri.WorldGrayCanvas", zoom = 12, margin = 0.2) {
   man <- jsonlite::read_json(file.path(viewer_dir, "data", "climate", "manifest.json"),
                              simplifyVector = TRUE)
   ok <- as.logical(man$cells$catchment)
@@ -35,9 +35,10 @@ build_climate_basemap <- function(viewer_dir = here::here("website", "climate-vi
   cc <- terra::crds(corners)
   jsonlite::write_json(list(file = "img/basemap.png",
                             bbox = c(min(cc[, 1]), min(cc[, 2]), max(cc[, 1]), max(cc[, 2])),
-                            attribution = if (provider == "OpenStreetMap")
-                              "© OpenStreetMap contributors"
-                            else "© OpenStreetMap contributors © CARTO"),
+                            attribution = switch(provider,
+                              OpenStreetMap = "© OpenStreetMap contributors",
+                              Esri.WorldGrayCanvas = "Tiles © Esri — Esri, DeLorme, NAVTEQ",
+                              "© OpenStreetMap contributors © CARTO")),
                        file.path(viewer_dir, "img", "basemap.json"), auto_unbox = TRUE, digits = 6)
   invisible(file.path(viewer_dir, "img", "basemap.png"))
 }
