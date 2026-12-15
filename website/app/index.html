@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en-NZ"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotorua climate viewer</title>
+<link rel="icon" href="../www/favicon.ico">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head><body>
+<header id="top">
+  <a class="brand" href="../index.html">Rotorua Lake Modelling</a>
+  <nav><a href="../index.html">Project site</a><a href="../climate-impact-strategy.html">Climate strategy</a><button type="button" id="about-btn" class="navlink">About the numbers</button></nav>
+</header>
+
+<main>
+  <section id="intro">
+    <p class="super">Plan Change 10 · Climate</p>
+    <h1>How will the Rotorua catchment’s climate change?</h1>
+    <p id="lede">Every scenario and period at once, from NIWA’s downscaled CMIP6 projections on a 5 km grid. Each small map is the catchment; colours show change since <span id="base"></span>. Pick a map to look closer.</p>
+  </section>
+
+  <section id="controls" aria-label="Controls">
+    <div class="tabs" id="vars" role="tablist" aria-label="Variable"></div>
+    <div class="selects">
+      <label>Season<select id="season"></select></label>
+      <label>Show<select id="view"><option value="change">Change</option><option value="base">Baseline value</option></select></label>
+      <label>Models<select id="gcm"></select></label>
+    </div>
+  </section>
+
+  <section id="legend" aria-label="Colour key"><div id="ramp"></div><div id="ticks"><span></span><span></span><span></span></div><p class="fine" id="leg-note"></p></section>
+
+  <div id="layout">
+    <section id="multiples" aria-label="Maps by scenario and period"><div id="grid"></div></section>
+    <aside id="focus" aria-live="polite">
+      <p class="super" id="f-kicker"></p>
+      <h2 id="f-title"></h2>
+      <p id="f-val"></p>
+      <div id="f-map"></div>
+      <p class="fine" id="f-hint">Click a square to look at that cell on its own.</p>
+      <h3>By climate model</h3>
+      <div id="models"></div>
+      <p class="fine" id="f-note"></p>
+    </aside>
+  </div>
+</main>
+
+<dialog id="about">
+  <h2>About the numbers</h2>
+  <p><b>Source.</b> NIWA’s bias-corrected downscaled CMIP6 projections on the 5 km New Zealand grid, cropped to the Rotorua lakes catchment (112 cells). Six global climate models are shown for four scenarios (SSP1-2.6, SSP2-4.5, SSP3-7.0, SSP5-8.5).</p>
+  <p><b>Change.</b> The average over a 20-year period minus (or as a percentage of) the average over the baseline, <span class="bl"></span>. Seasons are by calendar month: summer is December to February. Temperature and humidity changes are differences; rainfall, evaporation, solar radiation and wind are percentage changes.</p>
+  <p><b>Ensemble median</b> is the middle of the six models in each cell. Black dots mark cells where fewer than 80% of the models agree on the direction of change. Choose a single model, or the spread (largest minus smallest), to see how much they differ.</p>
+  <p><b>Baseline value</b> is the average of the six models over the baseline period.</p>
+  <p><b>Scope.</b> This viewer shows climate model output only. Lake model results will be added after the scenario runs are complete.</p>
+  <button type="button" id="about-x">Close</button>
+</dialog>
+<div class="tip" id="tip" hidden></div>
+<script src="js/app.js"></script>
+</body></html>

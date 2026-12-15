@@ -255,7 +255,7 @@ targets::tar_make(names = "scenario_transient_hourly_met")
 
 ## 6. Approaches to building future forcing, illustrated
 
-The figures below are built from the pipeline's own targets (`era5_corrected_daily_baseline`, `gcm_monthly_deltas_df`, `gcm_transient_deltas_df`, `transient_year_map`, `gcm_point_data_std_df`). They use annual-mean air temperature and the two GCMs at the ends of the warming range under SSP585 (`NorESM2-MM`, low; `ACCESS-CM2`, high). Each figure reads the current targets store, so it follows the weather pool and reference period as they are rebuilt.
+The figures below are built from the pipeline's own targets (`era5_corrected_daily_baseline`, `gcm_monthly_deltas_df`, `gcm_transient_deltas_df`, `transient_year_map`, `gcm_point_data_std_df`). They use annual-mean air temperature and the two GCMs at the ends of the warming range under the highest-emission scenario in the store (named below the setup code). Each figure reads the current targets store, so it follows the weather pool and reference period as they are rebuilt.
 
 ```{r}
 #| label: fig-data
@@ -286,9 +286,18 @@ inflow_rng  <- range(as.Date(inflows$date))
 paired_years <- seq(as.integer(format(inflow_rng[1], "%Y")) + 1,
                     as.integer(format(inflow_rng[2], "%Y")) - 1)
 
-gcm_pair <- c(low = "NorESM2-MM", high = "ACCESS-CM2")
-scn <- "ssp585"
-gcm_cols <- c("NorESM2-MM" = "#2c7fb8", "ACCESS-CM2" = "#d95f0e")
+# Scenario: the highest-emission one that the transient deltas hold (ssp585 when it is
+# in the store, otherwise the highest scenario the runs use, e.g. ssp370).
+scn <- if ("ssp585" %in% tdeltas$scenario) "ssp585" else
+  tail(sort(intersect(unique(tdeltas$scenario), unique(deltas$scenario))), 1)
+scn_lab <- toupper(scn)
+# The two GCMs at the ends of the 2071-2100 warming range under that scenario
+warm <- deltas |>
+  filter(scenario == scn, window == "2071-2100", variable == "MET_tmpair",
+         gcm %in% unique(tdeltas$gcm)) |>
+  group_by(gcm) |> summarise(d = mean(delta), .groups = "drop") |> arrange(d)
+gcm_pair <- c(low = warm$gcm[1], high = warm$gcm[nrow(warm)])
+gcm_cols <- setNames(c("#2c7fb8", "#d95f0e"), gcm_pair)
 
 # Apply monthly (or year-by-month, for transient) deltas to a daily baseline,
 # using the same add / ratio rule as apply_gcm_delta_to_baseline()
@@ -304,6 +313,8 @@ shift_daily <- function(dat, d, by_year = FALSE) {
   out
 }
 ```
+
+The scenario shown is **`r scn_lab`**, with `r gcm_pair[["low"]]` (lowest warming by 2071--2100) and `r gcm_pair[["high"]]` (highest).
 
 **Which ERA5 years are used for what.** The delta method adds a GCM's future-minus-reference change to ERA5 weather. For the slices the ERA5 baseline is the GCM reference period itself (orange), so both describe the same climate. The transient runs draw weather years from the part of the record that has a paired inflow series (blue). The rest of the record is used for variability and hindcast checks only.
 
@@ -330,7 +341,7 @@ ggplot(base_yr, aes(year, temp)) +
 
 ```{r}
 #| label: fig-weather
-#| fig-cap: "Daily air temperature for one ERA5 year, unchanged and with the 2071–2100 SSP585 monthly deltas of the lowest- and highest-warming GCM applied."
+#| fig-cap: !expr 'paste0("Daily air temperature for one ERA5 year, unchanged and with the 2071–2100 ", scn_lab, " monthly deltas of the lowest- and highest-warming GCM applied.")'
 #| fig-width: 8
 #| fig-height: 3.8
 
@@ -358,7 +369,7 @@ bind_rows(mutate(d0, series = "ERA5 baseline"), shifted) |>
 
 ```{r}
 #| label: fig-approaches
-#| fig-cap: "Annual mean air temperature under three ways of building future forcing (SSP585, lowest and highest-warming GCM). Grey: bias-corrected ERA5. In B the 30 baseline weather years are placed at each window's dates for illustration only; the model keeps the original ERA5 dates."
+#| fig-cap: !expr 'paste0("Annual mean air temperature under three ways of building future forcing (", scn_lab, ", lowest and highest-warming GCM). Grey: bias-corrected ERA5. In B the 30 baseline weather years are placed at the dates of each window for illustration only; the model keeps the original ERA5 dates.")'
 #| fig-width: 8
 #| fig-height: 8
 
@@ -416,11 +427,11 @@ ggplot() +
 
 ```{r}
 #| label: fig-signal
-#| fig-cap: "Distribution of annual mean air temperature and annual rainfall (as a percentage of the baseline-period mean) for the baseline and for each SSP245 and SSP585 window; each box pools the 30 baseline weather years across all GCMs."
+#| fig-cap: !expr 'paste0("Distribution of annual mean air temperature and annual rainfall (as a percentage of the baseline-period mean) for the baseline and for each SSP245 and ", scn_lab, " window; each box pools the 30 baseline weather years across all GCMs.")'
 #| fig-width: 8
 #| fig-height: 6
 
-sig <- lapply(c("ssp245", "ssp585"), function(sc) {
+sig <- lapply(c("ssp245", scn), function(sc) {
   lapply(names(windows), function(w) {
     lapply(unique(deltas$gcm), function(g) {
       d <- deltas |> filter(gcm == g, scenario == sc, window == w)
@@ -434,7 +445,7 @@ sig <- lapply(c("ssp245", "ssp585"), function(sc) {
 b30 <- base_30 |> group_by(year) |>
   summarise(temp = mean(MET_tmpair), rain = sum(MET_pprain), .groups = "drop") |>
   mutate(grp = "baseline")
-lv <- c("baseline", paste(rep(c("ssp245", "ssp585"), each = 3), names(windows), sep = "\n"))
+lv <- c("baseline", paste(rep(c("ssp245", scn), each = 3), names(windows), sep = "\n"))
 bind_rows(b30, sig) |>
   mutate(rain = 100 * rain / mean(b30$rain), grp = factor(grp, lv)) |>
   pivot_longer(c(temp, rain), names_to = "metric") |>
