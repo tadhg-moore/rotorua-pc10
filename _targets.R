@@ -597,6 +597,15 @@ list(
   tar_target(
     cmip_scenarios, c("ssp126", "ssp245", "ssp370", "ssp585")
   ),
+  # GCMs for the scenario runs (lake transient branches, catchment hand-off,
+  # catchment-to-lake chain): NIWA's six CCAM-downscaled CMIP6 GCMs. NZESM
+  # (non-CMIP6, UM-downscaled, no PET, no SSP585, uncorrected hurs/rsds/
+  # sfcWind) is dropped from the scenario runs (decision Dec 16 2026) but kept
+  # in cmip_gcm for the GCM evaluation pages. The expensive per-GCM targets
+  # still map over cmip_gcm; NZESM is filtered out where they are combined.
+  tar_target(
+    scenario_gcm, setdiff(cmip_gcm, "NZESM")
+  ),
   
   tar_target(
     all_scenarios , c("historical", cmip_scenarios)
@@ -2401,7 +2410,8 @@ list(
     iteration = "list"
   ),
   tar_target(
-    gcm_transient_deltas_df, dplyr::bind_rows(gcm_transient_deltas)
+    gcm_transient_deltas_df,
+    dplyr::filter(dplyr::bind_rows(gcm_transient_deltas), gcm %in% scenario_gcm)
   ),
   # Heavy-rain intensification on top of the monthly rain ratio (R/rain_intensity.R):
   # each GCM's change at each wet-day quantile, same window and reference as the deltas.
@@ -2422,8 +2432,9 @@ list(
   # intensity factors) for every VCSN cell in the catchment; the GCM cells share
   # the VCSN centres (R/catchment_climate.R). One branch per GCM x cell
   # (~80 s each, 147 branches). The catchment model takes rain and VCSN Penman
-  # PET only: PET gets a monthly FAO-56 factor from the GCM's tas, rsds, hurs and
-  # sfcWind (decision Dec 15 2026, catchment_pet_factor_df).
+  # PET only: PET gets a monthly factor from NIWA's downscaled PET (PETsrad,
+  # decision Dec 16 2026, catchment_pet_factor_df); the FAO-56 factor from the
+  # GCM's tas, rsds, hurs and sfcWind is the sensitivity (Dec 15).
   tar_target(catchment_cells_df, catchment_cells(vcsn_agents)),
   tar_target(catchment_cell_id, catchment_cells_df$agent),
   tar_target(
@@ -2437,24 +2448,59 @@ list(
   ),
   tar_target(
     catchment_gcm_deltas_df,
-    dplyr::bind_rows(lapply(catchment_gcm_climate, `[[`, "deltas"))
+    dplyr::filter(dplyr::bind_rows(lapply(catchment_gcm_climate, `[[`, "deltas")),
+                  gcm %in% scenario_gcm)
   ),
   tar_target(
     catchment_rain_factors_df,
-    dplyr::bind_rows(lapply(catchment_gcm_climate, `[[`, "rain_factors"))
+    dplyr::filter(dplyr::bind_rows(lapply(catchment_gcm_climate, `[[`, "rain_factors")),
+                  gcm %in% scenario_gcm)
+  ),
+  # FAO-56 factor from the GCM's own variables: kept as the PET-method
+  # sensitivity (handed off as `pet_fao56`) and used to fill missing SSP585.
+  tar_target(
+    catchment_pet_fao56_df,
+    catchment_pet_factor(catchment_gcm_deltas_df, catchment_cells_df, elev = lake_meta$elevation)
+  ),
+  # NIWA's downscaled daily PET (PETsrad, added Dec 16 2026): the production
+  # PET factor (`pet`). Files sit beside the other CMIP6 files (synced by
+  # cmip6_files in CI). SSP585 for ACCESS-CM2, AWI-CM-1-1-MR and CNRM-CM6-1
+  # is damaged at source: filled from the FAO-56 factor, flagged in `source`.
+  tar_target(
+    niwa_pet_files, {
+      cmip6_files
+      list.files(here::here("data", "processed", "rotorua_lakes_cmip6"),
+                 "^PETsrad_.*\\.nc$", full.names = TRUE)
+    },
+    format = "file"
+  ),
+  tar_target(
+    catchment_pet_niwa,
+    catchment_pet_factor_niwa(cmip_gcm, niwa_pet_files, catchment_cells_df,
+                              scenarios = cmip_scenarios, ref_years = scenario_ref_years,
+                              target_years = transient_years,
+                              window_length = transient_window_length),
+    pattern = map(cmip_gcm),
+    iteration = "list"
   ),
   tar_target(
     catchment_pet_factor_df,
-    catchment_pet_factor(catchment_gcm_deltas_df, catchment_cells_df, elev = lake_meta$elevation)
+    fill_pet_factor_ssp585(dplyr::bind_rows(catchment_pet_niwa), catchment_pet_fao56_df)
+  ),
+  tar_target(
+    catchment_pet_all_df,
+    dplyr::bind_rows(catchment_pet_factor_df,
+                     transform(catchment_pet_fao56_df, variable = "MET_pet_fao56",
+                               cmip_var = "pet_fao56", source = "fao56"))
   ),
   tar_target(
     catchment_control_deltas_df,
-    catchment_control_deltas(dplyr::bind_rows(catchment_gcm_deltas_df, catchment_pet_factor_df),
+    catchment_control_deltas(dplyr::bind_rows(catchment_gcm_deltas_df, catchment_pet_all_df),
                              target_years = transient_years)
   ),
   tar_target(
     catchment_climate_handoff,
-    write_catchment_climate_handoff(dplyr::bind_rows(catchment_gcm_deltas_df, catchment_pet_factor_df),
+    write_catchment_climate_handoff(dplyr::bind_rows(catchment_gcm_deltas_df, catchment_pet_all_df),
                                     catchment_control_deltas_df,
                                     catchment_rain_factors_df, catchment_cells_df,
                                     transient_year_map),
@@ -2474,8 +2520,7 @@ list(
   ),
   tar_target(
     transient_delta_grid, {
-      tidyr::crossing(gcm = cmip_gcm, scenario = cmip_scenarios) |>
-        dplyr::filter(!(scenario == "ssp585" & gcm == "NZESM")) |>
+      tidyr::crossing(gcm = scenario_gcm, scenario = cmip_scenarios) |>
         dplyr::bind_rows(data.frame(gcm = "none", scenario = "control"))
     }
   ),

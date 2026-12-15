@@ -26,6 +26,10 @@ tg <- read.csv(file.path(img, "csps_targets.csv"))
 by_yr <- read.csv(file.path(img, "csps_obs_by_year.csv"))
 ```
 
+::: {.callout-note}
+This page describes the first version of the framework, written in October 2026. The current target set, with the Concept, State, Process and System levels and priorities, is in the [report](report.qmd) (`R/wq_target_metrics.R`). One change since this page was written: the trophic-state target is now **TLI4** (chlorophyll-a, TP, TN and Secchi), not TLI3. The `sys_tli3_mean` value below is the earlier TLI3 version.
+:::
+
 ## Purpose
 
 The calibration so far scores the model on state variables (temperature, oxygen, nutrients, chlorophyll-a). A model can match those concentrations for the wrong reasons, particularly in a shallow lake where one parameter such as wind scaling can compensate for several errors (see the mixing section of the [staged calibration](rotorua-calibration-staged.qmd)). This page defines a metrics system based on the CSPS framework (Concept, State, Process, System; [Hipsey et al. 2020](https://doi.org/10.1016/j.envsoft.2020.104697)), built from what the observations can actually support, and aimed at four things the model must get right:
@@ -60,7 +64,7 @@ Lessons from the data that shape the targets:
 lv <- data.frame(
   Level = c("0 Concept", "1 State", "2 Process", "3 System"),
   Question = c("Is the model structure appropriate for these questions?", "Do simulated concentrations match observations?", "Is the model producing the observed behaviour through the right processes?", "Does the whole lake respond as observed?"),
-  `How it is assessed` = c("Checklist (table below), reviewed before each scenario use", "Bias, MAE, RMSE, correlation and KGE by variable and layer (log scale for chlorophyll and nutrients), plus seasonal correlation", "Signatures of mixing, oxygen demand and nutrient gradients, with tolerances from the interannual spread", "Trophic state (TLI3), chlorophyll to TP relation, response to alum dosing and to wet and dry years"),
+  `How it is assessed` = c("Checklist (table below), reviewed before each scenario use", "Bias, MAE, RMSE, correlation and KGE by variable and layer (log scale for chlorophyll and nutrients), plus seasonal correlation", "Signatures of mixing, oxygen demand and nutrient gradients, with tolerances from the interannual spread", "Trophic state (TLI4), chlorophyll to TP relation, response to alum dosing and to wet and dry years"),
   check.names = FALSE)
 kab(lv)
 ```
@@ -111,7 +115,7 @@ tab$Meaning[tab$Signature == "chl_f_gt20"] <- "Fraction of samples above 20 mg/m
 tab$Meaning[tab$Signature == "chl_summer_winter_ratio"] <- "Median December to February over median June to August"
 tab$Meaning[tab$Signature == "chl_annual_peak_median"] <- "Median of the annual maximum"
 tab$Meaning[tab$Signature == "chl_sd_log"] <- "Standard deviation of log(1 + chlorophyll-a)"
-tab$Meaning[tab$Signature == "sys_tli3_mean"] <- "TLI3 from annual mean chlorophyll, TP and TN"
+tab$Meaning[tab$Signature == "sys_tli3_mean"] <- "TLI3 from annual mean chlorophyll, TP and TN (earlier version; the target is now TLI4)"
 tab$Meaning[tab$Signature == "sys_chl_tp_slope"] <- "Slope of log chlorophyll-a against log TP between years"
 kab(tab[, c("Theme", "Level", "Signature", "Meaning", "Observed", "Tolerance (1 sd)", "Years")], caption = "Observed targets with tolerances from the interannual spread.")
 ```
@@ -119,7 +123,7 @@ kab(tab[, c("Theme", "Level", "Signature", "Meaning", "Observed", "Tolerance (1 
 Level 3 also includes checks that need model runs rather than signatures, which are not yet computed. They will come from the long (1992 to 2022) daily-forced run:
 
 -   Year-to-year agreement: does the model have anoxia in the same years that the lake does (rank correlation of the annual anoxic fraction, 2008 to 2022)?
--   Trophic state over time: simulated against observed annual TLI3, in the 1990s before alum and after.
+-   Trophic state over time: simulated against observed annual TLI4, in the 1990s before alum and after.
 -   Response to alum: the change in summer bottom FRP and ammonium and in chlorophyll-a before and after dosing began.
 -   Wet and dry years: bloom frequency and anoxic fraction in the top and bottom quartile of annual inflow.
 
@@ -159,6 +163,6 @@ csps_state(P)                  # Level 1 table
 
 -   Process rates (sediment fluxes, productivity, denitrification) are measured only as the zone sediment fluxes in `meas_param`, with unconfirmed units, so the process level for internal loading relies on concentration gradients, not fluxes.
 -   Nutrients are not measured at depth after 2020, so internal loading signatures are scored on 11 to 14 years.
--   TLI4 needs a simulated Secchi depth, which GLM-AED does not output; TLI3 is used instead.
+-   TLI4 needs a simulated Secchi depth, which GLM-AED does not output. The first version of this page used TLI3 as a stand-in; the target is now TLI4, and it is left unscored until Secchi is derived from the simulated light attenuation (1.5 / Kd).
 -   Cyanobacteria and phytoplankton group data would test whether the right groups bloom in the right season; only total chlorophyll-a is available.
 -   The deep pit (to 27 m) is outside the model.

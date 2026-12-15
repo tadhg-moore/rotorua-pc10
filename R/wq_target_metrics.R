@@ -50,8 +50,8 @@ wq_target_definitions <- function() {
       "Mean INT TP 2021–2022 minus mean 2017–2020 (mg/m³)", "2017–2022",
     "chl_int_alum", 1, "Phytoplankton", "Surface chl-a under alum",
       "Mean of annual INT chl-a means (mg/m³)", "2012–2020",
-    "tli3_alum", 1, "Trophic state", "TLI3 under alum",
-      "Mean annual lake TLI3 (Burns), INT samples", "2012–2020",
+    "tli4_alum", 1, "Trophic state", "TLI4 under alum",
+      "Mean annual lake TLI4 (Burns; chl-a, TP, TN, Secchi), INT samples", "2012–2020",
     # --- Priority 2: internal loading, nitrogen and seasonality
     "tn_int_alum", 2, "Nitrogen", "Surface TN under alum",
       "Mean of annual INT TN means (mg/m³)", "2012–2020",
@@ -195,7 +195,8 @@ wq_target_signatures <- function(prof_daily, thermal_daily, chem_long, hod = NUL
     tidyr::pivot_wider(names_from = variable, values_from = value)
   for (v in c("chla", "tp", "tn", "secchi")) if (!v %in% names(wide)) wide[[v]] <- NA_real_
   tl <- tli_annual(wide) |> dplyr::filter(site == "Lake (mean of sites)", hy %in% 2012:2020)
-  put("tli3_alum", .yr_stat(tl$tli3, mean))
+  # TLI4 needs Secchi: for model output without a Secchi column tli4 is NA and the target is left unscored
+  put("tli4_alum", .yr_stat(tl$tli4, mean))
 
   # bottom maxima (mean of sites per year)
   botmax <- function(v) ch |> dplyr::filter(layer == "BOT", variable == v, hy >= hy_min) |>

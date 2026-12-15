@@ -13,11 +13,12 @@
 #' Variables are the GCM's own: tas, rsds, pr, sfcWind and hurs. The catchment
 #' model takes only two daily inputs per cell, rain and VCSN Penman PET
 #' (decision 15 Dec 2026). Rain gets the `pr` ratio and the intensity factors;
-#' PET gets a monthly factor, FAO-56 Penman-Monteith PET from the GCM's own
-#' future tas, rsds, hurs and sfcWind over the same from its 1985-2014
-#' climatology ([catchment_pet_factor()]). The other deltas are kept for
-#' information. The cropped files have no tasmax/tasmin; FAO-56 uses tas for
-#' both, which affects the PET level more than its ratio.
+#' PET gets a monthly factor from NIWA's downscaled daily PET, PETsrad
+#' ([catchment_pet_factor_niwa()], decision 16 Dec 2026). FAO-56
+#' Penman-Monteith PET from the GCM's own tas, rsds, hurs and sfcWind
+#' ([catchment_pet_factor()]) is kept as the method sensitivity and fills the
+#' three damaged SSP585 PETsrad files ([fill_pet_factor_ssp585()]). The other
+#' deltas are kept for information.
 
 #' Catchment cells: the VCSN agents inside the catchment
 #'
@@ -132,6 +133,98 @@ catchment_pet_factor <- function(deltas, cells, elev = 280) {
              delta = f / h, n_years = w$n_years, cmip_var = "pet")
 }
 
+#' Read NIWA daily PET (PETsrad) for the catchment cells, one GCM
+#'
+#' The PETsrad files are on the same NZ5km grid as the other variables, with a
+#' 365-day calendar (no 29 Feb). Days are given the month and day of a
+#' non-leap year, so monthly means are exact.
+#'
+#' @param file one PETsrad netCDF path
+#' @param cells output of [catchment_cells()]
+#' @return data frame: agent, Date, MET_pet (mm/day)
+read_niwa_pet_cells <- function(file, cells) {
+  nc <- ncdf4::nc_open(file); on.exit(ncdf4::nc_close(nc))
+  lon <- ncdf4::ncvar_get(nc, "longitude"); lat <- ncdf4::ncvar_get(nc, "latitude")
+  tu <- ncdf4::ncatt_get(nc, "time", "units")$value
+  cal <- ncdf4::ncatt_get(nc, "time", "calendar")$value
+  if (!identical(cal, "365_day")) stop("expected a 365_day calendar in ", basename(file))
+  t <- ncdf4::ncvar_get(nc, "time")
+  y0 <- as.integer(substr(sub(".*since ", "", tu), 1, 4))
+  if (!grepl("^days since [0-9]{4}-01-01", tu)) stop("unexpected time units: ", tu)
+  x <- ncdf4::ncvar_get(nc, "PETsrad")
+  tmpl <- as.Date("2001-01-01") + (t %% 365)
+  dates <- as.Date(sprintf("%d-%s", y0 + t %/% 365, format(tmpl, "%m-%d")))
+  ix <- vapply(cells$longitude, function(v) which.min(abs(lon - v)), 1L)
+  iy <- vapply(cells$latitude, function(v) which.min(abs(lat - v)), 1L)
+  if (any(abs(lon[ix] - cells$longitude) > 0.01 | abs(lat[iy] - cells$latitude) > 0.01))
+    stop("PETsrad grid does not share the VCSN cell centres")
+  dplyr::bind_rows(lapply(seq_len(nrow(cells)), function(k)
+    data.frame(agent = cells$agent[k], Date = dates, MET_pet = x[ix[k], iy[k], ])))
+}
+
+#' Monthly PET factor per cell from NIWA's downscaled PET (PETsrad), one GCM
+#'
+#' NIWA's own daily PET, so the change follows their method. Same sliding
+#' window as every other delta ([transient_deltas_from_point()]); a ratio,
+#' multiplying VCSN Penman PET. Missing scenario files are skipped (see
+#' [fill_pet_factor_ssp585()]).
+#'
+#' @param gcm single GCM name
+#' @param pet_files PETsrad netCDF paths
+#' @inheritParams compute_catchment_gcm_climate
+#' @return rows shaped like `catchment_gcm_deltas_df`, variable "MET_pet",
+#'   cmip_var "pet", plus `source` = "niwa"
+catchment_pet_factor_niwa <- function(gcm, pet_files, cells, scenarios, ref_years,
+                                      target_years, window_length = 30) {
+  f <- pet_files[grepl(paste0("_", gcm, "_"), pet_files, fixed = TRUE)]
+  exps <- sub("^PETsrad_([^_]+)_.*$", "\\1", basename(f))
+  if (!"historical" %in% exps) return(data.frame())
+  d <- dplyr::bind_rows(lapply(seq_along(f), function(i)
+    cbind(read_niwa_pet_cells(f[i], cells), experiment = exps[i])))
+  out <- dplyr::bind_rows(lapply(cells$agent, function(a) {
+    r <- transient_deltas_from_point(d[d$agent == a, c("Date", "experiment", "MET_pet")],
+                                     gcm = gcm, scenarios = scenarios, ref_years = ref_years,
+                                     target_years = target_years, window_length = window_length,
+                                     vars = "MET_pet")
+    if (nrow(r)) cbind(agent = a, r) else NULL
+  }))
+  if (!nrow(out)) return(out)
+  out$kind <- "ratio"; out$delta <- out$fut_value / out$hist_value
+  out$cmip_var <- "pet"; out$source <- "niwa"
+  out
+}
+
+#' Interim fill for SSP585 PET where the NIWA file is missing
+#'
+#' Three SSP585 PETsrad files are damaged at source (ACCESS-CM2, AWI-CM-1-1-MR
+#' truncated; CNRM-CM6-1 unreadable 2038-2095). For those, the FAO-56 factor
+#' from the GCM's own variables is rescaled to NIWA's: per GCM and month,
+#' log(NIWA factor) = b x log(FAO-56 factor), with b fitted through the origin
+#' on that GCM's other SSPs (all cells, years). Rows are flagged
+#' `source = "fao56_scaled"`; replace once the files are re-supplied.
+#'
+#' @param niwa output of [catchment_pet_factor_niwa()], all GCMs
+#' @param fao56 output of [catchment_pet_factor()] (FAO-56)
+#' @param scenario scenario to fill
+#' @return `niwa` with the filled rows appended
+fill_pet_factor_ssp585 <- function(niwa, fao56, scenario = "ssp585") {
+  keys <- c("agent", "gcm", "scenario", "year", "month")
+  have <- unique(niwa$gcm[niwa$scenario == scenario])
+  need <- setdiff(intersect(unique(niwa$gcm), unique(fao56$gcm[fao56$scenario == scenario])), have)
+  if (!length(need)) return(niwa)
+  j <- merge(niwa[c(keys, "delta")], fao56[c(keys, "delta")], by = keys, suffixes = c("_n", "_f"))
+  j <- j[j$gcm %in% need & j$scenario != scenario, ]
+  b <- stats::aggregate(cbind(xy = log(delta_f) * log(delta_n), xx = log(delta_f)^2) ~ gcm + month,
+                        j, sum)
+  b$b <- b$xy / b$xx
+  add <- fao56[fao56$gcm %in% need & fao56$scenario == scenario, ]
+  add$b <- b$b[match(paste(add$gcm, add$month), paste(b$gcm, b$month))]
+  add$delta <- exp(add$b * log(add$delta))
+  add$hist_value <- NA_real_; add$fut_value <- NA_real_
+  add$source <- "fao56_scaled"
+  dplyr::bind_rows(niwa, add[names(niwa)])
+}
+
 #' The control branch per cell: each cell's ensemble-median 2026 delta, held
 #'
 #' Matches the lake control (climate-impact-strategy.qmd: deltas held at the
@@ -168,6 +261,7 @@ write_catchment_climate_handoff <- function(deltas, control, rain_factors, cells
     rain_factors   = file.path(dir, "cell_rain_factors.parquet"),
     cells          = file.path(dir, "cells.csv"),
     year_map       = file.path(dir, "year_map.csv"),
+    pet_sources    = file.path(dir, "pet_sources.csv"),
     readme         = file.path(dir, "README.md"))
   arrow::write_parquet(long, files[["deltas_parquet"]])
   readr::write_csv(wide, files[["deltas_csv"]])
@@ -180,6 +274,8 @@ write_catchment_climate_handoff <- function(deltas, control, rain_factors, cells
     paste("Built", format(Sys.Date()), "by the rotorua-pc10 targets pipeline",
           "(R/catchment_climate.R; plan: website/climate-impact-strategy.qmd)."),
     "",
+    "- GCMs: NIWA's six CCAM-downscaled CMIP6 models (ACCESS-CM2, AWI-CM-1-1-MR, CNRM-CM6-1, EC-Earth3, GFDL-ESM4,",
+    "  NorESM2-MM) x SSP126/245/370/585 = 24 branches, plus `control`. NZESM is not used.",
     "- `cells.csv`: VCSN agents inside the catchment; GCM cells share the same centres (NIWA NZ5km grid).",
     "- `year_map.csv`: target_year -> source_year. Each simulated year takes the VCSN weather of its source year; the lake model uses the same map.",
     "- `cell_monthly_deltas.parquet` / `cell_monthly_deltas_wide.csv`: per agent, GCM, scenario, year and month,",
@@ -189,11 +285,20 @@ write_catchment_climate_handoff <- function(deltas, control, rain_factors, cells
     "- `cell_rain_factors.parquet`: heavy-rain intensity factors (agent, gcm, scenario, year, season, tau, factor).",
     "  A wet day's rain is multiplied by the month's `pr` ratio x the factor at the day's quantile (tau) in the",
     "  cell's 1985-2014 VCSN wet-day distribution for its season, then renormalised so each month's mean change",
-    "  equals the `pr` ratio (see R/rain_intensity.R, rain_intensity_multiplier()). NZESM has no factors: use the plain ratio.",
+    "  equals the `pr` ratio (see R/rain_intensity.R, rain_intensity_multiplier()).",
     "- **The catchment model uses two of these:** `pr` (with the rain factors) for VCSN rain and `pet` for VCSN",
-    "  Penman PET (multiply). `pet` = FAO-56 Penman-Monteith PET from the GCM's own tas, rsds, hurs and sfcWind",
-    "  in the window over the same in 1985-2014 (R/catchment_climate.R, catchment_pet_factor()). The other",
-    "  variables are for information. No tasmax/tasmin: FAO-56 uses tas for both."
+    "  Penman PET (multiply). `pet` = NIWA's downscaled daily PET (PETsrad) in the window over its 1985-2014",
+    "  mean, same sliding window (R/catchment_climate.R, catchment_pet_factor_niwa()).",
+    "  SSP585 PETsrad for ACCESS-CM2, AWI-CM-1-1-MR and CNRM-CM6-1 is damaged at source: those `pet`",
+    "  values are the FAO-56 factor rescaled to NIWA's (fill_pet_factor_ssp585()), listed in `pet_sources.csv`.",
+    "- `pet_fao56`: sensitivity only. FAO-56 Penman-Monteith PET from the GCM's own tas, rsds, hurs and sfcWind",
+    "  (catchment_pet_factor(); tas stands in for tasmax/tasmin). It rises more than NIWA's PET.",
+    "- The other variables are for information."
   ), files[["readme"]])
-  unname(files)
+  if ("source" %in% names(deltas)) {
+    ps <- unique(deltas[deltas$cmip_var == "pet", c("gcm", "scenario", "source")])
+    ps <- ps[order(ps$gcm, ps$scenario), ]
+    readr::write_csv(ps, files[["pet_sources"]])
+  }
+  unname(files[file.exists(files)])
 }

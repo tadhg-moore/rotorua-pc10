@@ -1,0 +1,313 @@
+---
+title: "NIWA / MfE downscaled CMIP6 climate projections for Aotearoa New Zealand"
+subtitle: "Background and data notes for the catchment and lake modelling project"
+date: 2026-12-16
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    embed-resources: true
+execute:
+  echo: true
+  eval: false
+---
+
+# Purpose of this note
+
+This note summarises the documentation for the national CMIP6 downscaled climate projections produced by NIWA for the Ministry for the Environment (MfE). It is intended as background for a project that runs a **catchment model** and a **lake model**, driven by CMIP6-derived climate data, to simulate future changes in the lake.
+
+It is based on these sources:
+
+1. [*User Guidance of CMIP6 Downscaled Data for Aotearoa New Zealand*](https://climatedata.environment.govt.nz/documents/CMIP6_guidance_doc_June2024.pdf) (NIWA Client Report 2024187WN, June 2024) -- referred to here as the **User Guidance**.
+2. [*Bias Correction of Downscaled CMIP6 Output*](https://climatedata.environment.govt.nz/documents/Bias_Correction_of_Downscaled_CMIP6_Output.pdf) (NIWA Client Report 2024154WN, June 2024) -- referred to here as the **Bias Correction report**.
+3. The NIWA web page [Updated national climate projections for New Zealand](https://niwa.co.nz/climate-and-weather/updated-national-climate-projections-new-zealand).
+4. The MfE climate data website, [climatedata.environment.govt.nz](https://climatedata.environment.govt.nz/): the home, [Daily Data](https://climatedata.environment.govt.nz/daily-data.html), [Variable Info](https://climatedata.environment.govt.nz/variable-info.html) and [Core Public Dataset](https://climatedata.environment.govt.nz/core-public-dataset.html) pages.
+5. The MfE page [Understanding climate variables and scenarios used in the projections](https://environment.govt.nz/facts-and-science/climate-change/climate-change-projections/understanding-climate-variables-and-scenarios-used-in-the-projections/).
+
+::: {.callout-note}
+Where the sources do not state something, this is flagged as **not documented** rather than assumed. Sections marked *Project considerations* are my own suggestions, not statements from NIWA or MfE. Where the PDFs and the website differ, both are noted.
+:::
+
+# Overview of the dataset
+
+| Item | Detail |
+|---|---|
+| Producer | NIWA, for the Ministry for the Environment |
+| Completed | 2024 (reports dated June 2024) |
+| Approach | Six CMIP6 global climate models (GCMs) dynamically downscaled with the Conformal Cubic Atmospheric Model (CCAM), then bias-corrected and statistically downscaled to a 5 km national grid |
+| Raw model resolution | ~12 km over New Zealand; ~12--35 km over the wider South Pacific |
+| Final bias-corrected resolution | ~5 km, on the VCSN grid (land cells only) |
+| Historical period | 1960--2014 |
+| Future period | 2015--2099 |
+| Scenarios | Historical, SSP1-2.6, SSP2-4.5, SSP3-7.0 (SSP5-8.5 is being downscaled in a separate NIWA project). SSP5-8.5 files for all six CCAM GCMs have since reached this project (see @sec-our-files) |
+| Reference ("observed") data for bias correction | NIWA's Virtual Climate Station Network (VCSN) |
+| Reanalysis evaluation run | ERA5 |
+| Format | NetCDF, CF compliant, one file per scenario, variable and host model |
+
+## Downscaled GCMs
+
+| GCM | Ensemble member | CCAM driving method |
+|---|---|---|
+| ACCESS-CM2 | r4i1p1f1 | Nudged |
+| EC-Earth3 | r1i1p1f1 | Nudged |
+| NorESM2-MM | r1i1p1f1 | Nudged |
+| GFDL-ESM4 | r1i1p1f1 | SST/sea-ice driven |
+| AWI-CM-1-1-MR | r1i1p1f1 | SST/sea-ice driven |
+| CNRM-CM6-1 | r1i1p1f2 | SST/sea-ice driven |
+
+An additional, non-CMIP6 model, the **New Zealand Earth System Model (NZESM)**, was downscaled with the Unified Model as a seventh GCM. It is provided in the same format as the CCAM output. In the files this project holds, NZESM differs from the six CCAM GCMs: it has no PET and no SSP5-8.5, its humidity, radiation and wind are uncorrected (`_raw`), and it uses a 360-day calendar (@sec-our-files). **This project does not use NZESM in its scenario runs** (decision 16 December 2026); it is kept only in the GCM evaluation.
+
+Notes on the ensemble:
+
+- The six GCMs were chosen for data availability, historical performance over the NZ region, model independence and future warming rate. Their spread is described as representative of the wider CMIP6 ensemble.
+- *Nudged* runs follow the host GCM's weather patterns more closely. *SST-driven* runs take only sea-surface temperature and sea-ice concentration from the GCM, so their warming is governed mostly by the GCM's ocean warming.
+- The User Guidance notes that ACCESS-CM2 and CNRM-CM6-1 have larger warming signals than the other downscaled models for a given scenario.
+- Summer precipitation change over NZ is highlighted as having large disagreement in sign between GCMs, so a multi-model mean can hide plausible changes.
+
+# Methodology in brief
+
+## Dynamical downscaling
+
+CCAM is a global model with a stretched grid, giving higher resolution over New Zealand and the South Pacific. Compared with the previous CMIP5-based projections (MfE 2018), the CMIP6 set uses newer GCMs and scenarios, a higher-resolution one-step regional model, ERA5 for evaluation and a different bias-correction method.
+
+Evaluation of the downscaled output found clear added value over the host GCMs, especially for temperature and orographic precipitation, and for several extreme indices.
+
+## Bias correction and statistical downscaling (BCSD)
+
+Bias correction is **empirical quantile mapping** against VCSN, applied per GCM, with these main features:
+
+- Transfer functions are built per day of year with a 31-day window, using 50 quantiles. Values outside the training range are adjusted by a constant factor.
+- The training period is the overlap of the historical run and VCSN: **1972--2014** for most variables.
+- The aim is to preserve the **climate change signal (CCS)** from CCAM, on the assumption that the physics-based signal is more reliable than one altered by statistics.
+- Leave-one-year-out cross-validation was used to check for over-fitting.
+- Coastal handling: only CCAM land cells are interpolated to the VCSN grid.
+
+| Variable | Method | Notes |
+|---|---|---|
+| Precipitation (`pr`) | Quantile Delta Mapping, multiplicative | Zeros are given small noise (up to 0.05 mm/day) so the correction stays finite, then reset to zero |
+| Minimum temperature (`tasmin`) | Detrended Quantile Mapping, additive | Rolling 20-year window, 5-year steps in the future |
+| Daily temperature range (DTR) | Quantile Delta Mapping, additive | Negative values (<0.05%) set to zero |
+| Maximum temperature (`tasmax`) | `tasmin` + DTR | Guarantees `tasmax` > `tasmin` |
+| Mean temperature (`tas`) | Derived from `tasmax` and `tasmin` | See the Bias Correction report, Table 1 |
+| Potential evapotranspiration (PET) | Quantile Delta Mapping with zero-noise handling | See @sec-pet |
+
+## Variables that are *not* bias-corrected
+
+Near-surface **wind speed**, **relative humidity** and **incoming shortwave radiation** were not bias-corrected. Observational uncertainty for these at daily, national scale is judged too large, and correcting them could add bias. They are only regridded to the 5 km grid.
+
+# Data products and access
+
+The User Guidance describes three products.
+
+| Product | Content | Where |
+|---|---|---|
+| "Core" GIS data | 20+ annual and seasonal climate indicators as change maps and data (multi-model mean of six GCMs, three SSPs, three future periods, four global warming levels, two baselines) | MfE climate data website (public download) |
+| Daily 5 km bias-corrected data (and regridded variables) | Per-model NetCDF files, 1960--2099 | The User Guidance says MfE Data Store; the website says to request it by email (see below) |
+| Raw CCAM output | Hourly to monthly output on a ~12 km NZ domain and ~35 km South Pacific domain, 20+ CORDEX-defined variables | NIWA HPC; access via NIWA authors and a NeSI account |
+
+Per-model change maps for the core indicators are also available.
+
+## Access details from the MfE website
+
+**Core Public Dataset**
+
+- **Raster:** NetCDF (CF-1.7), one zip per variable, each containing all six models plus the multi-model mean (MMM). Example file name: `TX30_historical_MMM_CCAM_base_bp1995-2014_ANN_NZ5km.nc` (variable, scenario, model, base/change, period, season, grid).
+- **Vector:** Parquet and gzipped CSV, one per model plus MMM and a combined file. Station locations are provided as GeoPackage (CRS 2193, 4167 and 4272).
+- **Grid:** 260 latitude x 243 longitude values (63,180 grid points), of which only **11,491** cover VCSN stations and carry data.
+- **Downloads:** per-variable zips (EPSG 4272), a [file manifest CSV](https://climatedata.environment.govt.nz/data/core_public_data/netcdf_file_manifest.csv) for scripted downloads and a [metadata CSV](https://climatedata.environment.govt.nz/data/core_public_data/niwa_metadata.csv) with units and file counts.
+
+**Daily Data**
+
+- Provided per model, covering the historical period (1960--2014) and SSP scenarios (2015--2099).
+- About **350 files**, each roughly **5--15 GB**, around **5 TB** in total.
+- To get the data, contact **climatedata@mfe.govt.nz**. For bespoke requests, contact NIWA.
+- File format, naming convention, units and the download method are **not described** on the page.
+
+**Licence:** the home and Daily Data pages state CC BY 4.0, subject to the [acceptable use policy](https://climatedata.environment.govt.nz/acceptable-use-policy.html). The Core Public Dataset page states no licence itself and points to the Terms of Use.
+
+**Website guidance on daily data:**
+
+- Daily projections do not predict weather on a specific date.
+- Analyse **per model**. Do not compute a multi-model mean of individual days. If you need an index (the page gives fire weather as an example), compute it per model and per day first, then average over long periods such as 20-year means.
+
+The portal's time slices, warming levels and baselines follow the IPCC WGI Atlas:
+
+- Future periods: 2021--2040, 2041--2060, 2081--2100.
+- Global warming levels: 1.5, 2, 3 and 4 °C. These are defined using the host GCM and shown relative to a modern baseline, not a pre-industrial one. The multi-model mean is only given if at least four of six models reach the level.
+- Baselines: 1986--2005 and 1995--2014.
+
+File naming for the raw data follows this pattern:
+
+```
+[variable]_[scenario]_[GCM]_[RCM]_[temporal resolution]_[domain]_[bias correction].nc
+e.g. tasmax_ssp370_ACCESS-CM2_CCAM_daily_NZ12km_raw.nc
+```
+
+# Daily variables available at 5 km
+
+| Variable | Description | Bias-corrected? | Listed in User Guidance | Listed on MfE Daily Data page |
+|---|---|---|---|---|
+| `tas` | Daily mean 2 m air temperature | Yes | No (derivable from `tasmax`/`tasmin`) | Yes |
+| `tasmax` | Daily maximum 2 m air temperature | Yes | Yes | Yes |
+| `tasmin` | Daily minimum 2 m air temperature | Yes | Yes | Yes |
+| `pr` | Daily accumulated precipitation | Yes | Yes | Yes |
+| Daily PET | Daily potential evapotranspiration | Yes | `PET` | `PETsrad` |
+| Daily PED | Daily potential evapotranspiration deficit | Yes | `PED` | `PEDsrad` |
+| `sfcWind` | Daily mean 10 m wind speed | No (regridded only) | Yes | Yes |
+| `sfcWindmax` | Daily maximum 10 m wind speed | No (regridded only) | Yes | Yes |
+| `hurs` | Daily mean 2 m relative humidity | No (regridded only) | Yes | Yes |
+| `rsds` | Daily mean incoming solar radiation | No (regridded only) | Yes | Yes |
+
+::: {.callout-warning}
+Downwelling longwave radiation, cloud cover and surface pressure are **not** listed among the 5 km daily files in either source. If the lake model needs them, they would have to be derived or sourced from the raw CCAM output on NIWA's HPC. This should be confirmed with NIWA.
+:::
+
+::: {.callout-note}
+The two sources use different names for the daily PET and PED variables. The PDFs say `PET` and `PED`; the MfE Daily Data page says `PETsrad` and `PEDsrad` for the same descriptions. The files this project received use `PETsrad`, with long name "Daily Potential Evapotranspiration" and units of mm (@sec-our-files).
+:::
+
+## Potential evapotranspiration (PET) {#sec-pet}
+
+- PET is calculated offline for both CCAM and VCSN using the **Penman method**, with the PyET Python package.
+- Inputs: `tasmax`, `tasmin`, `tas`, relative humidity, 10 m wind speed scaled to 2 m (log profile), downwelling shortwave radiation, elevation and latitude.
+- VCSN wind data starts in 1997, so the PET training period is only **1997--2014**. To limit over-fitting, 25 quantiles and a month-based grouping with a 3-month window were used.
+- PET is bias-corrected after calculation. It is **not** rebuilt from bias-corrected temperature, so it may not be exactly consistent with the corrected `tasmax`/`tasmin`.
+
+## Potential evapotranspiration deficit (PED)
+
+- The User Guidance says PED is "calculated using a water balance model with precipitation and potential evapotranspiration (PET)", and the Bias Correction report lists it only through PET.
+- MfE's variable definitions page describes PED as a drought index: the gap between water demand and water availability, affecting soil moisture and plant growth. A rise in PED means more severe drought, and drought exposure is reported in mm. It points readers to NIWA's drought indicator charts for detail.
+- The water-balance details (soil water capacity, initial state, accumulation period) are **not documented** in any of the sources reviewed.
+- The NIWA web page mentions only "Drought (PED) accumulation" as an annual output in the core dataset.
+- The core portal indicator is named **PEDsrad**, provided annually (not seasonally) in mm, with bias correction applied. The daily files are also listed on the Daily Data page as `PETsrad` and `PEDsrad`.
+- The meaning of the "srad" suffix is **not documented** anywhere I could find. The Variable Info page confirms it appears only in the ID. It may refer to the use of shortwave radiation in the PET calculation, but this is unconfirmed.
+
+## Wind
+
+- `sfcWindmax` is the standard CORDEX name for daily maximum near-surface wind. How the daily maximum is derived (model time step or hourly output, gust or sustained wind) is **not documented**.
+- Wind is uncorrected, so any CCAM wind bias carries into the daily files. The portal's wind indicators (`sfcWind`, `Wd10`, `Wd99pVAL`) are also from uncorrected, regridded output.
+- MfE's definitions page describes the wind indicators as: average wind speed (daily mean at 10 m), windy days (days with a **maximum** wind speed above 10 m/s) and strong wind (the 99th percentile of daily **maximum** wind speed over each 20-year period). This suggests the windy-day and strong-wind indicators use the daily maximum wind. The User Guidance table instead describes `Wd10` as days with *average* wind speed above 10 m/s, so the two sources differ.
+- `sfcWind` change is shown as a percentage, while its base values are in m/s.
+
+# Performance and known limitations
+
+## Reported performance
+
+- Biases in mean and variance over the historical period are reduced to near zero.
+- Annual `tasmin` mean absolute error fell from 0.80 °C to ~0.00 °C, `tasmax` from 1.32 °C to 0.06 °C, and annual precipitation from 501 to 12.9 mm/year, relative to VCSN.
+- The seasonal cycle is much improved, especially for precipitation.
+- Temperature climate change signals are almost unchanged by bias correction.
+- Daily bias-corrected series stay highly correlated with the raw model series.
+
+## Limitations to carry into the project
+
+1. **Observation dependence.** Corrected output inherits VCSN biases, such as warm and dry biases in parts of the Southern Alps.
+2. **Variables corrected independently.** Correlations between variables are not explicitly preserved (only `tasmax`/`tasmin` are linked). The report recommends the data primarily for applications using variables in isolation, and advises checking inter-variable relationships when they are used together, for example in hydrological models. A bespoke multivariate correction is suggested as an alternative.
+3. **Climate change signal can shift.** Precipitation CCS can differ from the raw output by more than 10% in places (mostly where rainfall is low), and threshold indices such as frost days can be altered, especially at high elevation. If this matters, the raw (non-corrected) projections are the alternative.
+4. **Extremes.** Extreme-event biases are much reduced but some remain regionally, for example wet biases in Northland for Rx1day and cold biases for TXx inland.
+5. **Wet spells.** Quantile mapping tends to shorten wet spells, mainly in the North Island.
+6. **Uncorrected variables.** Wind, humidity and shortwave radiation carry raw model biases.
+7. **Scenario coverage.** The reports cover SSP1-2.6, SSP2-4.5 and SSP3-7.0 with six GCMs. SSP5-8.5 comes from a separate NIWA project; this project has it for all six CCAM GCMs (three PET files damaged, @sec-our-files), but its method is not described in the two reports.
+8. **Land-only grid.** The 5 km bias-corrected grid covers land cells only (VCSN locations).
+9. **Large data volume.** The daily dataset is ~5 TB across ~350 files, and is provided on request rather than as a direct download. Plan storage and extraction (for example, subsetting to the catchment) accordingly.
+10. **Daily values are not weather forecasts.** Use per-model daily series and summarise over long periods, not individual days or multi-model daily means.
+
+# The files this project holds {#sec-our-files}
+
+Checked on 16 December 2026, from the copies cropped to the Rotorua catchment in `data/processed/rotorua_lakes_cmip6` (14 × 8 cells of the 5 km grid, the same cell centres as VCSN). The cropping kept each variable's attributes but not the files' global metadata, so provenance (version, processing date, project) has to be read from the originals.
+
+| Item | Six CCAM GCMs | NZESM (UM) |
+|---|---|---|
+| Variables | `tas`, `pr`, `PETsrad` bias-corrected (`_bc`); `hurs`, `rsds`, `sfcWind` regridded only (`_raw`) | `tas`, `pr` bias-corrected; `hurs`, `rsds`, `sfcWind` regridded only; **no PET** |
+| Scenarios | historical, SSP1-2.6, SSP2-4.5, SSP3-7.0, SSP5-8.5 | historical, SSP1-2.6, SSP2-4.5, SSP3-7.0 (**no SSP5-8.5**) |
+| Calendar | `365_day` (no 29 February) | `360_day` (twelve 30-day months) |
+| Historical | 1960--2014, complete | 1960--2014, complete |
+| Future | 2015--2099 for `tas`, `pr` and `PETsrad`; most `_raw` files run to late 2100 | 2015--2099 |
+| Not received | `tasmax`, `tasmin`, `sfcWindmax`, `PEDsrad` | as for CCAM, plus PET |
+
+**`PETsrad`.** The variable is `PETsrad`, long name "Daily Potential Evapotranspiration", units mm (per day), with no missing or negative values. Over the catchment it averages about 875--885 mm a year in 1985--2014 (VCSN Penman PET: about 825 mm). By 2070--2099 it rises, across the GCMs, by 2.5--6.7 % under SSP1-2.6, 3.0--10.6 % under SSP2-4.5, 8.0--13.0 % under SSP3-7.0 and 11.5--13.1 % under SSP5-8.5 (three GCMs). Because NIWA's Penman PET is calculated the same way for VCSN and the GCMs (@sec-pet), its change is the natural one to apply to the catchment model's VCSN Penman PET.
+
+**Damaged SSP5-8.5 `PETsrad` files.** Three of the six could not be read when they were cropped:
+
+| GCM | Problem |
+|---|---|
+| ACCESS-CM2 | Truncated (11.2 GB of about 15.7 GB); will not open |
+| AWI-CM-1-1-MR | Truncated (7.0 GB of about 15.7 GB); will not open |
+| CNRM-CM6-1 | Full size and opens, but data from about 2038 to 2095 cannot be read |
+
+Re-supply has been requested. Until then the project fills those three runs from a Penman-Monteith calculation on the same GCM's `tas`, `rsds`, `hurs` and `sfcWind`, rescaled to match that GCM's `PETsrad` change in its other scenarios (tested on the three readable SSP5-8.5 files: within 0.7 percentage points by 2070--2099).
+
+**How the project uses the data.** Only each GCM's change is used (monthly, from a 30-year sliding window against 1985--2014), applied to observed VCSN weather, per model. Because the bias correction is designed to keep the CCAM change signal, the corrected and uncorrected variables can both be used this way, and the observed links between variables (the concern in limitation 2) are kept. The scenario runs use the six CCAM GCMs only.
+
+# Project considerations {#sec-project}
+
+*These are suggestions for discussion, not NIWA guidance.*
+
+## Mapping data to model inputs
+
+| Typical model input | Candidate variable | Comment |
+|---|---|---|
+| Rainfall | `pr` | Bias-corrected; the main driver for the catchment |
+| Air temperature | `tas`, `tasmax`, `tasmin` | Bias-corrected; `tas` is listed on the website but not in the PDFs, so check it is in the files |
+| Evaporative demand | Daily PET (`PET` / `PETsrad`) | Corrected Penman PET; useful for catchment water balance. Lake evaporation may need its own formulation |
+| Shortwave radiation | `rsds` | Not bias-corrected |
+| Wind | `sfcWind`, `sfcWindmax` | Not bias-corrected; wind drives lake mixing and stratification |
+| Humidity | `hurs` | Not bias-corrected |
+| Longwave radiation, cloud cover, pressure | Not listed | Check the raw output or consider alternative sources |
+
+## Points to check
+
+- **Consistency of the driving set.** Lake models are often sensitive to the combination of air temperature, wind, radiation and humidity. Because some inputs are corrected and others not, check physical plausibility, for example seasonal cycles, diurnal temperature range, and a sanity comparison of present-day model output with local observations.
+- **Request the data early.** The daily files come by email request to MfE (climatedata@mfe.govt.nz), and the dataset is large, so ask for only the variables, models and scenarios needed, and ask whether a spatial subset can be supplied.
+- **Over-water conditions.** The 5 km grid is land-only and VCSN is land-based. Wind and humidity over the lake surface can differ from those over the surrounding land, so a local adjustment or validation against lake-side observations may be needed. Confirm how the lake's grid cells are treated in the NetCDF files.
+- **Historical validation.** Run the models over a historical period using the downscaled historical data and compare against observed lake and catchment data (inflow, lake level, water temperature) before running future scenarios.
+- **Uncertainty.** Run multiple GCMs and at least a low and high scenario, as NIWA advises. Treat the six-model spread as the measure of uncertainty, and be cautious with the multi-model mean for precipitation.
+- **Comparison periods.** Use climatological periods (20--30 years) and a consistent baseline such as 1986--2005 or 1995--2014, to match the portal's change maps.
+- **Extremes and thresholds.** If the project cares about floods, droughts or heat events, note the extreme-event and threshold limitations above.
+
+# Open questions for NIWA / MfE
+
+1. How is `PED` calculated (water-balance parameters, accumulation window), and what does the `srad` suffix in `PETsrad` / `PEDsrad` mean? Are `PET`/`PED` and `PETsrad`/`PEDsrad` the same fields? (Our files carry only `PETsrad`, "Daily Potential Evapotranspiration", mm.)
+1. Was SSP5-8.5 downscaled and bias-corrected the same way as the other scenarios? Can the SSP5-8.5 `PETsrad` files for ACCESS-CM2, AWI-CM-1-1-MR and CNRM-CM6-1 be re-supplied? Is there PET for NZESM?
+2. How is `sfcWindmax` derived, and is it gust or sustained wind? Do `Wd10` and `Wd99pVAL` use daily maximum or daily mean wind?
+3. Are longwave radiation, cloud cover and surface pressure available at daily resolution, and where?
+4. How are lake and coastal cells represented in the 5 km land-only grid?
+5. Is there guidance on combining the corrected and uncorrected variables in a hydrological or lake model?
+6. What are the file naming convention, units and request process for the daily files, and can a catchment-scale subset be provided?
+
+# Sources and links
+
+- Gibson, P.B., Campbell, I., Lewis, H., Rampal, N., Fedaeff, N., Woolley, J.-M. (2024). *User Guidance of CMIP6 Downscaled Data for Aotearoa New Zealand*. NIWA Client Report 2024187WN. <https://climatedata.environment.govt.nz/documents/CMIP6_guidance_doc_June2024.pdf>
+- Campbell, I., Gibson, P.B., Rampal, N. (2024). *Bias Correction of Downscaled CMIP6 Output*. NIWA Client Report 2024154WN. <https://climatedata.environment.govt.nz/documents/Bias_Correction_of_Downscaled_CMIP6_Output.pdf>
+- NIWA, *Updated national climate projections for New Zealand*. <https://niwa.co.nz/climate-and-weather/updated-national-climate-projections-new-zealand>
+- NIWA, help with the updated projections. <https://niwa.co.nz/climate-and-weather/niwa-can-help-you-leverage-updated-climate-projections>
+- MfE climate data website: <https://climatedata.environment.govt.nz>
+  - Daily Data: <https://climatedata.environment.govt.nz/daily-data.html>
+  - Variable Info: <https://climatedata.environment.govt.nz/variable-info.html>
+  - Core Public Dataset: <https://climatedata.environment.govt.nz/core-public-dataset.html>
+  - Acceptable use policy: <https://climatedata.environment.govt.nz/acceptable-use-policy.html>
+  - Licence (CC BY 4.0): <https://creativecommons.org/licenses/by/4.0/>
+  - Contact: climatedata@mfe.govt.nz
+- MfE, *Understanding climate variables and scenarios used in the projections*. <https://environment.govt.nz/facts-and-science/climate-change/climate-change-projections/understanding-climate-variables-and-scenarios-used-in-the-projections/>
+- Gibson et al. (2024). Dynamical downscaling CMIP6 models over New Zealand: added value of climatology and extremes. *Climate Dynamics*. <https://doi.org/10.1007/s00382-024-07337-5>
+- IPCC Interactive Atlas: <https://interactive-atlas.ipcc.ch/>
+
+::: {.callout-note}
+None of the web pages reviewed (NIWA, MfE home, Daily Data, Variable Info, Core Public Dataset, MfE definitions) explain the "srad" suffix or give the PED water-balance method. The MfE definitions page was a stored copy of unknown date.
+:::
+
+# Optional: reading the NetCDF metadata
+
+Run this once the files are downloaded to confirm variable definitions (`eval: false` is set at the top of the file, so change it to run the chunk).
+
+```{python}
+import xarray as xr
+
+ds = xr.open_dataset("path/to/daily_file.nc")  # file naming for daily files is not documented; use the real file name
+print(ds)
+for name, var in ds.data_vars.items():
+    print(name, var.attrs.get("long_name"), var.attrs.get("units"), var.attrs.get("comment"))
+print(ds.attrs)
+```
