@@ -2557,10 +2557,12 @@ list(
     climate_grid_export,
     export_climate_grid(c(cmip6_files, niwa_pet_files),
                         out_dir = here::here("website", "app", "data", "climate"),
-                        gcms = scenario_gcm, scenarios = c("ssp126", "ssp245", "ssp370", "ssp585"),
+                        gcms = scenario_gcm, scenarios = run_scenarios,
+                        periods = PORTAL_PERIODS$run,   # 2027-46, 2041-60, 2065-84 (the runs' reporting periods)
                         catchment_cells = catchment_cells_df,
-                        catchment_geojson = here::here("data", "processed", "boprc_gis",
-                                                       "rotorua_lakes_surface_water_catchments.geojson"),
+                        model_deltas = dplyr::bind_rows(catchment_gcm_deltas_df,
+                                                        dplyr::filter(catchment_pet_factor_df, source == "niwa")),
+                        lake_shape = lake_shape,
                         lake_lon = lake_meta$longitude, lake_lat = lake_meta$latitude),
     format = "file",
     deployment = "main"

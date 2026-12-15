@@ -17,21 +17,33 @@
 #' @param gcms GCM names
 #' @param scenarios SSPs
 #' @param baseline name in `PORTAL_BASELINES`
-#' @param periods named list of year vectors (default: the portal's three)
+#' @param periods named list of year vectors (default: the portal's three; the
+#'   viewer uses `PORTAL_PERIODS$run`, the lake runs' reporting periods)
 #' @param vars variable prefixes of the files
 #' @param catchment_cells data frame with longitude, latitude of catchment cells
 #'   (flags them in the viewer), or NULL
-#' @param catchment_geojson path to a catchment polygon file, or NULL; it is
-#'   dissolved and simplified so it stays small
+#' @param model_deltas optional table of the deltas that drive the catchment and
+#'   lake models (columns agent, gcm, scenario, year, month, variable, kind,
+#'   delta, hist_value): `catchment_gcm_deltas_df` bound to the NIWA PET rows of
+#'   `catchment_pet_factor_df`. Written beside the portal-style change as
+#'   `inputs`, for the viewer's "Model inputs" switch. Only the catchment cells
+#'   have them.
+#' @param delta_baseline label of the base period of those deltas (1985-2014)
+#' @param lake_shape sf lake polygon (target `lake_shape`), or NULL; it is
+#'   simplified and written as `lake.geojson` for the viewer
 #' @param lake_lon,lake_lat lake point shown on the map
 #' @return paths of the files written
 export_climate_grid <- function(files, out_dir, gcms, scenarios,
                                 baseline = "1995-2014",
                                 periods = PORTAL_PERIODS$portal,
                                 vars = c("tas", "pr", "hurs", "rsds", "sfcWind", "PETsrad"),
-                                catchment_cells = NULL, catchment_geojson = NULL,
+                                catchment_cells = NULL, model_deltas = NULL, delta_baseline = "1985-2014",
+                                lake_shape = NULL,
                                 lake_lon = NULL, lake_lat = NULL) {
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+  # In CI cmip6_files lists the whole synced folder, PETsrad included, so the
+  # same file can arrive twice; without this, PETsrad is skipped (length != 1)
+  files <- files[!duplicated(basename(files))]
   seasons <- c("Annual", "Summer", "Autumn", "Winter", "Spring")
   base_years <- PORTAL_BASELINES[[baseline]]
   info <- list(
@@ -88,6 +100,13 @@ export_climate_grid <- function(files, out_dir, gcms, scenarios,
                 kind = inf$kind, baseline = baseline, seasons = seasons,
                 periods = names(periods), ssps = ssp_ok, gcms = gcm_ok,
                 base = base_l, change = change)
+    if (!is.null(model_deltas) && !is.null(catchment_cells)) {
+      ag <- catchment_cells[c("agent", "longitude", "latitude")]
+      ag$k <- vapply(seq_len(nrow(ag)), function(i)
+        which(abs(cell$lon - ag$longitude[i]) < 0.01 & abs(cell$lat - ag$latitude[i]) < 0.01)[1], 1L)
+      mi <- model_input_change(model_deltas, v, ag, periods, seasons, gcm_ok, ssp_ok, inf$dp)
+      if (!is.null(mi)) out$inputs <- c(list(baseline = delta_baseline, cells = ag$k - 1L), mi)
+    }
     f <- file.path(out_dir, paste0(v, ".json"))
     jsonlite::write_json(out, f, auto_unbox = TRUE, digits = NA, na = "null")
     written <- c(written, f)
@@ -106,12 +125,13 @@ export_climate_grid <- function(files, out_dir, gcms, scenarios,
   jsonlite::write_json(manifest, mf, auto_unbox = TRUE, digits = NA, na = "null")
   written <- c(written, mf)
 
-  if (!is.null(catchment_geojson) && file.exists(catchment_geojson)) {
-    gj <- file.path(out_dir, "boundary.geojson")
-    b <- sf::st_read(catchment_geojson, quiet = TRUE)
-    b <- sf::st_transform(sf::st_make_valid(b), 2193)
-    b <- sf::st_simplify(sf::st_union(b), dTolerance = 150)
-    b <- sf::st_transform(sf::st_sf(geometry = b), 4326)
+  old <- file.path(out_dir, "boundary.geojson")   # earlier versions wrote a catchment outline
+  if (file.exists(old)) file.remove(old)
+  if (!is.null(lake_shape)) {
+    gj <- file.path(out_dir, "lake.geojson")
+    b <- sf::st_union(sf::st_make_valid(sf::st_geometry(lake_shape)))
+    b <- sf::st_simplify(sf::st_transform(b, 2193), dTolerance = 40)
+    b <- sf::st_sf(geometry = sf::st_transform(b, 4326))
     if (file.exists(gj)) file.remove(gj)
     sf::st_write(b, gj, quiet = TRUE)
     written <- c(written, gj)
@@ -159,4 +179,38 @@ grid_seasonal <- function(m, years, seasons) {
     out[se, ] <- colMeans(x[sel, , drop = FALSE])
   }
   out
+}
+
+#' Period and season change from the model's own monthly deltas, per catchment cell
+#'
+#' Each row of `md` is one cell, GCM, scenario, year and month: the change factor
+#' for that year's 30-year window against the base period. This averages them
+#' over the years of each period and the months of each season (months equal),
+#' on the viewer's scale: degC (tas), percentage points (hurs), % (the rest).
+#'
+#' @param ag data frame with agent and k (index of the cell in the viewer's grid)
+#' @return list(change = scenario > period > season > gcm > values in `ag` order), or NULL
+model_input_change <- function(md, v, ag, periods, seasons, gcms, ssps, dp) {
+  mv <- c(tas = "MET_tmpair", pr = "MET_pprain", hurs = "MET_humrel", rsds = "MET_radswd",
+          sfcWind = "MET_wndspd", PETsrad = "MET_pet")[[v]]
+  x <- md[md$variable == mv & md$gcm %in% gcms & md$scenario %in% ssps & md$agent %in% ag$agent, ]
+  if (!nrow(x)) return(NULL)
+  x$val <- if (v == "tas") x$delta
+           else if (v == "hurs") x$hist_value * (x$delta - 1)
+           else ifelse(x$kind == "ratio", 100 * (x$delta - 1), 100 * x$delta / x$hist_value)
+  x$season <- PORTAL_SEASON[x$month]
+  out <- list()
+  for (p in names(periods)) {
+    xp <- x[x$year %in% periods[[p]], ]
+    if (!nrow(xp)) next
+    for (se in seasons) {
+      xs <- if (se == "Annual") xp else xp[xp$season == se, ]
+      a <- stats::aggregate(val ~ agent + gcm + scenario, xs, mean)
+      for (g in unique(a$gcm)) for (sc in unique(a$scenario)) {
+        r <- a[a$gcm == g & a$scenario == sc, ]
+        out[[sc]][[p]][[se]][[g]] <- round(r$val[match(ag$agent, r$agent)], dp)
+      }
+    }
+  }
+  list(change = out)
 }

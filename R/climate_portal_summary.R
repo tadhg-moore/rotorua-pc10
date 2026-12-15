@@ -96,6 +96,9 @@ portal_climate_summary_gcm <- function(gcm, files, catchment_cells, lake_lon, la
                                        vars = c("tas", "pr", "PETsrad", "hurs", "rsds", "sfcWind")) {
   f <- files[grepl(paste0("_", gcm, "_"), basename(files), fixed = TRUE)]
   f <- f[grepl("\\.nc$", f)]
+  # In CI cmip6_files lists the whole synced folder, PETsrad included, so
+  # c(cmip6_files, niwa_pet_files) holds those files twice
+  f <- f[!duplicated(basename(f))]
   # lake cell: nearest cell with data in the first time step of a tas file
   tf <- f[grepl("^tas_historical_", basename(f))][1]
   nc <- ncdf4::nc_open(tf)
