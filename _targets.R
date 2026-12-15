@@ -55,6 +55,8 @@ tar_source(
     here::here("R", "scenario_climate_workflow.R"),
     here::here("R", "rain_intensity.R"),
     here::here("R", "catchment_climate.R"),
+    here::here("R", "climate_portal_summary.R"),
+    here::here("R", "export_climate_grid.R"),
     here::here("R", "plot_gcm_delta_variability.R"),
     here::here("R", "summarise_climate_extremes.R"),
     here::here("R", "plot_climate_extremes.R"),
@@ -605,6 +607,13 @@ list(
   # still map over cmip_gcm; NZESM is filtered out where they are combined.
   tar_target(
     scenario_gcm, setdiff(cmip_gcm, "NZESM")
+  ),
+  # SSPs for the scenario runs: the three NIWA reports and the MfE portal use
+  # (decision Dec 16 2026). SSP585 (NIWA's separate project; three damaged
+  # PETsrad files) is set aside: its deltas are still computed over
+  # cmip_scenarios, so adding "ssp585" back here re-includes it.
+  tar_target(
+    run_scenarios, c("ssp126", "ssp245", "ssp370")
   ),
   
   tar_target(
@@ -2376,7 +2385,11 @@ list(
   ),
   tar_target(
     transient_report_windows,
-    list(`2027-56` = 2027:2056, `2041-70` = 2041:2070, `2055-84` = 2055:2084,
+    # 20-year reporting periods aligned with the MfE portal where the runs
+    # allow (decision Dec 16 2026): near 2027-46 (portal 2021-40; runs start
+    # Jul 2026), mid 2041-60 (= portal), late 2065-84 (portal 2080-99; runs
+    # end 2084). Whole-run 2027-84 also balanced.
+    list(`2027-46` = 2027:2046, `2041-60` = 2041:2060, `2065-84` = 2065:2084,
          `2027-84` = 2027:2084)
   ),
   # First scenario year fixed to an El Nino year (decision Dec 12 2026): a
@@ -2396,7 +2409,8 @@ list(
       transient_years, transient_pool_years, seed = transient_weather_seed,
       strata = setNames(enso_year_phase$phase, enso_year_phase$year),
       score = setNames(transient_pool_rain$rain_mm, transient_pool_rain$year),
-      windows = transient_report_windows, strata_tol = 1, score_tol = 0.01,
+      # 1.5 % rain: 1 % has no solution for 20-year windows (tested Dec 16)
+      windows = transient_report_windows, strata_tol = 1, score_tol = 0.015,
       fixed = transient_fixed_years)
   ),
   tar_target(
@@ -2411,7 +2425,8 @@ list(
   ),
   tar_target(
     gcm_transient_deltas_df,
-    dplyr::filter(dplyr::bind_rows(gcm_transient_deltas), gcm %in% scenario_gcm)
+    dplyr::filter(dplyr::bind_rows(gcm_transient_deltas),
+                  gcm %in% scenario_gcm, scenario %in% run_scenarios)
   ),
   # Heavy-rain intensification on top of the monthly rain ratio (R/rain_intensity.R):
   # each GCM's change at each wet-day quantile, same window and reference as the deltas.
@@ -2449,12 +2464,12 @@ list(
   tar_target(
     catchment_gcm_deltas_df,
     dplyr::filter(dplyr::bind_rows(lapply(catchment_gcm_climate, `[[`, "deltas")),
-                  gcm %in% scenario_gcm)
+                  gcm %in% scenario_gcm, scenario %in% run_scenarios)
   ),
   tar_target(
     catchment_rain_factors_df,
     dplyr::filter(dplyr::bind_rows(lapply(catchment_gcm_climate, `[[`, "rain_factors")),
-                  gcm %in% scenario_gcm)
+                  gcm %in% scenario_gcm, scenario %in% run_scenarios)
   ),
   # FAO-56 factor from the GCM's own variables: kept as the PET-method
   # sensitivity (handed off as `pet_fao56`) and used to fill missing SSP585.
@@ -2485,7 +2500,10 @@ list(
   ),
   tar_target(
     catchment_pet_factor_df,
-    fill_pet_factor_ssp585(dplyr::bind_rows(catchment_pet_niwa), catchment_pet_fao56_df)
+    # the fill only acts if ssp585 is back in run_scenarios
+    fill_pet_factor_ssp585(dplyr::filter(dplyr::bind_rows(catchment_pet_niwa),
+                                         gcm %in% scenario_gcm, scenario %in% run_scenarios),
+                           catchment_pet_fao56_df)
   ),
   tar_target(
     catchment_pet_all_df,
@@ -2507,6 +2525,46 @@ list(
     format = "file",
     deployment = "main"
   ),
+  #* Portal-style climate summary ----
+  # Change per GCM by base period (1986-2005, 1995-2014), SSP, 20-year period
+  # (portal 2021-40 / 2041-60 / 2080-99 and the runs' 2027-46 / 2041-60 /
+  # 2065-84) and season, for the catchment mean and the lake cell, as the MfE
+  # portal reports it (R/climate_portal_summary.R; decision Dec 16 2026).
+  tar_target(
+    portal_climate_summary,
+    portal_climate_summary_gcm(scenario_gcm, c(cmip6_files, niwa_pet_files), catchment_cells_df,
+                               lake_lon = lake_meta$longitude, lake_lat = lake_meta$latitude,
+                               scenarios = run_scenarios),
+    pattern = map(scenario_gcm),
+    iteration = "list"
+  ),
+  tar_target(portal_climate_summary_df, dplyr::bind_rows(portal_climate_summary)),
+  tar_target(portal_climate_ensemble_df, summarise_portal_ensemble(portal_climate_summary_df)),
+  tar_target(
+    portal_climate_summary_csv, {
+      out <- here::here("data", "processed", "climate_summary", "portal_style_change.csv")
+      dir.create(dirname(out), recursive = TRUE, showWarnings = FALSE)
+      readr::write_csv(portal_climate_summary_df, out)
+      out
+    },
+    format = "file"
+  ),
+  #* Climate viewer data ----
+  # Per-cell change (GCM x SSP x portal period x season) for the web viewer in
+  # website/app/ (R/export_climate_grid.R). Same definitions as the portal
+  # summary above; base period 1995-2014.
+  tar_target(
+    climate_grid_export,
+    export_climate_grid(c(cmip6_files, niwa_pet_files),
+                        out_dir = here::here("website", "app", "data", "climate"),
+                        gcms = scenario_gcm, scenarios = c("ssp126", "ssp245", "ssp370", "ssp585"),
+                        catchment_cells = catchment_cells_df,
+                        catchment_geojson = here::here("data", "processed", "boprc_gis",
+                                                       "rotorua_lakes_surface_water_catchments.geojson"),
+                        lake_lon = lake_meta$longitude, lake_lat = lake_meta$latitude),
+    format = "file",
+    deployment = "main"
+  ),
   tar_target(
     gcm_transient_delta_plot, {
       out_file <- here::here("website", "www", "plots", "gcm_transient_deltas.png")
@@ -2518,10 +2576,13 @@ list(
     format = "file",
     deployment = "main"
   ),
+  # 18 GCM x SSP branches + control (ensemble-median 2026 change held, as the
+  # catchment control) + nodelta (no change at all; reference only).
   tar_target(
     transient_delta_grid, {
-      tidyr::crossing(gcm = scenario_gcm, scenario = cmip_scenarios) |>
-        dplyr::bind_rows(data.frame(gcm = "none", scenario = "control"))
+      tidyr::crossing(gcm = scenario_gcm, scenario = run_scenarios) |>
+        dplyr::bind_rows(data.frame(gcm = c("ensemble-median", "none"),
+                                    scenario = c("control", "nodelta")))
     }
   ),
   # Daily is cheap, so it keeps the default cue (always current with the
@@ -2537,7 +2598,7 @@ list(
     pattern = map(transient_delta_grid),
     iteration = "list"
   ),
-  # ~95 years x 28 branches disaggregated to hourly. Build explicitly with
+  # 80 years x 20 branches (18 + control + nodelta) disaggregated to hourly. Build explicitly with
   # tar_make(names = "scenario_transient_hourly_met"); after any change to the
   # daily met, tar_invalidate("scenario_transient_hourly_met") first.
   tar_target(

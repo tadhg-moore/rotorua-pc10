@@ -516,12 +516,28 @@ apply_transient_deltas_to_baseline <- function(weather, deltas, lat, lon, elev, 
   .finalise_delta_met(out, lat, lon, elev, tz)
 }
 
+#' Lake control deltas: the 2026 change held
+#'
+#' Median over all GCM x SSP branches of each variable's `year_ref` monthly
+#' delta, repeated for every target year. Same definition as
+#' [catchment_control_deltas()], so the lake and catchment controls match.
+lake_control_deltas <- function(deltas_df, target_years, year_ref = 2026) {
+  d <- as.data.frame(deltas_df[deltas_df$year == year_ref, c("variable", "kind", "month", "delta")])
+  if (!nrow(d)) stop("no deltas for year ", year_ref, call. = FALSE)
+  med <- stats::aggregate(delta ~ variable + kind + month, d, stats::median)
+  out <- merge(med, data.frame(year = target_years), by = NULL)
+  out$gcm <- "ensemble-median"; out$scenario <- "control"
+  out[c("gcm", "scenario", "year", "month", "variable", "kind", "delta")]
+}
+
 #' One transient scenario's daily met: stitched ERA5 weather + trajectory deltas
 #'
 #' @param baseline `era5_corrected_daily_baseline`
 #' @param year_map output of [build_transient_year_map()]
 #' @param deltas_df all GCMs/scenarios of [compute_gcm_transient_deltas()]
-#' @param gcm,scenario which trajectory; `scenario = "control"` applies no deltas
+#' @param gcm,scenario which trajectory. `scenario = "control"` holds the
+#'   ensemble-median 2026 change every year (as [catchment_control_deltas()]
+#'   does for the catchment); `scenario = "nodelta"` applies no change at all.
 #' @param rain_factors_df all GCMs/scenarios of [compute_rain_quantile_factors()]
 #'   (columns gcm, scenario, year, season, tau, factor), or `NULL` for plain monthly
 #'   rain ratios. A branch with no factors (NZESM: interpolated daily rain) falls back
@@ -531,12 +547,15 @@ build_transient_daily_met <- function(baseline, year_map, deltas_df, gcm, scenar
                                       lat, lon, elev, tz,
                                       rain_factors_df = NULL, rain_ref = NULL) {
   weather <- build_transient_weather(baseline, year_map)
-  d <- if (identical(scenario, "control")) {
+  d <- if (identical(scenario, "nodelta")) {
     NULL
+  } else if (identical(scenario, "control")) {
+    lake_control_deltas(deltas_df, target_years = unique(deltas_df$year))
   } else {
     deltas_df[deltas_df$gcm == gcm & deltas_df$scenario == scenario, ]
   }
-  rf <- if (is.null(rain_factors_df) || identical(scenario, "control")) NULL else
+  # control rain: plain monthly ratio (no GCM's intensity factors), as for the catchment
+  rf <- if (is.null(rain_factors_df) || scenario %in% c("control", "nodelta")) NULL else
     rain_factors_df[rain_factors_df$gcm == gcm & rain_factors_df$scenario == scenario, ]
   apply_transient_deltas_to_baseline(weather, d, lat, lon, elev, tz,
                                      rain_factors = rf, rain_ref = rain_ref)
