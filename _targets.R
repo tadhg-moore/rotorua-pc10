@@ -56,6 +56,7 @@ tar_source(
     here::here("R", "rain_intensity.R"),
     here::here("R", "catchment_climate.R"),
     here::here("R", "climate_portal_summary.R"),
+    here::here("R", "climate_tracking.R"),
     here::here("R", "export_climate_grid.R"),
     here::here("R", "plot_gcm_delta_variability.R"),
     here::here("R", "summarise_climate_extremes.R"),
@@ -2557,6 +2558,31 @@ list(
   ),
   tar_target(portal_climate_summary_df, dplyr::bind_rows(portal_climate_summary)),
   tar_target(portal_climate_ensemble_df, summarise_portal_ensemble(portal_climate_summary_df)),
+  #* Climate tracking: observed vs CMIP6 annual anomalies (from HY1985-2014) ----
+  # Which scenario is the recent climate following, and where the two controls
+  # sit (R/climate_tracking.R; figure on climate-impact-strategy.qmd, Dec 17 2026).
+  tar_target(
+    gcm_tracking_annual_list,
+    gcm_tracking_annual(scenario_gcm, cmip6_files, lon = lake_meta$longitude,
+                        lat = lake_meta$latitude, scenarios = run_scenarios,
+                        ref_years = scenario_ref_years,
+                        start_month = transient_map_start_month),
+    pattern = map(scenario_gcm),
+    iteration = "list"
+  ),
+  tar_target(
+    climate_tracking_annual,
+    dplyr::bind_rows(
+      dplyr::mutate(dplyr::bind_rows(gcm_tracking_annual_list), source = "CMIP6"),
+      dplyr::mutate(obs_tracking_annual(era5_corrected_daily_baseline,
+                                        ref_years = scenario_ref_years,
+                                        start_month = transient_map_start_month),
+                    source = "Observed", gcm = "ERA5 (VCSN rain)", scenario = "observed"))
+  ),
+  tar_target(
+    climate_tracking_controls,
+    control_tracking_levels(gcm_transient_deltas_df)
+  ),
   tar_target(
     portal_climate_summary_csv, {
       out <- here::here("data", "processed", "climate_summary", "portal_style_change.csv")
