@@ -4,7 +4,8 @@
 (async () => {
   const $ = s => document.querySelector(s);
   const el = (t, a = {}, h = "") => Object.assign(document.createElement(t), a, h ? { innerHTML: h } : {});
-  const json = u => fetch(u, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(`${u} ${r.status}`); return r.json(); });
+  // data/climate/bundle.js carries every data file, so the page also works opened straight from disk
+  const json = u => window.__CLIMATE?.[u] ? Promise.resolve(window.__CLIMATE[u]) : fetch(u, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(`${u} ${r.status}`); return r.json(); });
   const SSP = { ssp126: ["SSP1-2.6", "low emissions"], ssp245: ["SSP2-4.5", "intermediate"], ssp370: ["SSP3-7.0", "high"], ssp585: ["SSP5-8.5", "very high"] };
   const SEA = { Annual: "Whole year", Summer: "Summer (Dec–Feb)", Autumn: "Autumn (Mar–May)", Winter: "Winter (Jun–Aug)", Spring: "Spring (Sep–Nov)" };
   const MINUS = "−";
