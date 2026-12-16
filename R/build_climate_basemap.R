@@ -40,5 +40,6 @@ build_climate_basemap <- function(viewer_dir = here::here("website", "climate-vi
                               Esri.WorldGrayCanvas = "Tiles © Esri — Esri, DeLorme, NAVTEQ",
                               "© OpenStreetMap contributors © CARTO")),
                        file.path(viewer_dir, "img", "basemap.json"), auto_unbox = TRUE, digits = 6)
+  if (exists("write_viewer_bundle", mode = "function")) write_viewer_bundle(viewer_dir)
   invisible(file.path(viewer_dir, "img", "basemap.png"))
 }

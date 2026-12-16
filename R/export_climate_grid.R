@@ -136,7 +136,7 @@ export_climate_grid <- function(files, out_dir, gcms, scenarios,
     sf::st_write(b, gj, quiet = TRUE)
     written <- c(written, gj)
   }
-  written
+  c(written, write_viewer_bundle(dirname(dirname(out_dir))))
 }
 
 round_na <- function(x, dp) {
@@ -213,4 +213,29 @@ model_input_change <- function(md, v, ag, periods, seasons, gcms, ssps, dp) {
     }
   }
   list(change = out)
+}
+
+#' Bundle the viewer's data into one script
+#'
+#' Writes `data/climate/bundle.js`, which sets `window.__CLIMATE` to the contents
+#' of every data file (the manifest, one JSON per variable, the lake polygon and
+#' `img/basemap.json`). The viewer reads from it before trying `fetch()`, so the
+#' page also works when `index.html` is opened straight from disk, where
+#' browsers block `fetch()`. Called at the end of `export_climate_grid()` and
+#' `build_climate_basemap()`.
+#'
+#' @param viewer_dir the viewer folder
+#' @return path of the bundle
+write_viewer_bundle <- function(viewer_dir = here::here("website", "climate-viewer")) {
+  dd <- file.path(viewer_dir, "data", "climate")
+  files <- c(list.files(dd, "\\.(json|geojson)$", full.names = TRUE),
+             file.path(viewer_dir, "img", "basemap.json"))
+  files <- files[file.exists(files)]
+  keys <- sub(paste0("^", normalizePath(viewer_dir, winslash = "/"), "/"), "",
+              normalizePath(files, winslash = "/"))
+  body <- vapply(files, function(f) paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n"), "")
+  out <- file.path(dd, "bundle.js")
+  writeLines(c("window.__CLIMATE={", paste0('"', keys, '":', body, collapse = ",\n"), "};"),
+             out, useBytes = TRUE)
+  out
 }
