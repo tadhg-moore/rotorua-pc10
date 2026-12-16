@@ -147,6 +147,14 @@ jobs:
       - name: Render site
         run: quarto render website   # use 'website' dir
 
+      # The climate viewer is a static folder (HTML, CSS, JS, data, basemap). Quarto copied only its
+      # index.html on the runner, so copy the whole folder into the built site before publishing.
+      - name: Copy climate viewer into the site
+        run: |
+          mkdir -p website/_site/climate-viewer
+          cp -r website/climate-viewer/. website/_site/climate-viewer/
+          ls -R website/_site/climate-viewer | head -30
+
       - name: Save Quarto freeze
         if: ${{ !cancelled() }}
         uses: actions/cache/save@v4
