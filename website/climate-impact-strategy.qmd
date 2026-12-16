@@ -102,9 +102,58 @@ flowchart LR
 
 **The control: the climate of the last 30 years.** Results go to stakeholders as change from a baseline as recent as possible, so the control carries the climate of **1997–2026** (decided 16 December, replacing a control at the 2026 level). A year's delta is its 30-year window (y−14 to y+15) against 1985–2014, and the 2011 window is exactly 1997–2026, so the control holds the **ensemble-median 2011 delta** every year. Scenario minus control then reads directly as *change from the last 30 years*, with weather, inflows, dosing and the 2026 lake state identical in both. The SSPs and GCMs are close in 2011, so the median loses little; each branch's small departure is reported, not removed. Lake and catchment use the same definition (`lake_control_deltas()`, `catchment_control_deltas()`, `year_ref = 2011`), and the control's rain takes the plain monthly ratio, with no GCM's intensity factors.
 
-**Consequence: the control steps down at the branch point.** The control is about 0.4 °C cooler than 2026 (CTRLNUM), so the lake starts July 2026 slightly too warm for it and adjusts over the first few years; the branches, which start at their 2026 deltas, do not step. Scenario minus control therefore includes the warming already realised between the 1997–2026 average and 2026. That is what "relative to the last 30 years" means, and it should be said when results are presented. Report from 2027–46 on, and check how long the control's adjustment lasts (join check 4).
+**Consequence: the control steps down at the branch point.** The control is 0.38 °C cooler than `control2026` over 2027–84, with the same rain (catchment: 0.27 against 0.65 °C, the same step). Its mean, 13.86 °C, sits close to the real HY1997–2026 weather (13.75 °C), so the lake starts July 2026 slightly too warm for it and adjusts over the first few years; the branches, which start at their 2026 deltas, do not step. Scenario minus control therefore includes the warming already realised between the 1997–2026 average and 2026. That is what "relative to the last 30 years" means, and it should be said when results are presented. Report from 2027–46 on, and check how long the control's adjustment lasts (join check 4).
 
 **A today's-climate control (`control2026`).** Holding the 2026 delta instead gives today's climate continued, joining the historical run without a step. It is kept as a branch for the lake on D0 and D1 only (both models carry it in the forcing), to show how much of each change is already realised by 2026, and it is the run the join checks use.
+
+**Where the recent climate sits (@fig-tracking).** Observed lake-point forcing (corrected ERA5, VCSN rain) and each GCM at the lake point are shown as anomalies from their own HY1985–2014 mean, the reference the deltas use. A common reference is needed: each GCM's absolute values are biased, and the anomaly removes that, so observed and modelled change can be compared directly. Over HY1980–2026 the observed warming trend, +0.23 °C per decade, matches the CMIP6 median (+0.20 to +0.22). The last ten years (HY2017–26, +0.72 °C) sit at the top of the GCM range (median +0.45 to +0.50, up to +0.82). That is close to the `control2026` level (+0.67 °C) and well above the control's (+0.28 °C, the 1997–2026 mean, which the observed 1997–2026 mean, +0.33 °C, matches). **The recent climate cannot yet say which SSP it is following:** the SSPs only start to separate in the 2030s, and up to 2026 they differ by less than 0.05 °C. Rain (+4.9 % in HY2017–26, a wet decade) and wind (−0.9 %) are inside the GCM range, which is wide for both.
+
+```{r}
+#| label: fig-tracking
+#| echo: false
+#| warning: false
+#| message: false
+#| fig-width: 9
+#| fig-height: 9
+#| fig-cap: "Annual (July–June) anomalies from HY1985–2014 at the lake point. Grey points: observed forcing (corrected ERA5, VCSN rain); black line: its 11-year running mean. Coloured lines: CMIP6 median of the six GCMs' 11-year running means per SSP (historical experiment to 2014); bands: range across the GCMs. Dashed line: the control's level (ensemble-median 2011 delta, the 1997–2026 climate), drawn over the years it represents and held over the scenario years; dotted line: `control2026` (2026 delta). The vertical line marks the branch point (1 July 2026). Targets `climate_tracking_annual`, `climate_tracking_controls`; `R/climate_tracking.R`."
+library(targets)
+library(dplyr)
+library(ggplot2)
+trk <- tar_read(climate_tracking_annual)
+trk_ctrl <- tar_read(climate_tracking_controls)
+run11 <- function(z) as.numeric(stats::filter(z, rep(1 / 11, 11), sides = 2))
+var_lab <- c(MET_tmpair = "Air temperature (°C)", MET_pprain = "Rain (%)", MET_wndspd = "Wind speed (%)")
+ssp_col <- c(ssp126 = "#0072B2", ssp245 = "#E69F00", ssp370 = "#D55E00")
+gcm_sm <- trk |> filter(source == "CMIP6", hy <= 2090) |>
+  arrange(gcm, scenario, variable, hy) |>
+  group_by(gcm, scenario, variable) |> mutate(sm = run11(anomaly)) |>
+  group_by(scenario, variable, hy) |>
+  summarise(med = median(sm), lo = min(sm), hi = max(sm), .groups = "drop") |>
+  filter(!is.na(med))
+obs <- trk |> filter(source == "Observed") |> arrange(variable, hy) |>
+  group_by(variable) |> mutate(sm = run11(anomaly)) |> ungroup()
+ctl <- bind_rows(
+  trk_ctrl |> filter(control == "control") |> mutate(x0 = 1997, x1 = 2084),
+  trk_ctrl |> filter(control == "control2026") |> mutate(x0 = 2026, x1 = 2084))
+lab <- function(d) mutate(d, variable = factor(var_lab[variable], levels = var_lab))
+ggplot() +
+  geom_hline(yintercept = 0, colour = "grey60", linewidth = 0.3) +
+  geom_vline(xintercept = 2026.5, colour = "grey40", linewidth = 0.4) +
+  geom_ribbon(data = lab(gcm_sm), aes(hy, ymin = lo, ymax = hi, fill = scenario), alpha = 0.15) +
+  geom_line(data = lab(gcm_sm), aes(hy, med, colour = scenario), linewidth = 0.9) +
+  geom_point(data = lab(obs), aes(hy, anomaly), colour = "grey45", size = 1.2) +
+  geom_line(data = lab(obs), aes(hy, sm), colour = "black", linewidth = 1.1, na.rm = TRUE) +
+  geom_segment(data = lab(ctl), aes(x = x0, xend = x1, y = anomaly, yend = anomaly, linetype = control),
+               colour = "black", linewidth = 0.7) +
+  scale_colour_manual(values = ssp_col, name = "CMIP6") +
+  scale_fill_manual(values = ssp_col, name = "CMIP6") +
+  scale_linetype_manual(values = c(control = "dashed", control2026 = "dotted"), name = "Held level") +
+  facet_wrap(~variable, ncol = 1, scales = "free_y") +
+  scale_x_continuous(breaks = seq(1980, 2080, 20), limits = c(1980, 2085)) +
+  labs(x = "Hydrological year (ending June)", y = "Anomaly from HY1985–2014") +
+  theme_bw(base_size = 14) + theme(legend.position = "bottom", legend.box = "vertical")
+```
+
 
 **A no-delta run, in both models.** The shuffled years with no deltas give the reference-period climate (1985–2014).
 
@@ -139,7 +188,7 @@ In the example suite, the realised warming under D1 was about +0.5 °C at the su
 1. **Forcing level.** `control2026`'s mean temperature, rain, wind and radiation must match the real 2011–2026 weather to within the spread of 15-year means drawn from the pool. The pool (July 1979 to June 2026) is centred about 2003, close to the centre of the reference period, so little offset is expected. If the gap matters, detrend the pool years to the 1985–2014 level before adding the deltas.
 2. **Restart fidelity.** Run the historical model on through HY2027 without a restart, on the `control2026` forcing, and compare it with the `control2026` run restarted from the 2026 state. The daily difference in lake temperature, bottom O2, TP and TLI4 sets the restart noise floor. Restarts are not bit-exact, but this difference must be small against year-to-year variation.
 3. **No step.** Compare the first scenario years with the last historical years in both models: no step in lake temperature, level or nutrients, or in delivered flow and loads, beyond normal year-to-year variation.
-4. **Control adjustment.** How long the headline control (1997–2026 climate) takes to settle after its step down: compare `control` with `control2026` year by year; report periods start once the difference is steady.
+4. **Control adjustment.** How long the headline control (1997–2026 climate) takes to settle after its step down: compare `control` with `control2026` year by year; report periods start once the difference is steady. The step is 0.38 °C cooler air and 1.3 % more wind (about 0.07 m/s) in the control; the extra wind also mixes the lake more, so check stratification as well as temperature.
 
 The example suite ([Climate × alum example suite](climate-chain-example.qmd)) showed no visible step at the join. Checks 1–3 were not run there as formal tests.
 
