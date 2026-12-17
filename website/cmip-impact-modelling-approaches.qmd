@@ -13,7 +13,7 @@ format:
 
 # Purpose and scope
 
-This document summarises how impact-model studies use GCM output from CMIP, with emphasis on **hydrological** and **in-lake** modelling. It then considers whether an ISIMIP-style pipeline is the best choice for a **single-site** study, what the alternatives are, and (in @sec-ours) **the approach we have adopted for Lake Rotorua** and how it answers the issues raised in the literature.
+This document summarises how impact-model studies use GCM output from CMIP, with emphasis on **hydrological** and **in-lake** modelling. It then considers whether an ISIMIP-style pipeline is the best choice for a **single-site** study, what the alternatives are, and (in @sec-ours) **the approach we have adopted for Lake Rotorua** and how it answers the issues raised in the literature. @sec-support maps the methods now settled to the papers that support them.
 
 ::: {.callout-note}
 ## Provenance
@@ -260,7 +260,68 @@ Scenario minus control, 30-year means:
 
 The remaining work (more GCMs, the QDM test on 2–3 GCMs, a physics-parameter ensemble, the differential split-sample test) is planned on the [Climate Impact Strategy](climate-impact-strategy.qmd).
 
+# Literature support for the settled methods {#sec-support}
+
+Added 17 December 2026. This section maps each method settled on the [Climate Impact Strategy](climate-impact-strategy.qmd) to the papers that support it, or argue against it. The first table uses papers already in this review. The second comes from a targeted search for the gaps, run on 17 December. **Both rest on abstracts, publisher pages and search excerpts, not full texts.** Verify each claim before citing it.
+
+## From this review
+
+| Our method | Support | Strength |
+|---|---|---|
+| **Delta change on observed weather**, not the GCM's daily series | Maraun et al. (2017): bias correction cannot fix major model errors and can give implausible change signals. Liersch et al. (2018): bias-corrected runs exaggerated change and worsened high and low flows. LaFond et al. (2014): delta change gave more realistic flood risk | Good but mixed. Eisner et al. (2012) and Rasmussen et al. (2012) find the methods give different results, and Teutschbein & Seibert (2013) prefer distribution mapping. State the choice as a judgement |
+| **Local reference** (ERA5 corrected to the lake buoy; VCSN rain) | Desgué-Itier et al. (2023): lakes are smaller than a grid cell, and wind varies locally. Tarek et al. (2021): the reference dataset adds as much uncertainty as the GCM. Probst & Mauser (2022): ERA5 rain needs correction, and regional data beat global data | Strong |
+| **QDM dropped** from production | Maraun et al. (2017); Liersch et al. (2018) | Moderate. They support distrusting GCM daily variability; QDM's specific failure here is our own result ([forcing comparison](forcing-method-comparison.qmd)) |
+| **Rain-intensity factor** | Delta change misses changes in variability (Eisner et al., 2012; the China irrigation study). Yuan et al. (2014) scale observed daily rain by the RCM's future/baseline ratio at each quantile, for each month; the KNMI advanced delta change uses the 60th and 90th percentiles (Peltier et al., 2019) | Good. Yuan et al. (2014) is close to our method; ours also renormalises each month to the mean delta |
+| **Daily deltas disaggregated to hourly** | Ayala et al. (2020): daily forcing is enough to simulate change in lake thermal structure. Bechtold et al. (2026): hourly disaggregation of daily forcing | Good |
+| **Six GCMs, warm ACCESS-CM2 kept, no screening** | arXiv:2404.11939: filtering on climate sensitivity alone is not justified. Rahimpour Asenjan et al. (2023) and Massoud et al. (2023) favour flagging or weighting hot models over removing them | Moderate. Müller et al. (2021) find five GCMs too few, so present six as a minimum |
+| **GCM spread first, then the parameter ensemble** | Krysanova et al. (2017) and Hattermann et al. (2017): GCMs gave 57 % of the uncertainty in mean flow, hydrological models 16 % | Good for flow and the catchment |
+| **One lake model** | Wynne et al. (2023): deep-water metrics are driven mainly by lake-model choice. Feldbauer et al. (2022): model structure dominated | **Against.** Bottom oxygen, anoxia and stratification are deep-water metrics, so this is a stated limitation |
+| **No ISIMIP arm** | Golub et al. (2022) and Lange (2019) describe the alternative; Desgué-Itier et al. (2023) give the scale argument against it | Adequate |
+
+## From the gap search
+
+| Our method | Support | Strength |
+|---|---|---|
+| **30-year sliding-window transient deltas** | Bosshard et al. (2011): delta signals are noisy and depend on the averaging window; a wider window reduces natural-variability noise but blurs the seasonal cycle. Kay & Crooks (2014) drive the hydrological models directly with a transient RCM run (1950–2099), with no observed baseline. Peltier et al. (2019) compare two delta-change tools that both give stationary 30-year series for a target year, and note that a transient series needs a stochastic weather generator with yearly change factors (Goderniaux et al., 2011) | Moderate. Supports long-window averaging of monthly deltas; no paper found that applies year-by-year deltas to resampled observed weather |
+| **Shared resampled real weather; scenario minus control** | Resampling observed series to separate natural variability from the climate signal (Wood et al., 2004; Prudhomme & Davies, 2009, as cited by Bosshard et al., 2011). Schlabing (2021) on resampling and weather generation for lake impact studies | Moderate. No direct citation for the paired-control design; read Schlabing (2021) in full |
+| **ENSO-balanced year map** | Beckers et al. (2016): ENSO-conditioned resampling of weather years, following Hamlet & Lettenmaier (1999) and Werner et al. (2004) | Moderate. Same technique, different purpose: theirs selects years like the forecast year, ours keeps each window's ENSO mix like the pool's. No New Zealand example found |
+| **Recent baseline (1997–2026) for reporting** | Liersch et al. (2020): 25–32 % of simulations changed with the baseline period, some reversing sign. Hawkins & Sutton (2016): the reference period shifts when warming levels are reached by up to a decade; test conclusions against other reference periods. Koczot et al. (2011): assess a range of baselines | **Strong.** Both papers back reporting against alternatives, which `control2026` and `nodelta` provide |
+| **SSP585 set aside** | Hausfather & Peters (2020a, 2020b): the highest-emission scenario is not a plausible "business as usual". Disputed by Schwalm et al. (2020) | Moderate. The argument is made for RCP8.5 and commonly extended to SSP5-8.5; our main reason is consistency with the MfE portal |
+| **Catchment change delivered as ratios on PC10 inflows** | Das (2022): delta change applied to hydrological-model output | **Weak.** Still a gap; argued from first principles (the catchment model's bias cancels in the ratio) |
+| **Coupled catchment and lake, groundwater lags, legacy N (T2L)** | Palliser, Rutherford & Wadhwa (2011): ROTAN for Lake Rotorua, with and without climate change to 2100; the climate effect on N load was minor next to land-use lags. Morgenstern et al. (2005) and Morgenstern & Gordon (2006): tritium transit times and the response to the 1940s–50s land-use change. Özkundakci, McBride & Hamilton (2012): DYRESM-CAEDYM for Lake Rotorua, 1920–2100, land use and climate | **Strong and Rotorua-specific.** The direct precedents for this lake; ROTAN's result is a benchmark for our catchment chain |
+
+## Recent CMIP6 impact studies compared (full texts read)
+
+Four CMIP6 catchment studies, read in full on 17 December. All four use **bias-corrected GCM daily series as direct forcing** with **time slices**, which is the mainstream for catchment hydrology but not our design.
+
+| Study | GCMs, SSPs | GCM data → model | Reference; periods | Uncertainty | Relevance to us |
+|---|---|---|---|---|---|
+| Jiménez-Navarro et al. (2021), Lake Erken catchment, SWAT+ | 7 (chosen for Europe), ensemble weighted by fit to observed monthly mean and variance; SSP245, SSP585 | Quantile mapping (5 `qmap` methods, best by MAE in the reference period) | 1985–2014; 2026–50, 2051–75, 2076–2100 | Not quantified | Bias-correction method chosen on calibration-period fit only, with no split-sample test |
+| Martel et al. (2022), 3,107 North American catchments, GR4J | 22 CMIP6 (and a 10-model subset, one per modelling centre); SSP585 | Multivariate bias correction (MBCn; Cannon, 2018) | 1971–2000; 2070–99 | GCM spread only | **Supports our GCM set:** 10 models from separate centres cover the full CMIP6 spread; our six are from six centres |
+| Meresa et al. (2022), Awash, Ethiopia, 4 hydrological models | 12; SSP126, 370, 585 | Empirical and distribution quantile mapping and a quantile-factor method, all compared | 1981–2010; 2040–69, 2070–99 | **ANOVA variance decomposition** (GCM, bias correction, hydrological model, parameter sets, flood distribution) | **Supports delta change:** the bias-correction choice dominated uncertainty in 2 of 5 catchments. A template for partitioning variance in P6 |
+| Anand et al. (2024), Loktak Lake catchment, SWAT | 4; SSP126, SSP585 | Linear scaling (monthly mean) | Bias correction 1956–2014, changes against a simulated 1999–2022 baseline; 20-year periods 2041–60, 2081–2100 | Not quantified | Precedent for a recent reporting baseline and 20-year periods, and for land use combined with climate (our optional T3). Its bias-correction and reporting periods differ, the mismatch we removed from our own forcing |
+
+**Where we depart from all four, and why.** Delta change instead of bias-corrected GCM daily series (lake calibration on buoy-corrected weather, met and inflows from the same source year, distrust of GCM daily wind; precedents: Goderniaux et al., 2011; Yuan et al., 2014). Continuous transient runs instead of time slices (sediment and groundwater memory; Goderniaux et al., 2011). Paired controls on the same weather (none of the four isolates natural variability). **SSP585 set aside where all four include it:** justified by Hausfather & Peters (2020) and the MfE portal, but expect to be asked; it can be added back for one or two GCMs as a bracket.
+
+## Guidance and protocol papers (full texts read)
+
+| Source | What it says | Bearing on our design |
+|---|---|---|
+| Mourot et al. (2025), a practical guide to hydrological projections that include groundwater (co-authored at GNS Science) | Delta change is an accepted way to downscale (change factors applied to fine-scale observations). Bias correction can distort precipitation trends, and downscaling plus bias correction is often more than 25 % of total uncertainty (citing Lafferty & Sriver, 2023) | **Supports** delta change without GCM bias correction, as Meresa et al. (2022) also do |
+| | Ensembles: at least 4 GCMs, more than 10 for extremes (citing IPCC AR6, Lee et al., 2021) | Six GCMs are adequate for mean change. **Limitation** for extremes (rain-intensity factor, peak loads) |
+| | Reference period and horizons of equal length (20 or 30 years); results as relative change against a reference, so model bias cancels | **Supports** the paired control. Make sure control and scenario statistics are compared over the same 20-year windows |
+| | Groundwater lags from days to millennia (citing Morgenstern et al., 2015) | **Supports** the catchment start around 1900 and the legacy-N tier |
+| | Check that a calibrated model transfers to a changed climate with a differential split-sample test: calibrate in one climate regime, validate in a contrasting one (Klemeš, 1986; Thirel et al., 2015) | **Gap:** not done for the lake model. See @sec-verify |
+| | Ensembles should span GCMs and model parameters; some parameters may need to change over time (e.g. effect of CO₂ on vegetation water use) | Catchment parameters are fixed: **limitation** for catchment ET |
+| Reinecke et al. (2026), the ISIMIP groundwater sector | ISIMIP3a runs models on observed climate (`obsclim`, 1901–2019) alongside a counterfactual "no climate change" baseline made by detrending observed climate; ISIMIP3b uses bias-adjusted CMIP6 for a GCM subset chosen to represent the wider ensemble (Lange, 2021) | **The ISIMIP3a counterfactual is a precedent for our `nodelta` and `control` runs:** observed weather with the climate signal removed, used to attribute change |
+| | The eight groundwater models differ several-fold in water-table depth and recharge, partly because of their initial state or spin-up | Supports care with the 1900 catchment start and the restart at the join. Their global 5-arcmin grids are too coarse to use for Rotorua |
+
+**Remaining gaps.** Ratio delivery of catchment change has no direct precedent found; argue it from first principles in any paper. The paired control on the same weather now has a partial precedent in the ISIMIP3a detrended counterfactual (Reinecke et al., 2026), although that detrends the observations rather than holding a fixed GCM delta.
+
 # Open questions and items to verify {#sec-verify}
+
+- **Differential split-sample test of the lake model** (Mourot et al., 2025; Klemeš, 1986): **physics done 17 December** (`calibration/dsst/`; strategy page, parameter and structural uncertainty). Regime splits (ENSO, warm/cool, wet/dry) lose no more than random splits of the same years. Still to do for the biogeochemistry once its calibration is accepted.
+- **Extremes with six GCMs:** IPCC AR6 guidance (via Mourot et al., 2025) suggests more than 10 GCMs for extreme metrics. State as a limitation for the rain-intensity factor and peak loads, or widen the ensemble for that analysis.
 
 - How well does ISIMIP3b wind (and radiation) perform against station data for lake applications? Not checked directly.
 - Foundational papers that appear in citation lists but were **not** opened: Warszawski et al. (2014), Hempel et al. (2013), Piani et al. (2010), Cannon et al. (2015, 2018), Rosenzweig et al. (2014), Beusch et al. (2020; MESMER), Hausfather et al. (2022; hot models).
@@ -337,5 +398,61 @@ Thrasher, B., et al. (2022). NASA Global Daily Downscaled Projections, CMIP6. *S
 Wynne, J. H., Woelmer, W. M., et al. (2023). Uncertainty in projections of future lake thermal dynamics is differentially driven by lake and global climate models. *PeerJ*, 11. doi:10.7717/peerj.15445
 
 Xue, P., et al. (2022). Climate projections over the Great Lakes region: using two-way coupling of a regional climate model with a 3-D lake model. *Geoscientific Model Development*, 15, 4425.
+
+**Added 17 December 2026 (gap search; abstracts and excerpts only, verify before citing):**
+
+Beckers, J. V. L., Weerts, A. H., Tijdeman, E., & Welles, E. (2016). ENSO-conditioned weather resampling method for seasonal ensemble streamflow prediction. *Hydrology and Earth System Sciences*, 20, 3277–3287.
+
+Bosshard, T., Kotlarski, S., Ewen, T., & Schär, C. (2011). Spectral representation of the annual cycle in the climate change signal. *Hydrology and Earth System Sciences*, 15, 2777–2788. (Authors and title from memory; verify.)
+
+Hamlet, A. F., & Lettenmaier, D. P. (1999). Columbia River streamflow forecasting based on ENSO and PDO climate signals. *Journal of Water Resources Planning and Management*, 125(6), 333–341. (As cited by Beckers et al., 2016; not opened.)
+
+Hausfather, Z., & Peters, G. P. (2020a). Emissions – the "business as usual" story is misleading. *Nature*, 577, 618–620.
+
+Hausfather, Z., & Peters, G. P. (2020b). RCP8.5 is a problematic scenario for near-term emissions. *Proceedings of the National Academy of Sciences*, 117, 27791–27792.
+
+Hawkins, E., & Sutton, R. (2016). Connecting climate model projections of global temperature change with the real world. *Bulletin of the American Meteorological Society*, 97, 963–980.
+
+Goderniaux, P., et al. (2011). Modeling climate change impacts on groundwater resources using transient stochastic climatic scenarios. *Water Resources Research*, 47. (As cited by Peltier et al., 2019; not opened.)
+
+Kay, A. L., & Crooks, S. M. (2014). An investigation of the effect of transient climate change on snowmelt, flood frequency and timing in northern Britain. *International Journal of Climatology*, 34(12), 3368–3381.
+
+Koczot, K. M., Markstrom, S. L., & Hay, L. E. (2011). Effects of baseline conditions on the simulated hydrologic response to projected climate change. *Earth Interactions*, 15. (U.S. Geological Survey publication 70040559.)
+
+Liersch, S., Drews, M., Pilz, T., Salack, S., Sietz, D., Aich, V., et al. (2020). One simulation, different conclusions—the baseline period makes the difference! *Environmental Research Letters*, 15, 104014.
+
+Morgenstern, U., Gordon, D., et al. (2005; 2006). Groundwater age and transit-time studies for the Lake Rotorua catchment (GNS Science reports, as cited by Palliser et al., 2011; verify exact titles).
+
+Özkundakci, D., McBride, C. G., & Hamilton, D. P. (2012). Parameter sensitivity of a model of Lake Rotorua: a long-term simulation of land use and climate effects (title to verify). University of Waikato Research Commons.
+
+Palliser, C., Rutherford, K., & Wadhwa, S. (2011). Modelling nitrogen loads to Lake Rotorua under land-use and climate scenarios with ROTAN (title to verify). *MODSIM2011, 19th International Congress on Modelling and Simulation*.
+
+
+Peltier, Y., Dewals, B., Erpicum, S., Pirotton, M., & Archambeau, P. (2019). Comparison of perturbation methods for rainfall and temperature data: case of a Belgian catchment. *International Journal of Hydrology Science and Technology*, 9(3), 266–280. (Full text read.)
+
+Prudhomme, C., & Davies, H. (2009). Assessing uncertainties in climate change impact analyses on the river flow regimes in the UK. *Climatic Change*, 93, 177–195. (As cited by Bosshard et al., 2011; not opened.)
+
+Schlabing, D. (2021). *Generating weather for climate impact assessment on lakes*. PhD thesis, University of Stuttgart.
+
+Schwalm, C. R., Glendon, S., & Duffy, P. B. (2020). RCP8.5 tracks cumulative CO~2~ emissions. *Proceedings of the National Academy of Sciences*, 117, 19656–19657.
+
+Werner, K., Brandon, D., Clark, M., & Gangopadhyay, S. (2004). Climate index weighting schemes for NWS ESP-based seasonal volume forecasts. *Journal of Hydrometeorology*, 5, 1076–1090. (As cited by Beckers et al., 2016; not opened.)
+
+Wood, A. W., Leung, L. R., Sridhar, V., & Lettenmaier, D. P. (2004). Hydrologic implications of dynamical and statistical approaches to downscaling climate model outputs. *Climatic Change*, 62, 189–216. (As cited by Bosshard et al., 2011; not opened.)
+
+Yuan, F., Tung, Y.-K., & Ren, L. (2014). A modelling framework to project future climate change impacts on streamflow variability and extremes in the West River, China. *Proceedings of IAHS*, 364, 44–49. doi:10.5194/piahs-364-44-2014 (Full text read.)
+
+**Added 17 December 2026 (full texts read):**
+
+Anand, V., Oinam, B., & Wieprecht, S. (2024). Synergistic impact of climate and land use land cover change dynamics on the hydrological regime of Loktak Lake catchment under CMIP6 scenarios. *Journal of Hydrology: Regional Studies*, 53, 101851.
+
+Jiménez-Navarro, I. C., Jimeno-Sáez, P., López-Ballesteros, A., Pérez-Sánchez, J., & Senent-Aparicio, J. (2021). Impact of climate change on the hydrology of the forested watershed that drains to Lake Erken in Sweden: an analysis using SWAT+ and CMIP6 scenarios. *Forests*, 12, 1803.
+
+Martel, J.-L., Brissette, F., Troin, M., Arsenault, R., Chen, J., Su, T., & Lucas-Picher, P. (2022). CMIP5 and CMIP6 model projection comparison for hydrological impacts over North America. *Geophysical Research Letters*, 49, e2022GL098364.
+
+Meresa, H., Tischbein, B., & Mekonnen, T. (2022). Climate change impact on extreme precipitation and peak flood magnitude and frequency: observations from CMIP6 and hydrological models. *Natural Hazards*, 111, 2649–2679.
+Mourot, F. M., Irvine, D. J., Remenyi, T. A., Hutley, L. B., Crosbie, R. S., & Moore, C. R. (2025). Producing hydrological projections under climate change: a groundwater-inclusive practical guide. *Earth's Future*, 13, e2025EF006316. doi:10.1029/2025EF006316
+
+Reinecke, R., et al. (2026). The ISIMIP groundwater sector: a framework for ensemble modeling of global change impacts on groundwater. *Geoscientific Model Development*, 19, 523–542. doi:10.5194/gmd-19-523-2026
 
 Other sources referred to: ISIMIP3b bias-adjustment fact sheet (Lange, 2021); ISIMIP3b secondary bias-adjusted input data (Lange et al., 2026, ISIMIP Repository); USGS Open-File Report 2024-1008 (hot-model approaches); EURO-CORDEX CMIP6 GCM selection guidance (Zenodo, 2023); Snyder et al. (2024), *Earth System Dynamics*, 15, 1301; arXiv:2404.11939.

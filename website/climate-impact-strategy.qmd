@@ -2,110 +2,162 @@
 title: "Climate-Change Impact Strategy for Lake Rotorua"
 subtitle: "Nutrient dynamics, trophic state (TLI4) and alum dosing under CMIP6 scenarios"
 author: "Tadhg Moore"
-date: 2026-12-11
+date: 2026-12-17
 format:
   html:
     toc: true
-    toc-depth: 3
+    toc-depth: 2
     number-sections: true
     lightbox: true
 ---
 
 ::: {.callout-note}
-## Status: the single strategy for the climate work (7 December 2026)
-This page is the plan. It brings together what was spread over five pages, which are now kept as technical reference only (@sec-pages). Where they disagree with this page, this page holds; the disagreements found while merging them are resolved in @sec-ready. Numbers marked *estimate* are planning figures, not measurements.
-
-**Update 11 December 2026:** rain for both models now comes from VCSN (decided 8 December, [met-source comparison](met-source-comparison.qmd)). The lake keeps corrected ERA5 for every other variable, with VCSN daily rain spread over the hours using ERA5's hourly pattern. The same rain runs through the historical run, the shuffled scenario years, the rain-intensity reference and the year map.
+## How this page is organised
+Section 1 is the **Methods text for the report**: complete, citable and free of project history. Section 2, the **Appendix**, holds the detail, tests and figures behind each Methods paragraph, in the same order. Section 3, **Working notes**, holds the run plan, the checklist before production runs, risks and decisions; it is not for the report. Other pages are technical reference (@sec-pages); where they disagree with this page, this page holds.
 :::
 
-# Goal and questions
+# Methods {#sec-methods}
 
-The project's goal is to simulate Lake Rotorua under future climate and to estimate how climate change alters its nutrient dynamics and trophic state, and how much alum dosing can offset that. Three questions drive the design:
-
-1. **Climate effect.** With land use and alum dosing held as they are now, but with climate acting on both the catchment and the lake, how much do water temperature, stratification, bottom-water oxygen, internal P release, chlorophyll-a and `LKE_tli4` change by mid and late century? How large is that change compared with year-to-year variability?
-2. **Management response.** How does the benefit of alum (present operation, less, more, none, or a trigger rule) change under each climate? How much alum is needed to hold TLI4 at the 4.2 target, and what does each tonne buy?
-3. **Uncertainty.** How much of the spread comes from the GCM, the emissions pathway, the forcing method, the catchment response, alum behaviour and lake-model parameters?
-
-# Approach in one picture
+**Aim.** Lake Rotorua was simulated under future climate to estimate how climate change alters its nutrient dynamics and trophic state (TLI4), and how far stream alum dosing can offset that. The design answers three questions: how much lake temperature, stratification, bottom-water oxygen, internal phosphorus (P) release, chlorophyll-a and TLI4 change by mid and late century with land use and dosing as they are now; how the benefit and required amount of alum change under each climate; and which sources dominate the uncertainty.
 
 ```{mermaid}
-%%| fig-width: 12
-%%| fig-height: 10
+%%| fig-width: 10
 flowchart LR
-  subgraph F[1. Shared climate forcing]
-    A[Rain: VCSN, both models<br/>lake: other variables ERA5,<br/>bias-corrected to the buoy<br/>catchment: VCSN] --> M[Real weather to Jun 2026, then<br/>scenario forcing 2026-2084<br/>per GCM x SSP + control]
-    B[CMIP6 monthly deltas<br/>30-yr sliding window vs 1985-2014<br/>+ heavy-rain intensity factor] --> M
-    W[Shared year map<br/>same weather day in both models] --> M
-  end
-  M --> C[2. Catchment model<br/>water and nutrients, no alum<br/>control + every branch]
-  C --> I[3. Delivery<br/>catchment change applied to<br/>PC10 no-alum inflows]
-  I --> AL[4. Alum step<br/>D0-D9 dose and in-stream<br/>reaction on the delivered flow]
-  M --> L[5. GLM-AED lake model<br/>28 m staged28, one run per branch]
-  AL --> L
-  E[Parameter members] --> L
-  L --> R[Scenario minus control<br/>TLI4, nutrients, O2, strat,<br/>P budget, dose and cost]
-  
-  style F fill:#e8f1fb,stroke:#4a7ab5,color:#1a1a1a
+  F["Shared climate forcing<br/>real weather to Jun 2026, then resampled<br/>real years + CMIP6 monthly deltas"] --> C["Catchment model<br/>water and nutrients, no alum"]
+  C --> D["Delivery<br/>catchment change applied<br/>to observed inflows"]
+  D --> A["Alum step<br/>dosing scenario and<br/>in-stream reaction"]
+  A --> L["GLM-AED lake model"]
+  F --> L
+  L --> R["Scenario minus control<br/>change from 1997-2026"]
 ```
 
-The chain has five steps, and each has one job:
+**Climate data and scenarios.** Climate change was taken from the six CMIP6 global climate models (GCMs) that NIWA dynamically downscaled with the CCAM regional model to a 5 km grid and bias-corrected to the Virtual Climate Station Network (VCSN): ACCESS-CM2, AWI-CM-1-1-MR, CNRM-CM6-1, EC-Earth3, GFDL-ESM4 and NorESM2-MM. Each was run under SSP1-2.6, SSP2-4.5 and SSP3-7.0, the pathways used by the Ministry for the Environment's climate projections, giving 18 climate branches. Six GCMs from separate modelling centres capture most of the CMIP6 spread in mean hydrological change (Martel et al., 2022).
 
-1. **Climate forcing** is built once and shared. Delta-change keeps real weather sequences (storms, calm spells, the diurnal cycle) and moves only their monthly statistics; a rain-intensity factor passes on the GCM's change in heavy rain without changing the monthly totals. The GCM supplies only its change signal, so its own bias cancels. Rain is VCSN in both models, so the rain on the lake and the rain that makes the inflows are the same series. NIWA's downscaled GCM rain is bias-corrected to VCSN, so the baseline also matches the GCM data.
-2. **The catchment model** turns the same forcing into water and nutrients delivered to the lake, with no alum.
-3. **Delivery** applies the catchment model's simulated change to the PC10 inflows the lake model was calibrated on.
-4. **The alum step** adds the dosing scenario to the delivered inflows. It sits between the catchment and lake models and belongs to neither, so every catchment output can be combined with every dosing scenario without re-running the catchment model.
-5. **The lake model** runs the shared historical period once, then once per branch × dosing scenario from the saved 2026 state. Continuous runs carry the lake's memory (sediment P, benthic alum, heat) through the century, which the alum questions need.
+**Delta change on observed weather.** The GCMs were used only for their change signal, applied to observed weather (the delta-change method). Delta change keeps the real weather sequences, storm structure and diurnal cycle that the lake model was calibrated on, and cancels each GCM's own bias. Bias-corrected GCM series were not used because the choice of bias correction is itself a leading source of uncertainty in impact studies (Meresa et al., 2022; Mourot et al., 2025). The lake was forced by hourly ERA5 reanalysis bias-corrected to the lake buoy, with daily VCSN rain from the cells within 6.5 km of the lake, spread over the day with ERA5's hourly pattern. For each simulated year, a monthly change factor was computed from each GCM's 30-year window centred on that year (years y−14 to y+15) against the same GCM's 1980–2025 climate, the period of the observed weather it perturbs (Goderniaux et al., 2011). Changes were added for air temperature and shortwave radiation and applied as ratios for rain, wind speed and relative humidity. So that the GCMs' heavier storms are passed on, rain was further scaled by daily intensity: each wet day took the GCM's change at its own quantile, and the factors were renormalised so the monthly mean change equalled the delta (after Yuan et al., 2014, and the KNMI advanced delta change). The scenarios end on 30 June 2084, the last year with a complete 30-year window.
 
-Both models run **one shared historical run on real data to 30 June 2026**, then **branch on 1 July 2026** (@sec-timeline).
+**Weather sequence.** After 2026, each simulated hydrological year (July–June) took the weather, and in the lake model the inflows, of one observed year from 1979–80 to 2025–26 (47 years), resampled as whole years (Wood et al., 2004; Prudhomme and Davies, 2009) so that weather and stream flow stay paired. The resampling was balanced: every 20-year reporting period, and the whole of 2027–2084, holds the observed share of El Niño, La Niña and neutral years (within one year) and a mean catchment rainfall within 1.5 % of the observed mean. This removes rainfall artefacts of ±6–8 % per period that plain random resampling produces, comparable to the GCMs' projected rain changes. The first year (2026–27) was set to the observed 1982–83, a strong El Niño year, matching the El Niño under way in 2026. The same year sequence drives both the catchment and lake models.
 
-# Timeline: historical run, branch point and scenarios {#sec-timeline}
+**Historical run, branch point and controls.** Both models first ran once on observed data to 30 June 2026: the lake from July 1979 (spin-up to mid-1989, skill assessed from 1989–90) with observed inflows and the recorded alum dose, and the catchment model from about 1900 to carry the history of land use and groundwater nitrogen. Every scenario started from the models' saved state on 1 July 2026 and ran continuously to 2084, so the lake's memory (sediment P, benthic alum, heat) and the catchment's groundwater lag carry through the century. A control run used the same weather, inflows and dosing with the change factors held at the ensemble-median 2011 level, whose 30-year window is 1997–2026. Results are reported as scenario minus control, which reads as change from the climate of the last 30 years; weather sampling and model drift are identical in both and cancel. A second control held the 2026 level, to show how much of each change had already occurred by 2026. Changes are summarised as means over 2027–2046, 2041–2060 and 2065–2084, annually and by season, following the periods of the national climate projections as far as the runs allow.
 
-```{mermaid}
-flowchart LR
-  H["Historical run, real data<br/>catchment: from about 1900<br/>(land-use and N history),<br/>reconstructed weather before VCSN<br/>lake: 1 Jul 1979 to 30 Jun 2026<br/>real ERA5 + VCSN rain, PC10 no-alum<br/>inflows, recorded alum dose"] --> S(("Branch point<br/>1 Jul 2026<br/>saved state of<br/>both models"))
-  S --> C["control: climate of 1997-2026<br/>(2011 delta held)<br/>reporting baseline"]
-  S --> T["control2026: today's climate<br/>(2026 delta held)"]
-  S --> B["18 GCM x SSP branches<br/>deltas evolve each year"]
-  S --> N["no-delta run<br/>1985-2014 climate<br/>catchment: delivery baseline<br/>lake: realised warming"]
-  C --> E[
-  T --> E["30 Jun 2084<br/>last full 30-yr<br/>delta window"]
-  B --> E
-```
+**Catchment model and delivery to the lake.** The catchment model was forced in the same way, cell by cell over the 21 VCSN cells of the catchment: VCSN rain with the GCM's rain ratio and intensity factors, and VCSN Penman potential evapotranspiration (PET) scaled by the change in NIWA's downscaled PET for the same GCM. Its change in daily flow and nutrient load (scenario ÷ a run with no climate change on the same years) was applied to the observed inflows of each resampled year, so the lake receives the inputs it was calibrated on, changed only by the simulated climate effect. The continuing trend in nitrogen from past land use (legacy N) was added separately from the catchment model's no-change run. Stream temperature followed the air-temperature change, damped by each stream's baseflow share.
 
-**Why branch in 2026, not 2015.** The 2014/15 break is a CMIP6 convention: the historical experiment ends in 2014 and the SSPs start in 2015. For this project, 2015–2026 is already the past, with real weather, PC10 inflows to June 2026 and the dose record. The SSPs hardly differ before about 2030, so simulating that decade with shuffled weather would discard real data and gain nothing. Each GCM's deltas come from a sliding window along its joined historical and SSP series, so they are continuous through 2014/15 and need no special handling there.
+**Alum dosing scenarios.** Alum dosing was applied as a separate step between the catchment and lake models: the scenario's daily dose was added to the delivered Puarenga and Utuhina inflows and reacted with stream P. Every climate branch was therefore paired with every dosing scenario on identical water and nutrient inputs. Doses were held as loads, so each scenario uses the same tonnes of aluminium in every climate; the reference (D1) continues current operation (75.1 t Al a year, the 2021–22 to 2024–25 mean), and cost is reported relative to it. The scenarios cover stopping, reducing, single-stream, phased-out, intermittent, seasonal and increased dosing, and a rule that doses only in years after the lake exceeds the TLI4 target of 4.2.
 
-**The historical run (shared, once).**
+**Uncertainty.** The spread was assessed across GCMs and SSPs, about five lake-model parameter sets spanning the calibrated range, a range of alum behaviour (floc settling, binding efficiency, resuspension), and five balanced weather sequences on the control and two branches, which measure natural variability. Variance was partitioned among these sources (Meresa et al., 2022). The physics calibration passed a differential split-sample test (Klemeš, 1986): it transfers between El Niño and La Niña, warm and cool, and wet and dry years no worse than between random sets of years. Future changes in ENSO and a second lake model were not sampled.
 
-- **Catchment model:** from 1900. Groundwater residence times of 60–140 years mean the N reaching the lake in 2026–2084 was leached between roughly 1890 and 2020, so the 2026 state is only right if the run covers that history. Before VCSN (1972), the weather is reconstructed (see *Catchment forcing before VCSN*).
-- **Lake model:** 1 July 1979 to 30 June 2026, on real bias-corrected ERA5 with VCSN rain and the PC10 no-alum inflows, through the alum step with the recorded dose. The years to mid-1989 are spin-up and skill is scored from HY1990. The start stays at 1979 because of the ERA5 wind and temperature offsets before 1979 (below), which cannot be checked independently.
+# Appendix: method detail {#sec-appendix}
 
-**ERA5 homogeneity check (7 December 2026).** The bias-corrected ERA5 baseline was compared for 1960–78 against 1979–2025, against the independent Whakarewarewa rain gauge (the only local record reaching back before 1979) and with change-point tests on the annual series.
+## Climate data {#sec-climate-data}
+
+**Ensemble.** NIWA's six CCAM-downscaled CMIP6 GCMs × SSP126, 245 and 370 (targets `scenario_gcm`, `run_scenarios`), plus `control`, `control2026` and `nodelta`. GCM choice matters: SSP370 warming by 2070–2099 ranges from +2.0 °C (NorESM2-MM) to +3.7 °C (ACCESS-CM2), median +3.0 °C (against 1985–2014).
+
+- **SSP585 set aside.** The MfE portal and NIWA's reports use SSP126, 245 and 370; SSP585 came from a separate NIWA project and three of its PET files are damaged. Its deltas are still computed, so adding it to `run_scenarios` re-includes it.
+- **NZESM dropped.** It is not CMIP6, was downscaled with a different regional model (UM), and in our files lacks PET and SSP585, has uncorrected humidity, radiation and wind, and a 360-day calendar ([CMIP6 data background](cmip6-nz-data-background.qmd)). It stays in the GCM evaluation.
+- **Rain deltas at the lake point.** Monthly rain ratios are noisy between months and GCMs (0.53 to 1.70 at the lake point), not between places: the lake-point ratio and the 21-cell catchment mean correlate at 0.995, and the 2084 annual change differs by at most 2 points. Treat rain-driven results with more caution than temperature-driven ones.
+
+**Climate inputs in the portal's format.** The GCM climate is also summarised exactly as the [MfE climate data portal](https://climatedata.environment.govt.nz/) presents it: change from 1986–2005 and 1995–2014, the portal's periods and ours, five seasons, catchment mean and lake cell (targets `portal_climate_summary_df`, `portal_climate_ensemble_df`; `R/climate_portal_summary.R`). This allows a direct check against the portal's maps; the model deltas use 1980–2025 (@sec-delta).
+
+Catchment mean, annual, change from 1995–2014 (median and range across the six GCMs):
+
+| Period | Variable | SSP126 | SSP245 | SSP370 |
+|---|---|---|---|---|
+| 2041–2060 | Temperature (°C) | +0.9 (0.5 to 1.4) | +1.1 (0.7 to 1.8) | +1.4 (0.9 to 2.0) |
+| | Rain (%) | −5 (−7 to +10) | −4 (−7 to +6) | −1 (−19 to +8) |
+| | PET (%) | +3.6 (3.1 to 5.6) | +4.5 (0.5 to 6.6) | +5.4 (3.8 to 6.4) |
+| 2065–2084 | Temperature (°C) | +0.8 (0.7 to 1.7) | +1.7 (1.3 to 2.6) | +2.4 (1.7 to 3.1) |
+| | Rain (%) | −1 (−5 to +6) | −6 (−9 to +7) | −9 (−11 to +8) |
+| | PET (%) | +3.7 (2.5 to 5.8) | +6.5 (2.6 to 9.3) | +8.5 (6.8 to 11.1) |
+| 2080–2099 (portal) | Temperature (°C) | +0.7 (0.6 to 1.6) | +1.9 (1.4 to 2.9) | +3.1 (2.1 to 4.0) |
+| | Rain (%) | −2 (−7 to +6) | −5 (−11 to +7) | −12 (−16 to +9) |
+| | PET (%) | +3.4 (2.5 to 6.2) | +6.9 (3.9 to 10.3) | +11.2 (9.4 to 13.4) |
+
+Seasons matter: under SSP370 in 2041–2060 spring rain falls in every GCM (median −8 %), while summer ranges from −12 % to +25 %.
+
+**Observed weather: why the pool starts in 1979.** Corrected ERA5 for 1960–78 was compared with 1979–2025 against the Whakarewarewa rain gauge (the only local record before 1979) and with change-point tests:
 
 | Rain | 1960–78 | 1979–2025 |
 |---|---|---|
-| ERA5 mean annual (mm) | 2,049 | 1,394 |
-| Whakarewarewa gauge mean annual (mm) | 1,544 | 1,429 |
-| ERA5 ÷ gauge | 1.33 (yearly SD 0.52) | 0.98 (yearly SD 0.24) |
-| Correlation with gauge: annual / monthly | 0.15 / 0.57 | 0.64 / 0.71 |
-| Wet-day share (≥ 1 mm), ERA5 / gauge | 0.30 / 0.33 | 0.24 / 0.37 |
+| ERA5 ÷ gauge, mean annual | 1.33 (yearly SD 0.52) | 0.98 (yearly SD 0.24) |
+| Correlation with gauge, annual / monthly | 0.15 / 0.57 | 0.64 / 0.71 |
 
-- **Rain fails.** ERA5 is about a third wetter than the gauge before 1979 and has more extreme days; the gauge changes by only about 7 % between the periods. ERA5 rain and wet-day share break at 1979 (Pettitt p ≈ 0.005), and early ERA5 does not follow the real year-to-year pattern.
-- **Other variables are less clear and cannot be checked independently.** Wind in 1960–78 sits 0.25 m/s below the later trend extended back; temperature sits 0.33 °C above it but with its change point in 1997, so possibly a real non-linear trend. Shortwave, longwave and humidity show no meaningful offset.
-- **Decision:** the weather pool and the lake historical run start in 1979. The catchment model runs earlier on reconstructed weather: Whakarewarewa rain from 1902, VCSN from 1972.
-- **Since 8 December the lake's rain is VCSN, not ERA5,** so the rain failure no longer applies where VCSN exists (1972 on). The 1979 start is kept for the other variables: the wind and temperature offsets before 1979 cannot be checked against an independent record. VCSN rain alone does not justify an earlier pool start (settled 17 December).
-- **Day boundary (resolved).** ERA5 rain matched the gauge poorly day by day (r = 0.23) because the gauge day ends at 09:00. VCSN uses the same 09:00 day, and its rain matches the gauges (Whakarewarewa daily r 0.82); the lake forcing spreads each VCSN day over its 09:00–09:00 hours.
-- **Before the branch, the lake takes the PC10 inflows directly.** The catchment model's historical run is used for its own validation and to produce its 2026 state, not to drive the lake.
-- **One run is the spin-up for everything.** No scenario needs a spin-up of its own, and every climate branch and alum scenario starts from the same, real 2026 lake state: sediment and benthic alum pools, and the Puarenga off since May 2026.
+ERA5 rain breaks at 1979 (Pettitt p ≈ 0.005). Rain is now VCSN, but ERA5 wind (−0.25 m/s) and temperature (+0.33 °C) also sit off the later trend before 1979 and cannot be checked independently, so the weather pool and the lake historical run start in July 1979. The day boundary matches: VCSN and the gauges use a 09:00 day, and the lake forcing spreads each VCSN day over its 09:00–09:00 hours (Whakarewarewa daily r = 0.82).
 
-**The branch point (1 July 2026).** Both models save their full state (GLM restart file, as already used by D8, and the catchment model's stores). Every scenario run starts from these states. Shuffled ERA5 years plus that year's deltas begin on 1 July 2026, in both models, from the same year map.
+**Catchment weather before VCSN (to agree with the catchment modellers).** Rain: Whakarewarewa daily rain (complete from 1902), spread to each VCSN cell by its monthly ratio to the gauge over 1960–2025, keeping the real wet and dry decades. PET: each year before 1972 takes the VCSN PET of the 1972–2025 year whose monthly rain best matches it, lowered for the warming since at about 3.9 % per °C. Looping recent years and reanalysis rain were rejected.
 
-**The control: the climate of the last 30 years.** Results go to stakeholders as change from a baseline as recent as possible, so the control carries the climate of **1997–2026** (decided 16 December, replacing a control at the 2026 level). A year's delta is its 30-year window (y−14 to y+15) against 1985–2014, and the 2011 window is exactly 1997–2026, so the control holds the **ensemble-median 2011 delta** every year. Scenario minus control then reads directly as *change from the last 30 years*, with weather, inflows, dosing and the 2026 lake state identical in both. The SSPs and GCMs are close in 2011, so the median loses little; each branch's small departure is reported, not removed. Lake and catchment use the same definition (`lake_control_deltas()`, `catchment_control_deltas()`, `year_ref = 2011`), and the control's rain takes the plain monthly ratio, with no GCM's intensity factors.
+## Delta method {#sec-delta}
 
-**Consequence: the control steps down at the branch point.** The control is 0.38 °C cooler than `control2026` over 2027–84, with the same rain (catchment: 0.27 against 0.65 °C, the same step). Its mean, 13.86 °C, sits close to the real HY1997–2026 weather (13.75 °C), so the lake starts July 2026 slightly too warm for it and adjusts over the first few years; the branches, which start at their 2026 deltas, do not step. Scenario minus control therefore includes the warming already realised between the 1997–2026 average and 2026. That is what "relative to the last 30 years" means, and it should be said when results are presented. Report from 2027–46 on, and check how long the control's adjustment lasts (join check 4).
+**Reference period 1980–2025.** A delta is added to observed weather, so it is measured from the climate those years represent (Goderniaux et al., 2011). The reference is calendar 1980–2025, the pool's own years, taken from each GCM's joined historical + SSP series (each SSP supplies its own 2015–2025; they differ by less than 0.05 °C). The earlier 1985–2014 reference was centred three years before the pool and made every scenario about 0.07 °C too warm. The same reference is used for the lake deltas, rain-intensity factors, catchment deltas and PET factor (target `transient_ref_years`; tested in `tests/test_transient_deltas.R`). Scenario − control is unaffected by the reference, which cancels; it sets only the forcing's absolute level.
 
-**A today's-climate control (`control2026`).** Holding the 2026 delta instead gives today's climate continued, joining the historical run without a step. It is kept as a branch for the lake on D0 and D1 only (both models carry it in the forcing), to show how much of each change is already realised by 2026, and it is the run the join checks use.
+**30-year sliding window; end in 2084.** Each year's delta comes from the window y−14 to y+15 along the joined series, so it is continuous through the 2014/15 historical–SSP join. The GCMs end in 2099, so 2084 is the last full window; truncated windows lagged the GCM trend by about 0.1 °C (up to 0.35 °C) in 2085–99 ([forcing comparison](forcing-method-comparison.qmd)). The late period is therefore 2065–84, about 15 years earlier than the portal's 2080–2099, though its last deltas carry the climate of 2070–2099.
 
-**Where the recent climate sits (@fig-tracking).** Observed lake-point forcing (corrected ERA5, VCSN rain) and each GCM at the lake point are shown as anomalies from their own HY1985–2014 mean, the reference the deltas use. A common reference is needed: each GCM's absolute values are biased, and the anomaly removes that, so observed and modelled change can be compared directly. Over HY1980–2026 the observed warming trend, +0.23 °C per decade, matches the CMIP6 median (+0.20 to +0.22). The last ten years (HY2017–26, +0.72 °C) sit at the top of the GCM range (median +0.45 to +0.50, up to +0.82). That is close to the `control2026` level (+0.67 °C) and well above the control's (+0.28 °C, the 1997–2026 mean, which the observed 1997–2026 mean, +0.33 °C, matches). **The recent climate cannot yet say which SSP it is following:** the SSPs only start to separate in the 2030s, and up to 2026 they differ by less than 0.05 °C. Rain (+4.9 % in HY2017–26, a wet decade) and wind (−0.9 %) are inside the GCM range, which is wide for both.
+**Heavy-rain intensity factor** (`R/rain_intensity.R`). Plain monthly ratios lose the GCMs' heavier storms (annual-maximum day rain +1 % against +15 % in the GCMs), and storms carry most of the particulate P. Each wet day is scaled by the GCM's change at its quantile (same window and reference, seasonal, robust tail above the 95th percentile), then renormalised to the monthly delta. Tested across the 18 branches against each GCM's own change:
+
+| Method | Wettest-day change, error (points) | Mean change, error (points) |
+|---|---|---|
+| Plain monthly ratio | −14.0 | exact |
+| Quantile factor alone (Yuan et al., 2014) | −0.9 | +5.9 (turns drying branches wet) |
+| Ours (quantile factor renormalised to the monthly delta) | −4.4 | +0.7 |
+
+**Rejected alternatives.** *GCM-direct quantile delta mapping (QDM)*: it loses the mean rain change and about a third of the interannual variability, and gave about 25 % fewer anoxic days than delta change with the same warming; it stays as a comparison on the [forcing page](forcing-method-comparison.qmd). *Year × month deltas*: they double-count interannual variability (+35–45 %) and break the pairing of weather and inflows. *ISIMIP-style adjustment*: it corrects to a 0.5° reanalysis; we have a buoy on the lake.
+
+## Year map and ENSO {#sec-enso}
+
+Each simulated hydrological year (July–June, labelled by the year it ends) takes the weather and inflows of one pool year, HY1980–2026, same month and day. July boundaries fall in the mixed, low-flow season, so no storm, recession or stratification season is cut, and ENSO years (October–March SOI) and reported lake years coincide. The map (`transient_year_map`) is drawn as shuffled cycles of the pool until every reporting window and the whole 2027–84 period match the pool on:
+
+- **ENSO phase** (October–March mean SOI ≤ −0.75 El Niño, ≥ +0.75 La Niña; [ENSO page](enso-lake-rotorua.qmd)): the pool's 7 El Niño, 12 La Niña and 28 neutral years give about 3, 5 and 12 per 20-year period, within one year;
+- **rain:** catchment-mean annual VCSN rain within 1.5 % of the pool mean (1 % has no solution for 20-year periods). Lake rain follows (r = 0.99).
+
+**Why.** El Niño years are about 400 mm drier than La Niña years (p < 0.001), with 43 Mm³ less inflow, 6.5 t less TP and 80 t less TN; the lake itself shows little phase difference. An unbalanced window would pass a false recharge trend into groundwater. ENSO has no year-to-year persistence in the pool and the lake shows no lagged response, so years are not chained.
+
+**Tested against plain random resampling** (300 random and 25 balanced maps, 95th percentile departure from the pool):
+
+| | Random (published alternative) | Balanced (ours) |
+|---|---|---|
+| Catchment rain, one 20-year period | ±5.7 to 8.1 % | ±1.3 to 1.4 % |
+| Lake rain, one 20-year period | ±6.0 to 7.9 % | ±1.5 to 2.2 % |
+| Rain change, 2065–84 minus 2027–46 | ±8.7 % | ±2.1 % |
+| El Niño / La Niña years per period | ±2 to 3 | under ±1 |
+| Temperature change, 2065–84 minus 2027–46 | ±0.26 °C | ±0.17 °C |
+
+The GCMs' rain changes by 2065–84 range from −9 to +11 %, so a random map can add an artefact as large as the signal. The published remedy is many random realisations (Goderniaux et al. use 30); balancing is stratified sampling that does most of it in one. The remaining noise is why five seeds are run (@sec-uncertainty).
+
+**Warm pool years.** The pool warms at 0.023 °C per year, so a period that draws recent years runs warm. Across the five seed maps a 20-year period inherits −0.15 to +0.12 °C (SD 0.05–0.09 °C), and the 2027–46 to 2065–84 change gains −0.14 to +0.22 °C. Detrending the pool barely changes this (period change 0 to +0.21 °C): the scatter is mostly ordinary decade-to-decade variation. The years are left as they are; the effect cancels in scenario − control and is part of the natural-variability band.
+
+**First year fixed.** HY2027 takes HY1983, the pool's strongest and driest El Niño (SOI −2.58; 1,186 mm against a 1,733 mm mean), because a strong El Niño was under way in late 2026 (ONI +2.7). It is counted in the balance and does not recur within 10 years; it always sits in 2027–46, which tilts the period change slightly warm.
+
+**Assumption.** The future keeps the 1979–2025 mix of ENSO phases and their local effects; future ENSO change is unsampled ([ENSO page](enso-lake-rotorua.qmd#sec-cmip6)).
+
+## Timeline, controls and join checks {#sec-timeline}
+
+```{mermaid}
+flowchart LR
+  H["Historical run, observed data<br/>lake: Jul 1979 to Jun 2026<br/>catchment: from about 1900"] --> S(("Branch point<br/>1 Jul 2026<br/>saved states"))
+  S --> C["control<br/>2011 delta held<br/>(climate of 1997-2026)"]
+  S --> T["control2026<br/>2026 delta held"]
+  S --> B["18 GCM x SSP branches<br/>deltas evolve yearly"]
+  S --> N["nodelta<br/>pool climate 1980-2025"]
+  C --> E["30 Jun 2084"]
+  T --> E
+  B --> E
+  N --> E
+```
+
+**Why branch in 2026.** 2015–2026 is already observed (weather, PC10 inflows, dose record), and the SSPs barely differ before about 2030. One historical run is the spin-up for every scenario, which all start from the real 2026 state (sediment and benthic alum pools; Puarenga dosing off since May 2026). Before the branch the lake takes the PC10 inflows directly; the catchment model's historical run serves its own validation and its 2026 state. Branching in July, when the lake is mixed, keeps little stratification memory across the join.
+
+**Controls and comparisons.** The control holds the ensemble-median 2011 delta, whose window is exactly 1997–2026 (`lake_control_deltas()`, `catchment_control_deltas()`); its rain takes the plain monthly ratio. The GCMs and SSPs are close in 2011, so the median loses little.
+
+| Comparison | Reads as |
+|---|---|
+| scenario − control | Change from 1997–2026 (headline) |
+| scenario − control2026 | Change from today's (2026) climate |
+| control2026 − control | Warming realised between the 1997–2026 average and 2026 |
+| scenario − nodelta | Change from the pool climate (1980–2025, centred about 2003; close to the AR6 1995–2014 reference) |
+
+`control2026` runs on D0 and D1 only. In the earlier example suite, realised warming under D1 was about +0.5 °C at the surface, +20 stratified and +12 anoxic days a year, and +0.04 TLI4.
+
+**The control steps down at the branch point.** It is 0.37 °C cooler than `control2026` over 2027–84, with 1.4 % more wind and the same rain. Its mean (13.77 °C) matches the observed 1997–2026 climate (13.75 °C), so the lake starts July 2026 slightly warm for it and adjusts over the first years; scenario − control therefore includes warming already realised by 2026, which is what "change from the last 30 years" means. Reporting starts at 2027–46; join check 4 measures the adjustment.
+
+**Where the recent climate sits** (@fig-tracking). Over HY1980–2026 the observed warming, +0.23 °C per decade, matches the CMIP6 median (+0.20 to +0.22). The last ten years (+0.72 °C) sit at the top of the GCM range, close to the `control2026` level (+0.68 °C); the control's level (+0.30 °C) matches the observed 1997–2026 mean (+0.33 °C). The SSPs differ by less than 0.05 °C up to 2026, so the recent climate cannot yet say which one it follows. Rain and wind are inside the GCM range.
 
 ```{r}
 #| label: fig-tracking
@@ -114,7 +166,7 @@ flowchart LR
 #| message: false
 #| fig-width: 9
 #| fig-height: 9
-#| fig-cap: "Annual (July–June) anomalies from HY1985–2014 at the lake point. Grey points: observed forcing (corrected ERA5, VCSN rain); black line: its 11-year running mean. Coloured lines: CMIP6 median of the six GCMs' 11-year running means per SSP (historical experiment to 2014); bands: range across the GCMs. Dashed line: the control's level (ensemble-median 2011 delta, the 1997–2026 climate), drawn over the years it represents and held over the scenario years; dotted line: `control2026` (2026 delta). The vertical line marks the branch point (1 July 2026). Targets `climate_tracking_annual`, `climate_tracking_controls`; `R/climate_tracking.R`."
+#| fig-cap: "Annual (July–June) anomalies from HY1985–2014 at the lake point (a display reference only). Grey points: observed forcing (corrected ERA5, VCSN rain); black line: its 11-year running mean. Coloured lines: CMIP6 median of the six GCMs' 11-year running means per SSP; bands: range across GCMs. Dashed: the control's level (1997–2026 climate); dotted: `control2026`. Vertical line: branch point. Targets `climate_tracking_annual`, `climate_tracking_controls`."
 library(targets)
 library(dplyr)
 library(ggplot2)
@@ -153,199 +205,65 @@ ggplot() +
   theme_bw(base_size = 14) + theme(legend.position = "bottom", legend.box = "vertical")
 ```
 
+**Join checks** (`R/join_checks.R`; pass/fail, run on P1–P2):
 
-**A no-delta run, in both models.** The shuffled years with no deltas give the reference-period climate (1985–2014).
-
-- **Catchment.** The PC10 inflows are real weather years with no deltas, so their matching catchment run is the no-delta run on the same year map. Delivery divides by that run (see *Delivery* below), and the lake's control inflows are themselves delivered as control ÷ no-delta.
-- **Lake.** A lake no-delta run costs one run per dosing scenario. It makes three comparisons possible:
-
-| Comparison | Reads as |
-|---|---|
-| scenario − control | Change from the last 30 years, 1997–2026 (the headline) |
-| scenario − control2026 | Change from today's (2026) climate |
-| control2026 − control | Warming realised between the 1997–2026 average and 2026 |
-| scenario − no-delta | Change from 1985–2014, comparable with studies that use the CMIP6 reference |
-| control − no-delta | Change from 1985–2014 to 1997–2026 |
-
-In the example suite, the realised warming under D1 was about +0.5 °C at the surface, +20 stratified days and +12 anoxic days a year, and +0.04 TLI4.
-
-**Why the deltas stay relative to 1985–2014.** A delta is added to observed weather, so it must be measured from the climate those observed years represent. The pool years (July 1979 to June 2026) are centred about 2003, close to the 1985–2014 centre (about 2000). Moving the reference to 1996–2025 while keeping this pool would make every scenario about 0.2–0.3 °C too cool. Instead, the recent climate enters as the reference *for reporting*: the control holds the climate of 1997–2026, and results are reported as scenario − control. Absolute values for 1997–2026 come from the historical run, which is real weather. To move the delta reference itself, the pool must move with it: a 1996–2025 reference with a 1996–2025 pool is consistent. That gives 30 shuffle years instead of 47, closer to current land use, with the GCM reference taking SSP years for 2015–2025.
-
-**The scenarios end on 30 June 2084.** The GCM series end in 2099, and a year's delta is the 30-year window around it (y−14 to y+15). The last year with a full window is 2084 (window 2070–2099). Beyond that the window shrinks, and in the [forcing comparison](forcing-method-comparison.qmd) the truncated deltas lagged the GCM trend by about 0.1 °C (up to 0.35 °C) in 2085–99. Rather than patch the window, the scenario period stops where it is complete. The late reporting period is therefore **2065–84**, about 15 years earlier than the MfE portal's 2080–2099 (@sec-reporting), and the forcing still carries the climate of 2070–2099 in its last deltas.
-
-**After 2084: groundwater lags.** With residence times of 60–140 years, much of the recharge change from late in the scenario period reaches the lake after 2084. Report the 2065–84 change as a delivered response that is still lagging, not an equilibrium. An extension holding the deltas at their 2084 level was considered and dropped (17 December), so what is still to come after 2084 is stated, not quantified.
-
-**A clean hand-off.** Four things must carry across 1 July 2026 without a step:
-
-- **Model state.** The GLM restart carries water temperature, level, nutrients, and the sediment and benthic alum pools; the catchment model saves its stores on the same date. Branching in July helps, because the lake is mixed in winter, so little stratification memory crosses the join.
-- **Forcing level.** `control2026`'s shuffled weather plus the 2026 delta must match today's climate, not the reference period's. (The headline control steps down by design; see above.)
-- **Forcing sequence.** The 30 June 2026 row is real, and the first branch day is the source year's 1 July. Met and inflows come from the same source year, so storms and flows stay paired across the join.
-- **Dosing.** The scenario starts from the real 2026 dosing state (Puarenga off since May 2026), and D1 continues it.
-
-**Checks at the join (pass/fail, run on P1–P2).**
-
-1. **Forcing level.** `control2026`'s mean temperature, rain, wind and radiation must match the real 2011–2026 weather to within the spread of 15-year means drawn from the pool. The pool (July 1979 to June 2026) is centred about 2003, close to the centre of the reference period, so little offset is expected. If the gap matters, detrend the pool years to the 1985–2014 level before adding the deltas. *Test:* `check_join_forcing()` (target `join_check_forcing`, `R/join_checks.R`): passes per variable if |control2026 HY2027–2084 mean − real level at the centre of the 2026 delta's window (1 January 2027)| is within the 95 % confidence interval of that level, read off a linear trend fitted to the real HY1980–2026 annual values. A plain HY2012–2026 mean is centred about 2019 and lags today's level by ~7 years of trend (0.16 °C in air temperature), so it is kept only as `method = "window"`. A second row compares like with like at the delta's own centre year: `control` (2011 delta, the 1997–2026 climate) against the real HY1997–2026 mean, passing if the gap is within the 95 % spread of 30-year means drawn from the pool (`join_check_forcing_all()`; check 1 passes only if every row does).
-2. **Restart fidelity.** Run the historical model on through HY2027 without a restart, on the `control2026` forcing, and compare it with the `control2026` run restarted from the 2026 state. The daily difference in lake temperature, bottom O2, TP and TLI4 sets the restart noise floor. Restarts are not bit-exact, but this difference must be small against year-to-year variation. *Test:* `check_join_restart()`: passes per variable if the 95th percentile of the daily |difference| is ≤ 0.2 × the interannual SD of hydrological-year means (historical run, HY2007–2026).
-3. **No step.** Compare the first scenario years with the last historical years in both models: no step in lake temperature, level or nutrients, or in delivered flow and loads, beyond normal year-to-year variation. *Test:* `check_join_step()`, once per model: passes per variable if HY2027–2031 minus HY2017–2026 is within |z| ≤ 3, z scaled by the interannual SD × √(1/5 + 1/10).
-4. **Control adjustment.** How long the headline control (1997–2026 climate) takes to settle after its step down: compare `control` with `control2026` year by year; report periods start once the difference is steady. The step is 0.38 °C cooler air and 1.3 % more wind (about 0.07 m/s) in the control; the extra wind also mixes the lake more, so check stratification as well as temperature.
-
-The example suite ([Climate × alum example suite](climate-chain-example.qmd)) showed no visible step at the join. Checks 1–3 were not run there as formal tests.
-
-# Design decisions
-
-| Decision | Choice | Why | Detail |
+| # | Check | Test | Result |
 |---|---|---|---|
-| How GCM data enter | Monthly **delta change** (30-year sliding window) on bias-corrected ERA5, with VCSN rain | The model was calibrated on real, corrected weather; GCM daily rain, wind and extremes are their least reliable output; flow stays paired with the weather that made it | [Review](cmip-impact-modelling-approaches.qmd), [Method](climate-scenario-workflow.qmd) |
-| Second forcing arm | **None:** GCM-direct quantile delta mapping dropped from production (17 December) | QDM has its own biases (mean rain change lost, interannual variability about a third low), and the rain-intensity factor covers heavy rain; the comparison stays as a reference | [Review §ours](cmip-impact-modelling-approaches.qmd#sec-ours), [Forcing comparison](forcing-method-comparison.qmd) |
-| Heavy-rain intensity | The monthly rain ratio is **redistributed by daily rain intensity**: each wet day is scaled by the GCM's change at its quantile (same window and reference as the deltas; seasonal; robust tail above the 95th percentile), then normalised so the monthly mean change is the delta's. | Plain monthly ratios lose the GCMs' heavier storms (annual-maximum day rain +1 % under SW vs +15 % in the GCMs); storms carry most of the particulate P. The real day sequence and the met–inflow pairing stay. `R/rain_intensity.R` | [Forcing comparison](forcing-method-comparison.qmd) |
-| Year × month deltas | **Not used** | They double-count interannual variability (+35–45 %) and break the met–inflow pairing, with no gain in trend | [Forcing comparison](forcing-method-comparison.qmd) |
-| Rain source | **VCSN** for both models, in the historical run and every shuffled scenario year; lake: mean of the VCSN cells within 6.5 km, spread over the hours with ERA5's hourly pattern | VCSN matches the gauges and closes the lake water balance (about 12 % more rain than corrected ERA5); it is the rain the catchment model sees; NIWA's GCM rain is bias-corrected to it. The rain deltas, the rain-intensity reference (`era5_rain_reference`) and the year map all use it | [Met sources](met-source-comparison.qmd) |
-| ISIMIP arm | Not built | It adjusts to a 0.5° reanalysis; we have a buoy on the lake | [Review](cmip-impact-modelling-approaches.qmd) |
-| Run structure | **Shared historical run to 30 Jun 2026, then branches to 30 Jun 2084**, one uninterrupted run per GCM × SSP × dosing scenario | Real data where we have it; alum stop, phase-out, pulsed and trigger scenarios are about timing and legacy from today's state; slices cannot show "afterwards" | @sec-timeline |
-| Control | Same weather, **deltas held at the 2011 level** (ensemble median; window 1997–2026), plus `control2026` (2026 level) on D0 and D1 | Results are change from the last 30 years, the most recent baseline for stakeholders; `control2026` shows how much was already realised by 2026 and is used for the join checks | @sec-timeline |
-| Reporting | **Scenario minus control** (change from 1997–2026), never absolute; scenario minus `control2026` and minus no-delta alongside | Same weather in all, so lake drift and weather sampling cancel; the other controls separate change already realised by 2026 from future change | @sec-timeline |
-| Reference period | GCM deltas against **1985–2014** (`scenario_ref_years`) | Must match the climate of the weather pool (centred about 2002); the recent baseline (1997–2026) enters through the control, not the delta reference. Earlier pages said 1995–2014; the pipeline uses 1985–2014 | @sec-timeline |
-| Weather pool | Real **hydrological years** with a paired inflow record, **HY1980–HY2026** (July 1979 to June 2026, 47 years; earlier ERA5 is doubtful for wind and temperature) | Every source year then has its own inflows | |
-| Year map | **Balanced shuffle**: each 20-year reporting period (2027–46, 2041–60, 2065–84) and the whole 2027–84 period holds the pool's share of El Niño, La Niña and neutral years (within one year) and catchment-mean VCSN rain within 1.5 % of the pool mean; whole years, no persistence between years | ENSO moves rain by about ±13 % and inflows and loads with it; an unbalanced 30-year window can hold 23–43 % of one phase and sit ±4 % off the pool's rain, which groundwater would carry as a false recharge trend. ENSO has no year-to-year persistence in the pool and the lake shows no lagged ENSO response, so runs of years are not kept | @sec-enso, [ENSO page](enso-lake-rotorua.qmd) |
-| Spin-up | **The historical run is the spin-up** (lake from 1979, catchment from about 1900 on reconstructed weather) | Sediment P, benthic alum and groundwater remember for years to decades; scenarios start from the real 2026 state | @sec-timeline |
-| Catchment forcing | The catchment model takes two daily inputs per **VCSN** cell, **rain** (Bay of Plenty gauges for timing) and **Penman PET**, and uses **the same method** as the lake: same branches and control, rain ratio and rain-intensity factors, reference period, sliding window and year map. PET is multiplied by a monthly factor from **NIWA's downscaled PET** (PETsrad) for the same GCM | Rain on the lake, the inflow it produces and the lake's weather must be the same storm on the same day; any mismatch shows up as a false climate signal |
-| Delivery to the lake | **Delta change on the inflows**: catchment scenario ÷ catchment no-delta run, applied to the PC10 no-alum inflows of the source year; the legacy N trend is added separately (@sec-legacy) | Keeps the inputs the lake model was calibrated on; catchment-model bias cancels as GCM bias does |
-| Where alum enters | A **separate step** between catchment and lake model, applied to the delivered no-alum inflows | Dosing is a management choice, not a catchment process; keeping it apart lets any climate branch be paired with any dosing scenario | [Alum scenarios](alum-future-scenarios.qmd) |
-| Alum dose | Held as a **load** (L/day by day of year); BAU = HY2022–25 mean, 75.1 t Al/yr | The record shows no flow or DRP pacing since about 2014; every climate gets the same tonnes, so the cost index is climate-independent | [Alum scenarios](alum-future-scenarios.qmd) |
-| Cost | **Relative index** (t Al/yr ÷ BAU) | The question is the change in cost relative to present operation; unit costs (NZD) are not part of this work | [Alum scenarios](alum-future-scenarios.qmd) |
-| Time slices | **Dropped as runs.** 2027–46, 2041–60 and 2065–84 are 20-year reporting periods computed from the continuous runs, aligned with the MfE portal (@sec-reporting) | A separate slice run answers a question nobody is asking (a lake settled into a fixed climate, with no legacy); a second year-map seed checks for sequence artefacts better | See below |
-| Parameters | Fixed at calibrated values; a screened set of about 5 members | Do not tune to the future; members test robustness of sign and size | |
+| 1 | Forcing level | `control2026` HY2027–84 mean within the 95 % CI of the observed trend level at 2027; `control` within the 95 % spread of 30-year pool means of the observed 1997–2026 mean (`join_check_forcing`) | **Pass, all 8 rows** (17 Dec): control +0.02 °C (threshold 0.10), control2026 +0.04 °C (threshold 0.22); rain, wind, shortwave pass |
+| 2 | Restart fidelity | Continuous vs restarted `control2026` for HY2027: 95th percentile of daily difference ≤ 0.2 × interannual SD (`check_join_restart()`) | Needs P1 |
+| 3 | No step | HY2027–31 minus HY2017–26 within \|z\| ≤ 3, in both models (`check_join_step()`) | Needs P2 |
+| 4 | Control adjustment | `control` vs `control2026` year by year, including stratification (extra wind) | Needs P2 |
 
-**Time slices are dropped.** Earlier drafts kept an 81-run slice set (7 GCMs × 4 SSPs × 3 windows, less NZESM SSP585) × D0 and D1 as a complement. Every branch is now a continuous run, so the three periods are reporting periods: 20-year means taken from each run after it finishes (@sec-reporting). They need no runs of their own. A slice run would show a lake settled into a fixed climate, with no sediment or alum legacy, which is not the question. Its other use, checking that a result is not an artefact of one shuffled weather sequence, is done better by a **second year-map seed** on a few branches (P6). The slice targets (`scenario_hourly_met`) stay gated off in `_targets.R`.
+**After 2084.** With groundwater residence times of 60–140 years, much of the late recharge change reaches the lake after 2084. The 2065–84 change is reported as a response still lagging, not an equilibrium.
 
-## Reporting periods and seasons {#sec-reporting}
-
-Results are summarised the way the [MfE climate data portal](https://climatedata.environment.govt.nz/) presents its projections ([CMIP6 data background](cmip6-nz-data-background.qmd)), as far as the runs allow (decided 16 December):
+### Reporting periods and seasons {#sec-reporting}
 
 | Portal | Ours | Why it differs |
 |---|---|---|
-| SSP1-2.6, SSP2-4.5, SSP3-7.0 | Same | — |
-| Annual, spring, summer, autumn, winter | Same (summer = December–February) | — |
-| 2021–2040 | **2027–2046** | Scenario runs start in July 2026; 2021–25 is observed weather |
-| 2041–2060 | **2041–2060** | — |
-| 2080–2099 | **2065–2084** | Runs end in 2084 (last full 30-year delta window); about 15 years earlier |
-| Change from 1986–2005 or 1995–2014 | Lake and catchment: **scenario minus control**, i.e. change from **1997–2026**, over the same years | A more recent baseline than the portal's, for stakeholders. A straight comparison with the historical run would mix climate with alum dosing and changing catchment loads, so the 1997–2026 simulated values are shown alongside for context, not subtracted |
+| SSP1-2.6, 2-4.5, 3-7.0; annual and four seasons | Same (summer = December–February) | — |
+| 2021–2040 | **2027–2046** | Runs start July 2026; 2021–25 is observed |
+| 2041–2060 | 2041–2060 | — |
+| 2080–2099 | **2065–2084** | Last full 30-year delta window |
+| Change from 1986–2005 or 1995–2014 | **Scenario − control**, change from 1997–2026 | A more recent baseline; a comparison with the historical run would mix climate with changing dosing and loads |
 
-Annual lake metrics such as TLI4 stay on hydrological years within each period.
+Annual lake metrics stay on hydrological years. Report 20-year means, not decades: decadal means from one sequence wander by about ±0.3 °C and ±15 % rain.
 
-**Climate inputs in the portal's own format.** The GCM climate itself is summarised exactly as the portal does: per GCM, change from 1986–2005 and from 1995–2014, the portal's three periods and our three, and the five seasons, for the catchment mean (21 cells) and the lake cell (targets `portal_climate_summary_df`, `portal_climate_ensemble_df`; `data/processed/climate_summary/portal_style_change.csv`; `R/climate_portal_summary.R`). Temperature is in °C, humidity in percentage points, and rain, PET, radiation and wind in %. This allows a direct check against the portal's maps. The deltas that drive the models stay relative to 1985–2014.
+## Catchment model and delivery {#sec-catchment}
 
-Catchment mean, annual, change from 1995–2014 (median and range across the six GCMs):
+Rotorua's streams are mostly baseflow from groundwater years to decades old, so runoff does not follow rain month by month; warming raises evapotranspiration and cuts recharge, and storm runoff carries most particulate P. This page fixes how the bespoke catchment model is forced and handed over, not how it works inside.
 
-| Period | Variable | SSP126 | SSP245 | SSP370 |
-|---|---|---|---|---|
-| 2041–2060 | Temperature (°C) | +0.9 (0.5 to 1.4) | +1.1 (0.7 to 1.8) | +1.4 (0.9 to 2.0) |
-| | Rain (%) | −5 (−7 to +10) | −4 (−7 to +6) | −1 (−19 to +8) |
-| | PET (%) | +3.6 (3.1 to 5.6) | +4.5 (0.5 to 6.6) | +5.4 (3.8 to 6.4) |
-| 2065–2084 | Temperature (°C) | +0.8 (0.7 to 1.7) | +1.7 (1.3 to 2.6) | +2.4 (1.7 to 3.1) |
-| | Rain (%) | −1 (−5 to +6) | −6 (−9 to +7) | −9 (−11 to +8) |
-| | PET (%) | +3.7 (2.5 to 5.8) | +6.5 (2.6 to 9.3) | +8.5 (6.8 to 11.1) |
-| 2080–2099 (portal) | Temperature (°C) | +0.7 (0.6 to 1.6) | +1.9 (1.4 to 2.9) | +3.1 (2.1 to 4.0) |
-| | Rain (%) | −2 (−7 to +6) | −5 (−11 to +7) | −12 (−16 to +9) |
-| | PET (%) | +3.4 (2.5 to 6.2) | +6.9 (3.9 to 10.3) | +11.2 (9.4 to 13.4) |
+**Shared with the lake:** branches and controls, the 1980–2025 reference, 30-year window, rain ratios and intensity factors (`gcm_rain_factors_df`), the year map, the historical run and branch point, and scenario − control as the result.
 
-Rain changes split by season: under SSP370 in 2041–2060 spring rain falls in every GCM (median −8 %), while summer ranges from −12 % to +25 %. Annual means hide this, so seasonal results matter.
+**Different:** the forcing is per VCSN cell and only rain and PET. NIWA's 5 km GCM grid shares the VCSN cell centres, so each of the 21 cells takes its own GCM cell's change (`R/catchment_climate.R`). Gauge timing within the day comes with the source year (only Whakarewarewa before September 1985).
 
-# Forcing
+- **PET factor:** NIWA's downscaled daily PET (PETsrad, bias-corrected) in the 30-year window over its 1980–2025 mean (`catchment_pet_factor_niwa()`). By 2084, PET rises by a median of about 4 % (SSP126), 8 % (SSP245) and 11.5 % (SSP370), about 3.9 % per °C (computed on the older 1985–2014 reference; slightly lower on 1980–2025).
+- **FAO-56 sensitivity:** Penman-Monteith PET from the GCM's tas, rsds, hurs and sfcWind (`pet_fao56`) rises about 20 % more (4.6 % per °C).
 
-## Climate
+**Delivery (delta change on the inflows):**
 
-- **Ensemble.** NIWA's 6 CCAM-downscaled CMIP6 GCMs (`ACCESS-CM2`, `AWI-CM-1-1-MR`, `CNRM-CM6-1`, `EC-Earth3`, `GFDL-ESM4`, `NorESM2-MM`) × SSP126/245/370: 18 branches plus `control` and `nodelta` (targets `scenario_gcm`, `run_scenarios`). GCM choice matters: SSP370 warming by 2070–2099 (the 2084 delta, against 1985–2014) ranges from +2.0 °C (`NorESM2-MM`) to +3.7 °C (`ACCESS-CM2`), median +3.0 °C. Do not rely on one GCM.
-- **SSP585 is set aside** (decided 16 December). The MfE portal and NIWA's reports use SSP126, 245 and 370 only; SSP585 came from a separate NIWA project, and three of its PET files are damaged. Its deltas are still computed, so adding it back to `run_scenarios` re-includes it.
-- **Rain deltas apply to VCSN rain** in both models (@sec-timeline, design table).
-- **Rain deltas are noisy** from month to month and between GCMs, not between places. With the 30-year window, monthly ratios at the lake point range from 0.53 to 1.70 (2 % of GCM-months outside 0.67–1.5), and the sign of the annual change differs between GCMs. Averaging over the catchment would not help: the lake-point ratio and the 21-cell catchment mean correlate at 0.995 (log ratio, 2041–84), the cells within one GCM-month differ by about 3 % against about 17 % between GCMs, and the annual 2084 change differs by at most 2 percentage points (12 December check). The lake point therefore stays. Treat rain-driven results with more caution than temperature-driven ones. Once inflows come from the catchment model, it integrates the rain through soil and groundwater, so the raw monthly ratio no longer scales stream flow directly.
-- **Real weather to June 2026, shuffled after.** The historical run is the validation and the spin-up; only the scenario period uses shuffled ERA5 years.
-- **End of the period.** The scenarios stop in 2084, the last year with a full 30-year delta window (@sec-timeline). Report 20-year means, not single decades: decadal means from one shuffled sequence wander by about ±0.3 °C and ±15 % rain ([forcing comparison](forcing-method-comparison.qmd)). The balanced year map (@sec-enso) holds each 20-year period to within 1.5 % of the pool's rain (1 % has no solution for 20-year periods); an unbalanced map could be several per cent off.
-- **Heavy rain.** The rain-intensity factor gives heavy days the GCM's change at their quantile and keeps each month's total change at the delta. Daily factors are applied to every hour of the day in the hourly lake forcing.
-- **Balanced year map** (see the next section).
-- **NZESM is dropped from the scenario runs** (decided 16 December). It is not CMIP6, was downscaled with a different regional model (UM), and in our files has no PET, no SSP585, uncorrected humidity, radiation and wind, and a 360-day calendar; NIWA's own multi-model results use the six CCAM GCMs ([CMIP6 data background](cmip6-nz-data-background.qmd)). It stays in the GCM evaluation. Its earlier lake branches (SSP126/245/370 on the old setup) are not carried forward.
+1. From the branch point the catchment model runs `nodelta`, the controls and every branch, with no alum.
+2. For each inflow and day, change = run ÷ `nodelta`, for flow and each nutrient load; identical weather makes the daily ratio well defined, and it carries the groundwater lag and the evapotranspiration effect.
+3. The ratios multiply the PC10 no-alum inflows of the source year, the observed match of `nodelta`, so catchment-model bias cancels.
+4. Stream temperature takes the air-temperature delta damped by baseflow share. Geothermal and wastewater inflows are fixed.
 
-## The year map and ENSO {#sec-enso}
-
-After the branch point, each simulated **hydrological year** (July–June, labelled by the year it ends in) takes the weather (and, in the lake, the inflows) of one real pool year, same month and day. Hydrological years since 16 December (the map was on calendar years): a year boundary in July falls in the mixed, low-flow season, so no storm, flow recession or stratification season is cut in two, and the ENSO years (October–March SOI) and the reported lake years are the same years. The same year map drives both models. It is **balanced**: candidate maps are drawn as shuffled cycles of the pool until every reporting window, and the whole 2027–84 period, matches the pool on two counts:
-
-- **ENSO phase.** Each window holds the pool's share of El Niño, La Niña and neutral years, within one year. Phases follow the [ENSO page](enso-lake-rotorua.qmd): the October–March mean SOI, at or below −0.75 El Niño, at or above +0.75 La Niña. The pool (HY1980–HY2026) has 7 El Niño, 12 La Niña and 28 neutral years, so a 20-year period holds about 3, 5 and 12.
-- **Rain.** The period's mean catchment-wide annual VCSN rain is within 1.5 % of the pool mean.
-
-**Why.** A phase check of the pool (11 December, HY1980–2026, NOAA ONI phases, detrended) found El Niño years about 400 mm drier than La Niña years (1.3 SD, p < 0.001), with 43 Mm³ less inflow, 6.5 t less TP (mostly particulate) and 80 t less TN. The lake showed no significant phase difference in TLI4, chl-a or TP; bottom oxygen was lower in El Niño years in the model (p = 0.04) and in observations (not significant). This matches the ENSO page: rain and inflows carry the signal, the lake shows little of it. Under a plain shuffle, a 30-year window holds 23–43 % of one phase and sits up to ±4 % off the pool's rain, and the phase imbalance explains about 30 % of that rain error. The catchment model would carry such a window into groundwater as a recharge change that is not climate. Balancing removes it at no run cost; the map takes seconds to draw.
-
-**What is not done.** Years are not chained by phase. ENSO has no year-to-year persistence in the pool (lag-1 autocorrelation of yearly ONI 0), the lake shows no response to the previous year's phase, and the groundwater memory in the inflows is the catchment model's own.
-
-**For the catchment model.** The balance uses catchment-mean rain, the input that drives recharge; annual lake rain follows it closely (r = 0.99, HY1980–2026), so the lake is balanced too. Balancing whole 30-year windows also keeps the decades of recharge that groundwater integrates close to the pool. It does not stop wet or dry years clustering within a window; the second year-map seed (P6), also balanced, tests that.
-
-**Assumption.** The future keeps the 1979–2025 mix of ENSO phases and their local effects. The deltas do not change ENSO, and the downscaled GCMs cannot show that they capture it ([ENSO page](enso-lake-rotorua.qmd#sec-cmip6)), so future ENSO change is an unsampled uncertainty.
-
-**At the branch point: the first year is fixed to El Niño.** A strong El Niño was under way in late 2026 (ONI +2.7 for September–November), so the real HY2027 will probably be dry. HY2027 (July 2026 to June 2027) therefore takes HY1983 (July 1982 to June 1983), the pool's strongest El Niño (October–March SOI −2.58) and the driest of its El Niño years (catchment rain 1,186 mm against a pool mean of 1,733 mm). The first scenario year then resembles reality, and the comparison with the real HY2027 becomes a check of the forcing. It does not bias scenario − control (both use the same years). The fixed year is counted in the window balance, and 1982–83 does not recur within 10 years. Decided 12 December.
-
-## Catchment model and delivery to the lake
-
-Climate changes what enters the lake as much as the lake itself. Rotorua's streams are mostly baseflow from groundwater that is years to decades old, so runoff does not follow rain month by month. Warming raises evapotranspiration and cuts recharge, groundwater integrates wet and dry years, and storm runoff carries most of the particulate P. A bespoke catchment model will deliver **water and nutrients** to the lake model. This strategy fixes how it is forced and how its output is handed over, not how it works inside.
-
-**What the catchment model must share with the lake model:**
-
-- the same GCM × SSP branches and the same `control`;
-- the same monthly deltas: 1985–2014 reference, 30-year sliding window, the same add/ratio rules for each variable, ending in 2084;
-- the same rain-intensity factors (`gcm_rain_factors_df`), so storms intensify identically in both models;
-- the same GCM variables behind evaporation: the lake's forcing takes the GCM's tas, rsds, hurs and sfcWind changes directly, the catchment's PET factor comes from NIWA's PET for the same GCM runs;
-- the same balanced year map (`transient_year_map`, @sec-enso), so each simulated day has the same weather in both models;
-- the same historical run on real weather to 30 June 2026, and the same branch point;
-- scenario minus control as the result.
-
-**What may differ:**
-
-- the catchment forcing is VCSN by cell, not the lake point, and only **rain and PET**. The catchment model uses VCSN rain per cell, with the Bay of Plenty gauges for timing within the day, and VCSN Penman PET per cell; PET sets the season and year-to-year swings of AET, and the amounts come from calibrated land-use AET values. It needs no separate gauge correction, because VCSN rain already matches the gauges and the GCM rain is bias-corrected to VCSN. Its changes come from the same GCM files **per cell**: NIWA's 5 km GCM grid shares the VCSN cell centres, so each of the 21 catchment cells takes the change of its own GCM cell (`R/catchment_climate.R`):
-    - **Rain:** the monthly `pr` ratio and the rain-intensity factors, by the same method as the lake. Gauge timing comes with the source year in the year map; for 1979–85 only Whakarewarewa exists (Kaharoa starts September 1985).
-    - **PET:** VCSN Penman PET × a monthly factor per cell: NIWA's downscaled daily PET (PETsrad, bias-corrected, same 5 km grid) in the 30-year window over its 1985–2014 mean (`catchment_pet_factor_niwa()`, decided 16 December). By 2084 (2070–99) PET rises by a median 4.2 % under SSP126, 8.0 % under SSP245, 11.5 % under SSP370 and 13.2 % under SSP585 (range 2.8–15.9 %, about 3.9 % per °C); the control's 2026 factor is 1.026. NIWA's PET averages about 880 mm a year in 1985–2014, against 825 mm from VCSN; only the ratio is used.
-    - **FAO-56 factor (sensitivity):** FAO-56 Penman-Monteith PET from the GCM's own tas, rsds, hurs and sfcWind (`catchment_pet_factor()`, handed off as `pet_fao56`) rises more: a median 4.7 / 10 / 14 / 16 % by 2084, about 4.6 % per °C. Temperature alone gives about 3.8 % per °C, Oudin about 5.6 % per °C (15 December check).
-
-**Catchment forcing before VCSN.** The only long local record is the Whakarewarewa daily rain gauge, complete from 1902 (decadal means 1,287–1,589 mm). There is no local temperature, humidity or PET before VCSN (1972), and ERA5 before 1979 failed the homogeneity check. Proposed reconstruction, to agree with the catchment modellers:
-
-1. **Rain:** Whakarewarewa daily rain, spread to each VCSN cell by the cell's monthly ratio to the gauge, fitted over the 1960–2025 overlap. This keeps the real wet and dry years and decades, which matter because recharge rises faster than rain in wet years.
-2. **PET:** analogue years. Each year before 1972 takes the VCSN Penman PET of the VCSN year from 1972–2025 whose monthly rain best matches the gauge year, so PET stays consistent with the rain (wet years are cloudier). PET is then lowered for the warming since that time, at about 3.9 % per °C, the NIWA PET sensitivity (NIWA's long-term NZ series for the warming; the value is to be confirmed).
-3. **Not used:** looping recent years (loses the real decades) and reanalysis rain (coarse; ERA5's early rain is poor here).
-
-For groundwater N, the land-use and N-leaching history matters more than daily weather before 1960; the reconstruction mainly has to carry long-term recharge and its decadal swings.
-
-**Delivery: delta change on the inflows.** The handover mirrors the climate forcing:
-
-1. From the 2026 branch point, the catchment model runs the no-delta run, the control and every branch on the shared forcing, with **no alum**.
-2. For each inflow and day, the change is run ÷ no-delta run, for flow and for each nutrient load. All runs see identical weather, so the day-by-day ratio is well defined, and it carries the groundwater lag and the evapotranspiration effect.
-3. The ratios are applied to the **PC10 no-alum inflows** of the source year, which are the real-weather match of the no-delta run. The lake control and every branch get their inflows this way, so the lake sees the inputs it was calibrated on, changed only by the simulated climate effect, and catchment-model bias cancels.
-4. Stream temperature: the catchment model does not simulate it, so each stream takes the air-temperature delta damped by its baseflow share.
-
-Using the catchment model's own flows and loads directly (bias-corrected per stream) is kept as a side test, not the main path. Geothermal and wastewater inflows are fixed, and rain on and evaporation from the lake come from the lake forcing, which is the same weather.
+Ratios are floored or smoothed where control flow is near zero. Using the catchment model's flows and loads directly is the standard alternative and is tested once its historical run exists (@sec-ready, item 10).
 
 | Tier | Inflows | Status |
 |---|---|---|
-| T1 | PC10 no-alum inflows: the real series in the historical run; the source-year series, unchanged, after the branch point | Available |
-| Pilot | Flow × the lake's monthly rain ratio, concentrations held, stream temperature + 0.5 × air delta (`build_transient_inflows()`) | Used in the pilot runs only. It has no evapotranspiration or groundwater lag and scales particulate P linearly, so it is not used for production |
-| T2 | Catchment model control and branches, delivered as ratios to its no-delta run, applied to the PC10 inflows | Waits for the catchment model; the climate effect with legacy N removed |
-| T2L | T2 plus the legacy N trend from the catchment no-delta run (@sec-legacy) | **Production path** once the catchment model runs; T2 alone shows the climate effect without legacy |
-| T3 | T2L plus a PC10 land-use load pathway (for example the N cut from 2032) | Optional; run as a factorial with climate so the two can be separated |
+| T1 | PC10 no-alum inflows of the source year, unchanged | Available; in-lake climate effect only |
+| T2 | T1 × catchment ratios | Waits on the catchment model |
+| T2L | T2 + legacy N trend (@sec-legacy) | **Production path** |
+| T3 | T2L + a PC10 land-use load pathway | Optional, factorial with climate |
 
-![Delivery tiers. (a) The steps of the chain each tier includes. (b) An illustrative annual TN load under each tier (made-up shapes, not results): T1 and T2 hold the load at the level of the source years, because the ratio removes the legacy trend; T2L adds it back; T3 adds a land-use pathway. Produced by `R/plot_delivery_tiers.R`.](figures/delivery_tiers.png){#fig-tiers}
+![Delivery tiers: (a) the chain steps each tier includes; (b) an illustrative annual TN load under each tier (made-up shapes). Produced by `R/plot_delivery_tiers.R`.](figures/delivery_tiers.png){#fig-tiers}
 
 ### Legacy N {#sec-legacy}
 
-The scenario and no-delta catchment runs carry the same legacy N, still arriving after 2026 from past land use, so the ratio removes it. That isolates the climate effect, but on its own it would hold the lake's N inputs at source-year levels (1979–2025) when the real load keeps changing with or without climate change. The legacy trend is therefore added explicitly: the delivered N load is also multiplied by the no-delta run's smoothed load (30-year running mean, which removes the weather) in that year relative to 2026. Every lake run, the control included, gets the same factor, so scenario − control still isolates climate. T3 (the PC10 land-use pathway) builds on this.
+The scenario and `nodelta` runs carry the same legacy N, so the ratio removes it, which would hold N inputs at source-year levels. The trend is added back: the delivered N load is multiplied by the `nodelta` run's smoothed load (30-year running mean) in that year relative to 2026. Every lake run, the control included, gets the same factor, so scenario − control still isolates climate.
 
-## Alum scenarios: a separate step
+## Alum scenarios {#sec-alum}
 
-**Alum is not part of the catchment model or the climate forcing.** It is its own step, applied to the delivered no-alum inflows just before they go to the lake model:
-
-1. Take the delivered Puarenga and Utuhina inflows for the branch (step 3).
-2. Add the scenario's daily dose as a **load** (L/day of product), using `alum_scenario_dose()`.
-3. Apply the in-stream reaction (`calc_alum_inflow()`) to the delivered flow and P, so binding in the stream follows the climate-changed flow and P while the tonnes of Al stay the same.
-4. Write the lake inflow files.
-
-This means the catchment model runs once per climate branch, not once per branch × dosing scenario, and every dosing scenario is compared on exactly the same delivered water and nutrients. The one feedback is D8: its dose each year depends on the lake model's TLI4 of the year before. That loop runs between the alum step and the lake model and never reaches the catchment model.
-
-In the shared historical run the alum step applies the recorded dose to Feb 2026 and BAU to 30 Jun 2026; the scenarios diverge at the branch point. Full rationale, dose-pacing analysis and the D8 trigger test are on [Future alum dosing scenarios](alum-future-scenarios.qmd).
+The alum step (`alum_scenario_dose()`, then `calc_alum_inflow()` on the delivered flow and P) writes the lake inflow files. The catchment model runs once per branch, not per branch × dose. The only feedback is D8, whose dose depends on the lake's TLI4 the year before; it runs in two passes (`run_trigger_transient.R`). In the historical run the step applies the recorded dose to February 2026 and BAU to June 2026. Detail: [Future alum dosing scenarios](alum-future-scenarios.qmd).
 
 | Code | From 1 Jul 2026 | t Al/yr 2027–50 | Cost index | Question | Phase |
 |---|---|---:|---:|---|---|
@@ -354,159 +272,139 @@ In the shared historical run the alum step applies the recorded dose to Feb 2026
 | D2 | Half dose | 37.5 | 0.50 | Shape of the dose–response | 1 |
 | D3 | Utuhina only (Puarenga off, as now) | 27.8 | 0.37 | What the Puarenga plant buys | 1 |
 | D6 | Linear phase-out by Jun 2032 | 9.3 | 0.12 | Can catchment cuts replace alum? | 1 |
-| D8 | BAU in a year when last year's model TLI4 > 4.2, else off | output | output | Least-cost dosing that holds the target | 1 |
+| D8 | BAU in a year after model TLI4 > 4.2, else off | output | output | Least-cost dosing that holds the target | 1 |
 | D4 | Puarenga only | 47.3 | 0.63 | What the Utuhina plant buys | 2 |
 | D5 | Seasonal, Sep–Mar | 45.6 | 0.61 | Does dosing around stratification keep the benefit? | 2 |
 | D7 | 2 years on, 2 off | 37.6 | 0.50 | Does the sediment alum pool bridge off years? | 2 |
 | D9 | × 1.5 BAU from Jul 2040 | 90.7 | 1.21 | Can more alum offset warming? | 2 |
 
-D8 runs in two passes (`run_trigger_transient.R`): a decision pass in one-year chunks from GLM restarts (about 15–20 extra minutes), then the production run. A graded trigger worked as well as on/off in the historical test with far fewer dose changes; it is a candidate for phase 2 but needs porting.
+Doses are loads because the record shows no flow or DRP pacing since about 2014. **D0, D3, D6, D7 and D8 are lower bounds on the harm of reducing alum:** the model misses the 2018–20 Puarenga pause response (simulated TP fell where the lake rose about 14 mg/m³), has no legacy sediment P pool, and recovers benthic alum capacity in about one year where the lake took two.
 
-**Read D0, D3, D6, D7 and D8 as lower bounds on the harm of reducing alum.** The model misses the 2018–20 Puarenga pause response (simulated TP fell where the real lake rose about 14 mg/m³), has no legacy sediment P pool, and recovers benthic alum capacity in about a year where the lake took about two.
+## Uncertainty {#sec-uncertainty}
 
-## Parameter and structural uncertainty
+- **Parameter members.** Screen posterior members cheaply (historical run + one branch, D0 and D1) and carry about 5 spanning TLI4 change and the D0 − D1 difference. Only about 11 of 138 varying parameters are physical; add a small physics set if a conclusion depends on physical responses.
+- **Alum behaviour:** floc settling 0.3–1.5 m/d, binding efficiency 0.15–1.4 (field to jar test), resuspension on or off.
+- **Structural:** temperature dependence of sediment release and mineralisation (`theta_*`), phytoplankton `T_opt`; one lake model only (Simstrat out of scope).
+- **Catchment:** its own parameter sets, kept few because each multiplies the lake runs; FAO-56 PET as a sensitivity.
+- []{#uncert-weather}**Weather sequence:** five balanced year maps (seeds 42, 101, 202, 303, 505: the first five of a fixed list that yield a balanced map; 404 does not) on `control` and 2 branches × D0 and D1, about 30 extra lake runs, with the catchment model on the same seeds. Reported as the spread of scenario − control and used as the natural-variability term (Goderniaux et al., 2011, use 30 series; Meresa et al., 2022, for partitioning).
+- **Extremes:** six GCMs suffice for mean change (Martel et al., 2022) but fall below the more than ten AR6 guidance suggests for extremes; report heavy-rain and peak-load changes with their GCM range.
 
-- **Members.** Screen the posterior members cheaply (historical run + one branch, D0 and D1), then carry about 5 that span the range in TLI4 change and in the D0 − D1 difference. Rebuild the members from staged28 first; the existing 40 (`calibration/posterior/members.rds`) belong to the old step-3 model.
-- **Physics is barely sampled.** Only about 11 of 138 parameters that differ between members are physical. Add a small physics set (mixing, light, wind scaling) if physical responses matter to a conclusion.
-- **Alum behaviour** as its own dimension: floc settling 0.3–1.5 m/d, binding efficiency 0.15–1.4 (field to jar test), resuspension on or off.
-- **Structural checks.** Temperature dependence of sediment release and mineralisation (`theta_*`) at default and stronger; phytoplankton `T_opt` shifts.
-- **PET method.** The catchment PET factor uses NIWA's PET (PETsrad). The FAO-56 factor from the GCM's tas, rsds, hurs and sfcWind (about 20 % larger change) is the sensitivity test, in the catchment model only.
-- **Catchment response.** The catchment model's uncertainty is a dimension of its own (for example its parameter sets, or ratio delivery against its direct output). Agree with the catchment modellers which members to pass on, and keep the number small, because each one multiplies the lake runs.
-- **Lake model.** Only GLM-AED. A Simstrat set-up exists but is out of scope unless time allows; state it as an unsampled source of uncertainty.
+**Differential split-sample test** (Klemeš, 1986; recommended by Mourot et al., 2025). Physics only (stage 1: level, temperature at four depths, stratification, thermocline); the biogeochemistry is still being fitted. 65 parameter sets (m0 plus a Latin hypercube over 11 mixing, light and surface-flux parameters) were scored per hydrological year 2004–2026; picking the best set on one regime and validating on the other was compared with 2000 random splits (`calibration/dsst/`).
 
-# Run design
+| Split (years) | Transfer loss, both directions | Random-split median | p |
+|---|---|---|---|
+| SOI < 0 (10) vs > 0 (13) | 0.61, 0.28 | 0.35–0.36 | 0.14, 0.63 |
+| La Niña (8) vs rest (15) | 0.19, 0.48 | 0.35–0.36 | 0.70, 0.39 |
+| Warm vs cool half | 0.35, 0.25 | 0.34–0.38 | 0.53, 0.64 |
+| Wet vs dry half | 0.62, 0.44 | 0.35 | 0.18, 0.45 |
 
-| Phase | Runs | Purpose |
-|---|---|---|
-| P0 Rebuild | No lake runs | Close the checklist in @sec-ready; catchment model runs the control and branches on the shared forcing |
-| P1 Historical run | Lake 1979–2026 on real weather, PC10 inflows and recorded dose, best member then the screened members; catchment model from about 1900 on reconstructed weather, then the same real weather | Lake: TLI4 and its components against observations from HY1990. Catchment: flows and loads against PC10. Saves the 2026 state of both models. **Go / no-go on skill** |
-| P2 Pilot | From the 2026 state: `control`, `control2026` + `ACCESS-CM2` SSP370, D1 and D0, on catchment-delivered inflows | Test the branch point and the catchment → delivery → alum → lake handover end to end; run the join checks; time the run, check disk |
-| P3 Core | D0, D1, D2, D3, D6, D8 × (control + `NorESM2-MM`, `ACCESS-CM2`, one mid-range GCM × SSP245, SSP370) = 30–42 runs, best member | The core climate × alum result |
-| P4 Breadth | D0 and D1 on the remaining branches (up to 18 + control + no-delta; `control2026` on D0 and D1 only) | Full GCM and SSP spread |
-| P5 Phase-2 alum | D4, D5, D7, D9 on the P3 branches, if P3 shows the need | |
-| P6 Uncertainty | ~5 members × D0, D1, D3 on a subset; alum-behaviour range; FAO-56 PET factor (catchment); structural checks; a second year-map seed on control + 2 branches, D0 and D1 | Robustness and variance partitioning; the seed run shows how much of a result is weather sequence |
+No regime split loses more than a random split. The accepted m0 fits warm years at least as well as cool ones (phi 0.73 vs 1.11) and shows no ENSO difference; it fits wet years worse (1.28 vs 0.61, p 0.02), from thermocline bias in 2004, 2011, 2012 and 2017 and too large a level swing. Limits: 23 years, only 2 strong El Niño years, warm years mostly the recent better-observed ones, and selection from a fixed ensemble rather than full recalibration.
 
-Run with `calibration/transient/run_ensemble.ps1` (members × branches, capped concurrency, resumable). A branch must never run twice at once. About 11.6 GB of temporary `output.nc` per full run means **disk, not cores, limits concurrency**. Each member needs its own historical run (66 years) once; each scenario run is then 73 years from the 2026 state. Run time has not been recorded; time P1 and the P2 pilot before sizing P3 onwards.
+![Physics skill per hydrological year: accepted m0 (points; orange SOI < 0, blue SOI > 0; triangles warm half) and the 10–90 % band of the 65 parameter sets. phi = mean z² of the stage 1 terms.](figures/dsst_physics.png){#fig-dsst width=100%}
 
-# Metrics and analysis
+## Metrics and analysis {#sec-metrics}
 
 | Group | Variables | Reported as |
 |---|---|---|
-| Trophic state | `LKE_tli4` (headline), TLI3 and the four TLI terms | Annual mean (HY), scenario minus control, share of years > 4.2 |
+| Trophic state | `LKE_tli4` (headline), TLI3, the four TLI terms | Annual (HY) mean, scenario − control, share of years > 4.2 |
 | Nutrients | TP, TN, FRP, NH4, NO3, surface and bottom | Annual and seasonal means, TN:TP |
 | Phytoplankton | Chl-a, cyanobacteria | Annual mean, days above bloom threshold, timing |
-| Oxygen and stratification | Bottom O2, anoxic days (bottom O2 < 2 mg/L), **stratified days (Δρ > 0.2 kg/m³)**, Schmidt stability | Days per year, onset, duration, longest spell |
-| Internal loading | Benthic P fluxes, alum pools, P budget, P export through the Ōhau Channel | t P/yr, internal vs external share |
+| Oxygen and stratification | Bottom O2, anoxic days (< 2 mg/L), stratified days (Δρ > 0.2 kg/m³), Schmidt stability | Days per year, onset, duration, longest spell |
+| Internal loading | Benthic P fluxes, alum pools, P budget, Ōhau Channel P export | t P/yr, internal vs external share |
 | Hydrology | Level, outflow, evaporation, residence time | Annual means and extremes |
-| Dose and efficiency | t Al/yr, kL, cumulative t Al 2027–50 and 2027–99, cost index | ΔTLI3 and ΔTP per 10 t Al vs D0 along D0 → D3 → D2 → D1 → D9 |
-| Timing (D0, D6, D7, D8) | Years until TLI4 > 4.2 after a stop; time for TP to reach 90 % of its no-alum level; recovery after resuming | Per run |
+| Dose and efficiency | t Al/yr, cumulative t Al, cost index | ΔTLI3 and ΔTP per 10 t Al vs D0 along D0 → D3 → D2 → D1 → D9 |
+| Timing (D0, D6, D7, D8) | Years to TLI4 > 4.2 after a stop; time for TP to reach 90 % of its no-alum level | Per run |
 
-Analysis steps:
+Analysis: (1) historical skill and bias for TLI4 and its terms; (2) scenario − control per period and season: ensemble median, GCM range, sign agreement; (3) signal against the control's year-to-year spread and the seed spread; (4) variance partitioning (GCM, SSP, alum scenario, member, weather); (5) alum response curves per climate and the extra dose climate demands, with D8 as least-cost reference; (6) attribution by factorial contrasts (lake forcing only, catchment delivery only, both, each under D0 and D1); (7) links from extreme-event indices ([extreme events](climate-extreme-events.qmd)) to bloom and anoxia days.
 
-1. **Skill.** State the historical run's skill and bias for TLI4 and its terms and carry them into the interpretation.
-2. **Signal.** Scenario minus control per run, 20-year periods (2027–46, 2041–60, 2065–84), annual and by season (@sec-reporting): ensemble median, GCM range, share of runs agreeing in sign. The late-century catchment signal is still lagging (see @sec-timeline).
-3. **Signal against variability.** Compare with the year-to-year spread of the control.
-4. **Variance partitioning.** GCM, SSP, alum scenario, member and forcing method (ANOVA or mixed model).
-5. **Alum response curves** per climate: TLI and TP against dose and cost index; the extra dose that climate demands; D8 as the least-cost reference.
-6. **Attribution.** Factorial contrasts that keep the chain's steps apart: lake forcing changed with control inflows (in-lake warming only), catchment delivery changed with control lake forcing (catchment only), both, and each under D0 and D1 (alum).
-7. **Events.** Link extreme-event indices ([extreme events](climate-extreme-events.qmd)) to bloom and anoxia days.
+## Published basis {#sec-basis}
 
-# What the pilot runs already show
+The design follows published practice; our two additions were kept only after testing against the published alternative. Full comparison on the [review page](cmip-impact-modelling-approaches.qmd#sec-support).
 
-These runs used the **old setup** (step-3 model, inflows to 2022 scaled by the lake's rain ratio rather than a catchment model, 540-day spin-up, shuffled weather from 2005 rather than a real historical run, a no-delta control, old fixed alum, stratification as ΔT ≥ 1 °C), so the numbers will change. The no-delta control also means they include the warming already realised by 2026, which the production control (deltas held at 2026) removes. They are still useful for the design. Detail is on [Pilot transient runs](transient-lake-runs.qmd) and the [review page](cmip-impact-modelling-approaches.qmd#sec-ours).
-
-| ACCESS-CM2, 2070–2099, scenario minus control | SSP126 | SSP585 |
+| Element | Basis | Where we differ |
 |---|---|---|
-| Surface temperature (°C) | +1.45 | +3.80 |
-| Bottom O2 (mg/L) | −0.56 | −1.59 |
-| Stratified days / yr | +15.5 | +44.5 |
-| Anoxic days / yr (8-member range) | +1.7 (1.4 to 3.1) | +15.0 (14.0 to 17.6) |
-| Surface chl-a (mg/m³, 8-member range) | +1.7 (0.6 to 4.3) | +3.8 (1.4 to 8.7) |
+| Transient change factors on observed weather, with a no-change control | Goderniaux et al. (2011) | 30-year sliding window follows each GCM's trajectory instead of pattern scaling; whole real years resampled (Wood et al., 2004; Prudhomme and Davies, 2009) instead of a weather generator, keeping weather and inflows paired |
+| Delta change rather than bias-corrected GCM series | Bias correction is a leading uncertainty (Meresa et al., 2022; Mourot et al., 2025) | Recent CMIP6 catchment studies (Jiménez-Navarro et al., 2021; Martel et al., 2022; Meresa et al., 2022; Anand et al., 2024) use bias-corrected time slices, which suit gauged-flow hydrology but not a buoy-calibrated lake with sediment and groundwater memory |
+| Six GCMs from separate centres | Martel et al. (2022) | Fewer than AR6 suggests for extremes |
+| Recent baseline, 20-year periods | Anand et al. (2024); IPCC AR6 | — |
+| Paired controls on the same weather | ISIMIP3a counterfactual (Reinecke et al., 2026) | — |
+| Balanced year map | Tested against random resampling (@sec-enso) | Our addition |
+| Rain-intensity factor | Tested against Yuan et al. (2014) and KNMI (@sec-delta) | Our addition |
+| Transfer to a changed climate | Differential split-sample test (Klemeš, 1986) | Physics only so far |
 
-- **The control is flat** (surface 14.7–15.2 °C, bottom O2 about 9 mg/L by decade), so the changes are climate, not drift.
-- **Warming and deoxygenation are robust** to parameters. The chl-a increase is positive in every member, but its size varies sixfold.
-- **Forcing method matters for mixing indicators.** QDM gives about 25 % fewer anoxic days than delta change in the last two windows, with the same warming. For SSP585 anoxic days in 2070–2099, the ranges are: parameters about 3.6 days, method about 3.6 days, SSP126 vs SSP585 about 13 days.
-- **Historical TLI4 check (28 m model, 1976–2025).** Model TLI4 under the recorded dose averages 4.32 against 4.26 observed, follows observed year-to-year variation only weakly (r = 0.55) and varies too little. With no alum it rises by 0.38 on average. Each year without dosing costs about +0.2 TLI4, and the effect lasts one to two years.
-- **Further branches have been run on the old setup** (NZESM SSP126/245/370, NorESM2-MM SSP245/370, ACCESS-CM2 SSP245/370) and are not yet written up. They were not saved as parquet.
+# Working notes (not for the report) {#sec-working}
 
-# Before production runs {#sec-ready}
+## Run design
 
-State on 17 December 2026. The forcing was checked against the targets pipeline. The lake-runner rows keep their 7 December state: `calibration/transient/` was not on the machine used for this check.
+| Phase | Runs | Purpose |
+|---|---|---|
+| P0 Rebuild | No lake runs | Close the checklist (@sec-ready); catchment model runs control and branches |
+| P1 Historical | Lake 1979–2026 (best member, then screened members); catchment from about 1900 | Skill from HY1990; saves the 2026 states. **Go / no-go on skill** |
+| P2 Pilot | `control`, `control2026` + ACCESS-CM2 SSP370, D1 and D0, catchment-delivered | End-to-end handover; join checks; time and disk |
+| P3 Core | D0, D1, D2, D3, D6, D8 × (control + NorESM2-MM, ACCESS-CM2, one mid-range GCM × SSP245, 370) = 30–42 runs | The core climate × alum result |
+| P4 Breadth | D0 and D1 on the remaining branches + `nodelta` | Full GCM and SSP spread |
+| P5 Phase-2 alum | D4, D5, D7, D9 on the P3 branches, if needed | |
+| P6 Uncertainty | ~5 members × D0, D1, D3 on a subset; alum range; FAO-56 PET; structural checks; 5 seeds on control + 2 branches × D0, D1 | Robustness and variance partitioning |
 
-**Done since 7 December.** VCSN rain in the scenario baseline, with the deltas and rain-intensity factors rebuilt on it and the scenarios ending in 2084 (8–11 Dec); ERA5 duplicate rows fixed and rebuilt (8 Dec, `1c97f95`); the balanced year map, on hydrological years with HY2027 fixed to HY1983 (11–16 Dec); `control`, `control2026` and `nodelta` built for both models and the hourly lake met rebuilt for all 21 branches (16 Dec); the catchment hand-off with the NIWA PETsrad factor (11–16 Dec); time slices dropped (8 Dec).
+Run with `calibration/transient/run_ensemble.ps1` (resumable, capped concurrency; a branch must never run twice at once). About 11.6 GB of temporary `output.nc` per run makes **disk the limit**; write full output with `AEME::write_aeme_parquet()` before cleanup. Run time not yet recorded: time P1 and P2 before sizing P3.
 
-**Lake model and runner**
+Pilot runs on the old setup (step-3 model, rain-scaled inflows, no-delta control) showed robust warming and deoxygenation (ACCESS-CM2 SSP585 2070–99: +3.8 °C surface, +15 anoxic days a year) and a chl-a increase of uncertain size; numbers will change. See [Pilot transient runs](transient-lake-runs.qmd).
+
+## Before production runs {#sec-ready}
+
+State on 17 December 2026. The forcing side is built and tested: VCSN rain, deltas on the 1980–2025 reference, rain-intensity factors, balanced year map, all controls and the hourly lake met for 21 branches, catchment hand-off with the PETsrad factor; `tests/test_transient_deltas.R` and `tests/test_join_checks.R` pass. Lake-runner rows keep their 7 December state.
 
 | # | To do | Waits on |
 |---|---|---|
-| 1 | **Calibrated model.** Finish staged28 (stage 3 / joint biology refit), point `transient_base()` and `transient_params()` at it and rebuild the posterior members. Confirm it fits TP, TN and Secchi/Kd, which TLI4 needs. Refit stage 1 physics on VCSN rain with the weir crest factor free, if not already done | Stage 3 go-ahead |
-| 2 | **Inflows.** Switch the runner from `rotorua_inflow_list_matrix` (to June 2022) to the PC10 no-alum inflows (to June 2026), so every pool year has paired inflows. Make `build_transient_inflows()` fail rather than substitute a random year, which would undo the balanced map | — |
-| 3 | **Historical runner and branch point.** Real ERA5 with VCSN rain, PC10 no-alum inflows and the recorded dose, 1979–2026; save the GLM restart and start every scenario from it on 1 July 2026. Drop the 2005 shuffled spin-up (`SPIN_DAYS`). Add an annual-rain check, since rain is converted ×1000 at the AEME boundary | 2 |
-| 4 | **Join checks.** Script checks 1–4 in @sec-timeline as pass/fail and run them on P1–P2 | 3 |
-| 5 | **Alum step.** A separate function applied after delivery (dose load + in-stream reaction), always with a scenario (D1 by default), replacing the dose inside `build_transient_inflows()` | — |
-| 6 | **Metrics and outputs.** Stratification by `is_stratified()` (Δρ > 0.2 kg/m³) instead of ΔT ≥ 1 °C in `R/transient_metrics.R`; add TLI4 inputs, the P budget, benthic fluxes and Ōhau P export; write full output with `AEME::write_aeme_parquet()` before cleanup | — |
+| 1 | **Calibrated model.** Finish staged28 (stage 3), point `transient_base()` / `transient_params()` at it, rebuild posterior members; confirm TP, TN and Secchi/Kd fit for TLI4 | Stage 3 go-ahead |
+| 2 | **Inflows.** Runner to PC10 no-alum inflows (to June 2026); `build_transient_inflows()` must fail rather than substitute a random year | — |
+| 3 | **Historical runner and branch point.** 1979–2026 on observed data, save GLM restart, start scenarios from it; drop `SPIN_DAYS`; add an annual-rain check (×1000 at the AEME boundary) | 2 |
+| 4 | **Join checks 2–4** scripted and run on P1–P2 | 3 |
+| 5 | **Alum step** as a separate function after delivery, replacing the dose inside `build_transient_inflows()` | — |
+| 6 | **Metrics.** `is_stratified()` in `R/transient_metrics.R`; TLI4 inputs, P budget, benthic fluxes, Ōhau P export | — |
+| 7 | **Catchment hand-off format** (`data/processed/catchment_climate/`, target `catchment_climate_handoff`) | Catchment modellers |
+| 8 | **Catchment historical run** from about 1900 to 30 June 2026, state saved | Catchment modellers |
+| 9 | **Delivery** from catchment ratios in `build_transient_inflows()` | 7, 8 |
+| 10 | **Ratio vs direct delivery test:** keep ratios on PC10 inflows only if the catchment historical run is biased against PC10 enough to matter (flow, TP, TN by season and in storms) | 8 |
+| 11 | **DSST for the biogeochemistry** once stage 2 is accepted | 1 |
+| 12 | Recompute the PET-by-2084 figures on the 1980–2025 reference | — |
 
-**Catchment model**
+**To ask the catchment modellers:** when control and branch runs will be ready; which inflows are covered and how ungauged inflow is scaled; start date, land-use and N-loss history, and whether the pre-VCSN reconstruction suits; gauge timing per source year; whether annual AET follows the PET factor or is held at calibrated land-use amounts (if held, scale them by the annual PET factor).
 
-| # | To do | Waits on |
-|---|---|---|
-| 7 | **Hand-off.** Agree the format of `data/processed/catchment_climate/` (per-cell `pr` ratios and rain factors, PETsrad `pet` factor, both controls, year map; target `catchment_climate_handoff`). If SSP585 returns, replace its three FAO-56-filled PET runs | Catchment modellers |
-| 8 | **Historical run and state.** From about 1900 (reconstructed weather before VCSN) to 30 June 2026; save the state at the branch point | Catchment modellers |
-| 9 | **Delivery.** Replace the pilot rain-ratio scaling in `build_transient_inflows()` with catchment-model ratios (flow and each nutrient load, per inflow, per day) | 7, 8 |
-
-**To ask the catchment modellers:**
-
-- When the control and branch runs will be ready; which inflows the model covers, and how the rest, including ungauged inflow, are scaled.
-- Its start date, the land-use and N-loss history before 2026, and whether the reconstructed pre-VCSN forcing suits it.
-- How gauge timing is taken for each source year.
-- **AET:** does annual AET rise with the PET factor, or is it held at the calibrated land-use amounts? If held, scale those amounts by the annual PET factor (water limits still applying).
-
-The `aemetools` unit bug is worked around with a patched copy; scenario runs read output through `AEME`, so it blocks nothing.
-
-# Risks and limitations
+## Risks
 
 | Risk | Handling |
 |---|---|
-| Weak calibration of chl-a seasonality, TP, TN | Report scenario minus control and historical-run skill; do not report absolute TLI4 as a forecast |
-| Model understates harm of stopping alum | Report D0, D3, D6–D8 as lower bounds; revisit once the sediment structure fits the 2018–20 pause |
-| Catchment model not ready when the lake runs are | Run the lake chain on T1 inflows (in-lake climate effect only) and label it so; add delivery when the catchment runs arrive. Do not use the pilot rain-ratio inflows for results |
-| Catchment and lake forcing drift apart (different years, deltas or reference) | One shared source for the year map and deltas; check day-matched rain between the two forcings before every batch |
-| Catchment AET does not follow the PET change (amounts fixed by calibrated land-use AET, PET used only for timing) | Warming's effect on recharge would be lost. Confirm with the catchment modellers (@sec-ready); if so, scale the land-use AET amounts by the annual PET factor, water limits still applying |
-| Catchment-model bias passed to the lake | Deliver changes as ratios on PC10 inflows, not absolute flows and loads |
-| Ratios unstable at very low flow or load | Floor or smooth the ratio where control flow is near zero; report how often it binds |
-| Delta change fixes variability | Rain-intensity factor for heavy rain; extreme-event indices; QDM compared on the [forcing page](forcing-method-comparison.qmd) and dropped |
-| Early ERA5 and a bias correction fitted from 2007 | Rain is now VCSN; ERA5 wind and temperature before 1979 cannot be checked, so the pool and lake historical run start in 1979 |
-| Future ENSO differs from 1979–2025 | Not represented: the balanced map keeps the observed phase mix; state as unsampled uncertainty (@sec-enso) |
-| Lake and catchment rain drift apart | Both use VCSN; the lake forcing, the scenario baseline and the rain-intensity reference take their rain from one target (`era5_corrected_hourly`) |
-| Step at the 2026 branch point (real weather to shuffled weather plus deltas) | `control2026` (2026 deltas) for the join checks in P2; the headline control steps down by design, so check its adjustment (join check 4); detrend the pool to the reference level if the gap matters |
-| Groundwater response not finished by 2084 | Most of the late-century recharge change arrives after 2084 (60–140-year residence); report as a response still lagging |
-| Legacy N trend dropped by the ratio delivery | Added explicitly from the no-delta run's smoothed load (T2L, @sec-legacy); lake results reported with and without it |
-| One lake model | State as unsampled uncertainty |
+| Weak calibration of chl-a seasonality, TP, TN | Report scenario − control and historical skill; never absolute TLI4 as a forecast |
+| Model understates harm of stopping alum | D0, D3, D6–D8 reported as lower bounds |
+| Catchment model late | Run on T1 inflows and label as in-lake effect only; never use pilot rain-ratio inflows for results |
+| Catchment and lake forcing drift apart | One source for year map and deltas; check day-matched rain before every batch |
+| Catchment AET ignores PET change | Confirm with the modellers; scale land-use AET by the PET factor if needed |
+| Ratios unstable at low flow | Floor or smooth; report how often it binds |
+| Groundwater response unfinished by 2084 | Report 2065–84 as still lagging |
+| Unsampled: future ENSO, second lake model | State in the report |
 | Disk and run time | Time the pilot; limit concurrency by disk; skip finished runs on restart |
 
-# Open decisions
+## Decisions
 
-1. **Headline TLI4 metric:** annual TLI4 against 4.2, or the 3-year rolling mean BOPRC reports (D8 supports `TRIGGER_WINDOW=3`)?
+**Open:** headline TLI4 metric: annual TLI4 against 4.2, or the 3-year rolling mean BOPRC reports (D8 supports `TRIGGER_WINDOW=3`)?
 
-The catchment model's open points are listed in @sec-ready as questions for its modellers.
-
-**Settled**
-
-| Date | Decision |
+| Date | Settled |
 |---|---|
-| 17 Dec | The weather pool and lake historical run stay at **1979**: VCSN rain from 1972 does not justify an earlier start, because ERA5 wind and temperature before 1979 cannot be checked. **QDM dropped** from production: delta change with the rain-intensity factor is the method, and the QDM comparison stays on the [forcing page](forcing-method-comparison.qmd). **Lag extension dropped:** 2065–84 is reported as a response still lagging. A PC10 land-use pathway (T3) stays optional, run as a factorial with climate |
-| 16 Dec | PET factor from NIWA's PETsrad; FAO-56 is the sensitivity test and fills the three damaged SSP585 files. NZESM dropped and SSP585 set aside: 6 GCMs × 3 SSPs = 18 branches. `control` holds the ensemble-median 2011 change (the climate of 1997–2026), so results read as change from 1997–2026; `control2026` (today's climate) runs on D0 and D1; the old no-change control is kept as `nodelta`. Year map on hydrological years. Reporting in 20-year periods (2027–46, 2041–60, 2065–84) and portal seasons, with the climate inputs also in the portal's format (@sec-reporting) |
-| 15 Dec | The catchment model takes rain and VCSN Penman PET only; tasmax/tasmin are not needed; stream temperature is the damped air-temperature delta |
-| 12 Dec | HY2027 fixed to El Niño HY1983; rain deltas at the lake point (area averaging makes no material difference); legacy N carried by T2L |
-| 11 Dec | Balanced year map (ENSO phase and catchment rain matched to the pool in every reporting window), shared by both models |
-| 8 Dec | VCSN rain for both models, historical and scenarios; 30-year sliding-window deltas (year × month deltas rejected); scenarios end 30 June 2084, the last full window; heavy-rain intensity factor added; time slices dropped as runs; cost reported as a relative index only; delta reference kept at 1985–2014; lake no-delta run added |
+| 17 Dec | Delta reference aligned to 1980–2025; 5 balanced seeds (42, 101, 202, 303, 505); warm pool years left as they are; pool stays at 1979; QDM dropped from production; no extension past 2084; T3 optional |
+| 16 Dec | NIWA PETsrad factor (FAO-56 as sensitivity); NZESM dropped, SSP585 set aside (18 branches); control = 2011 delta (1997–2026 climate), `control2026` on D0/D1, `nodelta` kept; year map on hydrological years; 20-year portal-style periods |
+| 15 Dec | Catchment takes rain and VCSN Penman PET only; stream temperature = damped air delta |
+| 12 Dec | HY2027 fixed to HY1983; rain deltas at the lake point; legacy N via T2L |
+| 11 Dec | Balanced year map shared by both models |
+| 8 Dec | VCSN rain for both models; 30-year sliding window; scenarios end 2084; rain-intensity factor; time slices dropped as runs; relative cost index |
 
-# Supporting pages {#sec-pages}
+## Supporting pages {#sec-pages}
 
-| Page | Now holds |
+| Page | Holds |
 |---|---|
-| [Method: scenario meteorology](climate-scenario-workflow.qmd) | ERA5 bias correction, delta factors, disaggregation, transient forcing targets, and the illustrated comparison of forcing approaches |
-| [Pilot transient runs](transient-lake-runs.qmd) | Run driver, inflow builder, disk use, and the pilot and 8-member results on the old setup |
-| [Future alum dosing scenarios](alum-future-scenarios.qmd) | Dose record, dose-pacing analysis, D0–D9 definitions, D8 method and historical trigger tests |
-| [Literature review](cmip-impact-modelling-approaches.qmd) | How CMIP data are used in impact studies, ISIMIP, alternatives, and how our design answers the issues |
-| [Extreme events](climate-extreme-events.qmd) | Storm and heatwave indices for interpretation |
+| [Method: scenario meteorology](climate-scenario-workflow.qmd) | ERA5 bias correction, delta factors, disaggregation, forcing targets |
+| [Forcing method comparison](forcing-method-comparison.qmd) | Delta change vs QDM, year × month deltas |
+| [Pilot transient runs](transient-lake-runs.qmd) | Run driver, inflow builder, pilot results on the old setup |
+| [Future alum dosing scenarios](alum-future-scenarios.qmd) | Dose record, pacing analysis, D0–D9, D8 method |
+| [Literature review](cmip-impact-modelling-approaches.qmd) | CMIP impact methods and how this design answers them |
+| [Extreme events](climate-extreme-events.qmd) | Storm and heatwave indices |
