@@ -89,8 +89,16 @@ tar_source(
   )
 )
 # Set target options
-cores <- parallel::detectCores(logical = FALSE) - 1
-workers <- pmin(cores, 6)
+# Locally: physical cores minus one, to keep the machine usable. In CI the
+# hosted runner has only 2-4 vCPUs that report as 1-2 physical cores, which
+# left a single worker, so use every vCPU there (the main process mostly waits).
+cores <- if (identical(Sys.getenv("CI"), "true")) {
+  parallel::detectCores(logical = TRUE)
+} else {
+  parallel::detectCores(logical = FALSE) - 1
+}
+workers <- max(1L, min(cores, 6L, na.rm = TRUE))
+if (identical(Sys.getenv("CI"), "true")) message("CI diagnostics: crew workers = ", workers)
 tar_option_set(
   # seconds_launch: crew relaunches a worker that has not connected within this
   # time, without stopping the slow one. At the 30 s default, renv start-up
