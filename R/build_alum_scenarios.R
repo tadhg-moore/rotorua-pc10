@@ -66,14 +66,16 @@ ALUM_KG_AL_PER_L <- 1.323 * 4.263 / 100
 #' on_off: c(years on, years off) cycle, counted in hydrological years from
 #' `from`. scale_from: date the scale applies from (BAU before it).
 #' trigger: dose only in hydrological years flagged on (see alum_trigger_years()).
+#' phase: 1 = initial runs (18 Dec 2026: the D0/D2/D1 dose-response set only);
+#' 2 = potential future work, run only if the managers ask after seeing phase 1.
 ALUM_FUTURE_SCENARIOS <- list(
   D0 = list(label = "Stop dosing",                 phase = 1, scale_Puarenga = 0,   scale_Utuhina = 0),
   D1 = list(label = "Business as usual",           phase = 1, scale_Puarenga = 1,   scale_Utuhina = 1),
   D2 = list(label = "Half dose, both streams",     phase = 1, scale_Puarenga = 0.5, scale_Utuhina = 0.5),
-  D3 = list(label = "Utuhina only",                phase = 1, scale_Puarenga = 0,   scale_Utuhina = 1),
-  D6 = list(label = "Phase-out by 2032 (PC10)",    phase = 1, scale_Puarenga = 1,   scale_Utuhina = 1,
+  D3 = list(label = "Utuhina only",                phase = 2, scale_Puarenga = 0,   scale_Utuhina = 1),
+  D6 = list(label = "Phase-out by 2032 (PC10)",    phase = 2, scale_Puarenga = 1,   scale_Utuhina = 1,
             ramp_to = "2032-06-30"),
-  D8 = list(label = "Trigger: dose when TLI4 > 4.2", phase = 1, scale_Puarenga = 1, scale_Utuhina = 1,
+  D8 = list(label = "Trigger: dose when TLI4 > 4.2", phase = 2, scale_Puarenga = 1, scale_Utuhina = 1,
             trigger = TRUE),
   D4 = list(label = "Puarenga only",               phase = 2, scale_Puarenga = 1,   scale_Utuhina = 0),
   D5 = list(label = "Seasonal, Sep-Mar only",      phase = 2, scale_Puarenga = 1,   scale_Utuhina = 1,

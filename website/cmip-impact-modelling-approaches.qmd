@@ -214,7 +214,7 @@ flowchart TD
 - **Continuous runs, not time slices.** The lake carries memory (sediment phosphorus, alum, thermal inertia), so one uninterrupted simulation per GCM and SSP is used, with a single spin-up and no restarts. The deltas evolve year by year from a sliding 30-year window along the GCM's own historical-to-scenario trajectory, against a fixed 1985--2014 reference.
 - **A control run.** The control is the same run on the same weather with no deltas. The lake drifts under constant forcing, so every result is reported as **scenario minus control**, never as absolute values.
 - **Shared real weather.** Years of ERA5 weather are shuffled with a fixed seed and the same sequence is used in every branch, so weather noise largely cancels in scenario minus control and real storm, wind and diurnal structure is kept.
-- **Weather-paired inflows.** Each day's inflow comes from the same ERA5 source year as its weather, with flow scaled by the monthly rainfall delta and stream temperature shifted by half the air-temperature delta (an assumed damping, not fitted). Alum dosing was held at its recent mean in these pilot runs; the D0–D9 scenarios replace it.
+- **Weather-paired inflows.** Each day's inflow comes from the same ERA5 source year as its weather, with flow scaled by the monthly rainfall delta and stream temperature shifted by half the air-temperature delta (an assumed damping, not fitted). Alum dosing was held at its recent mean in these pilot runs; the dosing scenarios (initially D0–D2: none, current and half dose) replace it.
 - **Outputs.** Daily surface and bottom temperature, bottom oxygen, surface chlorophyll-a and nutrients, lake level and water balance, plus **stratified days** (surface minus bottom temperature of at least 1 °C in the pilot runs; the production runs use a density difference above 0.2 kg/m³) and **anoxic days** (bottom oxygen below 2 mg/L) per water year.
 
 ## The GCM-direct side test
@@ -254,7 +254,7 @@ Scenario minus control, 30-year means:
 - **No ISIMIP arm.** ISIMIP3b adjusts to a 0.5° reanalysis-based reference (W5E5) at daily resolution, whereas we have a local buoy record. We did not judge a second, coarser pipeline worth building, so we cannot quantify how much conclusions depend on the choice of forcing pipeline against ISIMIP. The GCM-direct side test is the second arm instead, and it varies the method of using the GCM, not the reference dataset.
 - **No differential split-sample test yet.** Teutschbein and Seibert's test of the ERA5-to-buoy correction (for example cold versus warm years) has not been done.
 - **One impact model.** Model-structure uncertainty is not sampled. The parameter ensemble covers parameter uncertainty within GLM-AED only.
-- **Climate only.** No future nutrient-reduction pathway is applied yet; alum policy is now covered by the D0–D9 scenarios.
+- **Climate only.** No future nutrient-reduction pathway is applied yet; alum policy is now covered by the dosing scenarios (D0–D2 first, D3–D9 as future options).
 
 ## Still to do
 

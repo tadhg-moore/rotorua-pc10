@@ -41,7 +41,7 @@ flowchart LR
 
 **Catchment model and delivery to the lake.** The catchment model was forced in the same way, cell by cell over the 21 VCSN cells of the catchment: VCSN rain with the GCM's rain ratio and intensity factors, and VCSN Penman potential evapotranspiration (PET) scaled by the change in NIWA's downscaled PET for the same GCM. Its change in daily flow and nutrient load (scenario ÷ a run with no climate change on the same years) was applied to the observed inflows of each resampled year, so the lake receives the inputs it was calibrated on, changed only by the simulated climate effect. The continuing trend in nitrogen from past land use (legacy N) was added separately from the catchment model's no-change run. Stream temperature was shifted by a fixed share of the air-temperature change for each stream, from 0.1 for the spring-fed streams to 0.6 for the storm-fed Puarenga, taken from the slope of measured stream temperature against air temperature (BOPRC monitoring, 1992–2025); inflow oxygen (at saturation; Benson and Krause, 1984) and dissolved inorganic carbon (carbonate equilibrium; Plummer and Busenberg, 1982) were recomputed at the new temperature.
 
-**Alum dosing scenarios.** Alum dosing was applied as a separate step between the catchment and lake models: the scenario's daily dose was added to the delivered Puarenga and Utuhina inflows and reacted with stream P. Every climate branch was therefore paired with every dosing scenario on identical water and nutrient inputs. Doses were held as loads, so each scenario uses the same tonnes of aluminium in every climate; the reference (D1) continues current operation (75.1 t Al a year, the 2021–22 to 2024–25 mean), and cost is reported relative to it. The scenarios cover stopping, reducing, single-stream, phased-out, intermittent, seasonal and increased dosing, and a rule that doses only in years after the lake exceeds the TLI4 target of 4.2.
+**Alum dosing scenarios.** Alum dosing was applied as a separate step between the catchment and lake models: the scenario's daily dose was added to the delivered Puarenga and Utuhina inflows and reacted with stream P. Every climate branch was therefore paired with every dosing scenario on identical water and nutrient inputs. Doses were held as loads, so each scenario uses the same tonnes of aluminium in every climate; the reference (D1) continues current operation (75.1 t Al a year, the 2021–22 to 2024–25 mean), and cost is reported relative to it. Three scenarios were run: no dosing (D0), current dosing (D1) and half the current dose on both streams (D2). Because they differ only in the amount of alum, they define a dose–response curve for each climate branch, from which the benefit of dosing, its curvature and the extra dose each climate needs were read.
 
 **Uncertainty.** The spread was assessed across GCMs and SSPs, about five lake-model parameter sets spanning the calibrated range, a range of alum behaviour (floc settling, binding efficiency, resuspension), and five balanced weather sequences on the control and two branches, which measure natural variability. Variance was partitioned among these sources (Meresa et al., 2022). The physics calibration passed a differential split-sample test (Klemeš, 1986): it transfers between El Niño and La Niña, warm and cool, and wet and dry years no worse than between random sets of years. Future changes in ENSO and a second lake model were not sampled.
 
@@ -277,22 +277,31 @@ The scenario and `nodelta` runs carry the same legacy N, so the ratio removes it
 
 ## Alum scenarios {#sec-alum}
 
-The alum step (`alum_scenario_dose()`, then `calc_alum_inflow()` on the delivered flow and P) writes the lake inflow files. The catchment model runs once per branch, not per branch × dose. The only feedback is D8, whose dose depends on the lake's TLI4 the year before; it runs in two passes (`run_trigger_transient.R`). In the historical run the step applies the recorded dose to February 2026 and BAU to June 2026. Detail: [Future alum dosing scenarios](alum-future-scenarios.qmd).
+The alum step (`alum_scenario_dose()`, then `calc_alum_inflow()` on the delivered flow and P) writes the lake inflow files. The catchment model runs once per branch, not per branch × dose. There is no feedback in the initial scenarios; only the future option D8, whose dose depends on the lake's TLI4 the year before, would need two passes (`run_trigger_transient.R`). In the historical run the step applies the recorded dose to February 2026 and BAU to June 2026. Detail: [Future alum dosing scenarios](alum-future-scenarios.qmd).
 
-| Code | From 1 Jul 2026 | t Al/yr 2027–50 | Cost index | Question | Phase |
-|---|---|---:|---:|---|---|
-| D1 | BAU, both streams as in HY2022–25 | 75.1 | 1.00 | Reference | 1 |
-| D0 | Stop | 0 | 0 | Size and duration of the legacy response | 1 |
-| D2 | Half dose | 37.5 | 0.50 | Shape of the dose–response | 1 |
-| D3 | Utuhina only (Puarenga off, as now) | 27.8 | 0.37 | What the Puarenga plant buys | 1 |
-| D6 | Linear phase-out by Jun 2032 | 9.3 | 0.12 | Can catchment cuts replace alum? | 1 |
-| D8 | BAU in a year after model TLI4 > 4.2, else off | output | output | Least-cost dosing that holds the target | 1 |
-| D4 | Puarenga only | 47.3 | 0.63 | What the Utuhina plant buys | 2 |
-| D5 | Seasonal, Sep–Mar | 45.6 | 0.61 | Does dosing around stratification keep the benefit? | 2 |
-| D7 | 2 years on, 2 off | 37.6 | 0.50 | Does the sediment alum pool bridge off years? | 2 |
-| D9 | × 1.5 BAU from Jul 2040 | 90.7 | 1.21 | Can more alum offset warming? | 2 |
+**Initial runs (decided 18 Dec): a three-point dose response.**
 
-Doses are loads because the record shows no flow or DRP pacing since about 2014. **D0, D3, D6, D7 and D8 are lower bounds on the harm of reducing alum:** the model misses the 2018–20 Puarenga pause response (simulated TP fell where the lake rose about 14 mg/m³), has no legacy sediment P pool, and recovers benthic alum capacity in about one year where the lake took two.
+| Code | From 1 Jul 2026 | t Al/yr 2027–50 | Cost index | Question |
+|---|---|---:|---:|---|
+| D0 | No dosing | 0 | 0 | Size and duration of the legacy response; bottom of the curve |
+| D2 | 0.5 × current dosing, both streams | 37.5 | 0.50 | Curvature: is the first or the second half of the dose worth more? |
+| D1 | Current dosing (BAU, both streams as in HY2022–25) | 75.1 | 1.00 | Reference; top of the curve |
+
+The dose–response is presented to the managers before any other scenario is run. Three points fit a simple curve and test whether it bends, but cannot separate shapes that agree at 0, 0.5 and 1 × or constrain the response above 1 × ([detail](alum-future-scenarios.qmd#sec-three-points)). If D2 departs strongly from the straight line, one more uniform-scaling run (0.25 × or 0.75 ×) on a few branches is the cheapest addition.
+
+**Potential future work (defined and coded, not scheduled).**
+
+| Code | From 1 Jul 2026 | t Al/yr 2027–50 | Cost index | Question |
+|---|---|---:|---:|---|
+| D3 | Utuhina only (Puarenga off, as now) | 27.8 | 0.37 | What the Puarenga plant buys |
+| D4 | Puarenga only | 47.3 | 0.63 | What the Utuhina plant buys |
+| D5 | Seasonal, Sep–Mar | 45.6 | 0.61 | Does dosing around stratification keep the benefit? |
+| D6 | Linear phase-out by Jun 2032 | 9.3 | 0.12 | Can catchment cuts replace alum? |
+| D7 | 2 years on, 2 off | 37.6 | 0.50 | Does the sediment alum pool bridge off years? |
+| D8 | BAU in a year after model TLI4 > 4.2, else off | output | output | Least-cost dosing that holds the target |
+| D9 | × 1.5 BAU from Jul 2040 | 90.7 | 1.21 | Can more alum offset warming? (extends the curve above 1 ×) |
+
+Doses are loads because the record shows no flow or DRP pacing since about 2014. **D0 and D2 (and any reduced future option) are lower bounds on the harm of reducing alum, so the dose–response curve is likely too flat at the low end:** the model misses the 2018–20 Puarenga pause response (simulated TP fell where the lake rose about 14 mg/m³), has no legacy sediment P pool, and recovers benthic alum capacity in about one year where the lake took two.
 
 ## Uncertainty {#sec-uncertainty}
 
@@ -327,10 +336,10 @@ No regime split loses more than a random split. The accepted m0 fits warm years 
 | Oxygen and stratification | Bottom O2, anoxic days (< 2 mg/L), stratified days (Δρ > 0.2 kg/m³), Schmidt stability | Days per year, onset, duration, longest spell |
 | Internal loading | Benthic P fluxes, alum pools, P budget, Ōhau Channel P export | t P/yr, internal vs external share |
 | Hydrology | Level, outflow, evaporation, residence time | Annual means and extremes |
-| Dose and efficiency | t Al/yr, cumulative t Al, cost index | ΔTLI3 and ΔTP per 10 t Al vs D0 along D0 → D3 → D2 → D1 → D9 |
-| Timing (D0, D6, D7, D8) | Years to TLI4 > 4.2 after a stop; time for TP to reach 90 % of its no-alum level | Per run |
+| Dose response | t Al/yr, cumulative t Al, cost index | ΔTLI4, ΔTP, Δchl-a vs D0 at 0.5 × and 1 ×; midpoint departure from linear; benefit per 10 t Al for each half of the dose; extra dose to hold the control's TLI4 |
+| Timing (D0) | Years to TLI4 > 4.2 after the stop; time for TP to reach 90 % of its no-alum level | Per run |
 
-Analysis: (1) historical skill and bias for TLI4 and its terms; (2) scenario − control per period and season: ensemble median, GCM range, sign agreement; (3) signal against the control's year-to-year spread and the seed spread; (4) variance partitioning (GCM, SSP, alum scenario, member, weather); (5) alum response curves per climate and the extra dose climate demands, with D8 as least-cost reference; (6) attribution by factorial contrasts (lake forcing only, catchment delivery only, both, each under D0 and D1); (7) links from extreme-event indices ([extreme events](climate-extreme-events.qmd)) to bloom and anoxia days.
+Analysis: (1) historical skill and bias for TLI4 and its terms; (2) scenario − control per period and season: ensemble median, GCM range, sign agreement; (3) signal against the control's year-to-year spread and the seed spread; (4) variance partitioning (GCM, SSP, alum scenario, member, weather); (5) three-point alum dose–response curves (D0, D2, D1) per climate and the extra dose climate demands; (6) attribution by factorial contrasts (lake forcing only, catchment delivery only, both, each under D0 and D1); (7) links from extreme-event indices ([extreme events](climate-extreme-events.qmd)) to bloom and anoxia days.
 
 ## Published basis {#sec-basis}
 
@@ -356,10 +365,10 @@ The design follows published practice; our two additions were kept only after te
 | P0 Rebuild | No lake runs | Close the checklist (@sec-ready); catchment model runs control and branches |
 | P1 Historical | Lake 1979–2026 (best member, then screened members); catchment from about 1900 | Skill from HY1990; saves the 2026 states. **Go / no-go on skill** |
 | P2 Pilot | `control`, `control2026` + ACCESS-CM2 SSP370, D1 and D0, catchment-delivered | End-to-end handover; join checks; time and disk |
-| P3 Core | D0, D1, D2, D3, D6, D8 × (control + NorESM2-MM, ACCESS-CM2, one mid-range GCM × SSP245, 370) = 30–42 runs | The core climate × alum result |
-| P4 Breadth | D0 and D1 on the remaining branches + `nodelta` | Full GCM and SSP spread |
-| P5 Phase-2 alum | D4, D5, D7, D9 on the P3 branches, if needed | |
-| P6 Uncertainty | ~5 members × D0, D1, D3 on a subset; alum range; FAO-56 PET; structural checks; 5 seeds on control + 2 branches × D0, D1 | Robustness and variance partitioning |
+| P3 Core | D0, D1, D2 × (control + NorESM2-MM, ACCESS-CM2, one mid-range GCM × SSP245, 370) = 15–21 runs | Dose–response curve per climate, for the managers |
+| P4 Breadth | D0, D1 and D2 on the remaining branches + `nodelta` | Full GCM and SSP spread; a dose–response curve for every branch |
+| P5 Future alum options | Any of D3–D9 (or an extra 0.25 × / 0.75 × point) on the P3 branches, only if the managers ask after seeing P3 | Not scheduled |
+| P6 Uncertainty | ~5 members × D0, D1, D2 on a subset; alum range; FAO-56 PET; structural checks; 5 seeds on control + 2 branches × D0, D1 | Robustness and variance partitioning |
 
 Run with `calibration/transient/run_ensemble.ps1` (resumable, capped concurrency; a branch must never run twice at once). About 11.6 GB of temporary `output.nc` per run makes **disk the limit**; write full output with `AEME::write_aeme_parquet()` before cleanup. Run time not yet recorded: time P1 and P2 before sizing P3.
 
@@ -392,7 +401,7 @@ State on 17 December 2026. The forcing side is built and tested: VCSN rain, delt
 | Risk | Handling |
 |---|---|
 | Weak calibration of chl-a seasonality, TP, TN | Report scenario − control and historical skill; never absolute TLI4 as a forecast |
-| Model understates harm of stopping alum | D0, D3, D6–D8 reported as lower bounds |
+| Model understates harm of stopping alum | D0 and D2 reported as lower bounds; low end of the dose–response read as too flat |
 | Catchment model late | Run on T1 inflows and label as in-lake effect only; never use pilot rain-ratio inflows for results |
 | Catchment and lake forcing drift apart | One source for year map and deltas; check day-matched rain before every batch |
 | Catchment AET ignores PET change | Confirm with the modellers; scale land-use AET by the PET factor if needed |
@@ -407,6 +416,7 @@ State on 17 December 2026. The forcing side is built and tested: VCSN rain, delt
 
 | Date | Settled |
 |---|---|
+| 18 Dec | Alum: initial runs only D0 (none), D1 (current) and D2 (0.5 ×) for a dose–response curve to present to managers, on every branch (P3 and P4); D3–D9 kept as future options |
 | 17 Dec | Delta reference aligned to 1980–2025; 5 balanced seeds (42, 101, 202, 303, 505); warm pool years left as they are; pool stays at 1979; QDM dropped from production; no extension past 2084; T3 optional |
 | 16 Dec | NIWA PETsrad factor (FAO-56 as sensitivity); NZESM dropped, SSP585 set aside (18 branches); control = 2011 delta (1997–2026 climate), `control2026` on D0/D1, `nodelta` kept; year map on hydrological years; 20-year portal-style periods |
 | 18 Dec | Stream temperature by stream: k × air delta from measured stream temperatures (0.1–0.6), oxygen and DIC recomputed; T1 keeps observed flows and loads |
@@ -422,6 +432,6 @@ State on 17 December 2026. The forcing side is built and tested: VCSN rain, delt
 | [Method: scenario meteorology](climate-scenario-workflow.qmd) | ERA5 bias correction, delta factors, disaggregation, forcing targets |
 | [Forcing method comparison](forcing-method-comparison.qmd) | Delta change vs QDM, year × month deltas |
 | [Pilot transient runs](transient-lake-runs.qmd) | Run driver, inflow builder, pilot results on the old setup |
-| [Future alum dosing scenarios](alum-future-scenarios.qmd) | Dose record, pacing analysis, D0–D9, D8 method |
+| [Future alum dosing scenarios](alum-future-scenarios.qmd) | Dose record, pacing analysis, the D0–D2 dose response, future options D3–D9 and the D8 method |
 | [Literature review](cmip-impact-modelling-approaches.qmd) | CMIP impact methods and how this design answers them |
 | [Extreme events](climate-extreme-events.qmd) | Storm and heatwave indices |

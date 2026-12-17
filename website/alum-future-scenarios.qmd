@@ -1,7 +1,7 @@
 ---
 title: "Future alum dosing scenarios for the climate runs"
-subtitle: "Draft for discussion: dose, cost index and the questions each scenario answers"
-date: 2026-12-07
+subtitle: "Three-scenario dose response first; other scenarios held as future options"
+date: 2026-12-18
 format:
   html:
     toc: true
@@ -15,7 +15,9 @@ This page defines the future dosing scenarios and the evidence behind them. How 
 
 ## Purpose
 
-The transient climate runs ([Transient Lake Runs](transient-lake-runs.qmd)) hold alum at one fixed dose. Alum dosing is a large recurring cost, so the climate projections should also show what happens under cheaper or different dosing, and what the lake gains for each tonne of aluminium. This page proposes a set of future dosing scenarios, grounded in the 2006–2026 dosing record. It replaces the earlier A0–A5 list.
+The transient climate runs ([Transient Lake Runs](transient-lake-runs.qmd)) hold alum at one fixed dose. Alum dosing is a large recurring cost, so the climate projections should also show what happens under cheaper or different dosing, and what the lake gains for each tonne of aluminium.
+
+**Decision (18 Dec 2026): start with three scenarios.** The climate runs use only no dosing (D0), current dosing (D1) and half the current dose (D2). Together they give a dose–response curve for each climate branch, which will be presented to the managers. Whether any further scenario is run is decided after that. The other scenarios (D3–D9) stay defined and ready to run, but are listed separately as [potential future work](#sec-future-options). This replaces the earlier six-scenario phase 1 and, before that, the A0–A5 list.
 
 We are not presenting exact cost estimates, we are presenting **cost as a relative index**: the scenario's mean tonnes of Al per year divided by business as usual (BAU = 1.0). The litres of product are given too. The question is how cost changes relative to present operation, so unit costs (NZD) are not part of this work. The index covers product only. Plant operation, maintenance and consent monitoring are partly fixed costs, so turning a plant off saves more than its share of product. Reduced-dose scenarios save less than their index suggests.
 
@@ -92,22 +94,68 @@ How to read the columns:
 
 All scenarios follow the dose record to its end (Feb 2026), then BAU until **1 Jul 2026**, then the scenario. BAU is the mean daily product volume by day of year over hydrological years 2022–2025. Days when the plant was off are included, so normal downtime is part of BAU. The dose is held as a load (L/day), so every climate branch receives the same tonnes of Al and the cost index does not depend on climate. Flow scaling changes only the concentration in the stream.
 
+### Initial scenarios: the dose–response set {#sec-initial}
+
+These three are the only scenarios in the first round of climate runs.
+
+| Code | Scenario | t Al/yr 2027–50 | t Al/yr 2051–99 | Cumulative t Al 2027–99 | Cost index | Question |
+|---|---|---:|---:|---:|---:|---|
+| **D0** | No dosing from Jul 2026 | 0 | 0 | 0 | 0 | How large and how long is the legacy response, and where does the lake settle without alum? |
+| **D1** | Current dosing: both streams as in HY2022–25 (BAU) | 75.1 | 75.1 | 5,481 | 1.00 | Reference |
+| **D2** | 0.5 × current dosing, both streams | 37.5 | 37.5 | 2,740 | 0.50 | Shape of the dose–response curve: is the first or the second half of the dose worth more? |
+
+All three scale both plants by the same factor (0, 0.5, 1), so they lie on one line of dose and differ only in the amount of alum. That is what makes them a dose–response series. "Current dosing" means the HY2022–25 operation with both plants running; the Puarenga plant has been off since May 2026, so the dose in July 2026 is closer to D3 (below) than to D1.
+
+**Reading the curve.** For each climate branch, period and parameter member, plot the change in TLI4 (and TP, chl-a, anoxic days) against the cost index, relative to D0:
+
+- the **benefit of current dosing** is D0 − D1;
+- the **curvature** is how far D2 sits from the straight line between D0 and D1. If half the dose gives more than half the benefit, the curve is concave and the second half of the dose buys less; if less than half, the first tonnes are the least effective;
+- the **cost of climate** is how the curve shifts between control and each branch: the extra dose needed to hold a given TLI4, read by interpolation along the curve.
+
+### Are three points enough? {#sec-three-points}
+
+For the purpose here, yes, with limits that should be stated alongside the curve.
+
+**What three points can do.**
+
+- **Fit a simple curve and test for curvature.** Two points give only a straight line. A third, in the middle, gives one test of whether the response bends: the midpoint's departure from linear. It supports a two-parameter curve (for example a saturating curve, benefit = *a*(1 − e^−*k*·dose^), or a quadratic through the origin) with one degree of freedom to spare for each branch.
+- **Rely on pairing, not replication, for precision.** D0, D1 and D2 run on the same weather, inflows and model state for a given branch, so weather noise cancels in the differences between them. The curve for one branch is therefore far more precise than the year-to-year TLI4 spread suggests, and the 20-year period means average down what remains.
+- **Use the ensemble as replication.** With 18 branches plus controls and several parameter members, there are dozens of three-point curves. How the curvature changes with warming and between members is itself a result, and a single mis-shaped curve stands out.
+- **The prior evidence points to a near-linear curve.** In the historical trigger test (below), half the recorded alum gave −0.21 TLI4 against −0.38 for the full dose (each relative to no alum): 55 % of the benefit for 50 % of the alum. A gently concave curve like this is well described by three points.
+
+**What three points cannot do.**
+
+- **Tell apart curve shapes that agree at 0, 0.5 and 1.** A saturating curve, a quadratic and a threshold below 0.5 can all pass through the same three points. Between 0 and 0.5, where the curve is least constrained, any interpolated dose (for example "0.3 × is enough to hold TLI4 at 4.2") should be presented as approximate.
+- **Extrapolate above current dosing.** Nothing constrains the curve above 1 ×, so the question "how much more alum would offset warming?" needs a point above it (D9, 1.5 ×) if the managers ask it.
+- **Show anything except a uniform cut.** The curve is for scaling both plants together. Which plant to cut (D3, D4), when to dose (D5, D7) and trigger rules (D8) are different questions and lie off this curve.
+- **Capture in-stream binding exactly.** The dose is passed through the in-stream reaction again at each level, so binding is recalculated, not halved. At current dosing the Puarenga Al:DRP ratio (median 26 mol/mol) is close to the point where the binding rule saturates (23); at half dose it falls to about 13, below it. This is one reason the response may be non-linear, and the reason D2 must be run rather than interpolated.
+
+**When to add a point.** Check the midpoint once D0–D2 are run on the pilot branches. If D2 is within about 10 % of the linear prediction in every branch, three points are enough for the managers' discussion. If it departs more, or the curvature differs strongly between climates, add one more uniform-scaling run (0.25 × or 0.75 ×, on the side where the curve bends) on a few branches. That is cheaper than any of the scenarios below, and the code supports it directly (a new code with `scale_Puarenga = scale_Utuhina = 0.25`).
+
+## Potential future work: other scenarios {#sec-future-options}
+
+::: {.callout-note}
+## Not in the current runs
+These scenarios are defined, coded (`ALUM_FUTURE_SCENARIOS` in `R/build_alum_scenarios.R`) and tested, but **will not be run** until the D0–D2 dose–response results have been presented to the managers. They are kept as options for the questions the managers may raise next.
+:::
+
 | Code | Scenario | t Al/yr 2027–50 | t Al/yr 2051–99 | Cumulative t Al 2027–99 | Cost index 2027–50 | Question |
 |---|---|---:|---:|---:|---:|---|
-| **D0** | Stop dosing from Jul 2026 | 0 | 0 | 0 | 0 | How large and how long is the legacy response, and where does the lake settle without alum? |
-| **D1** | BAU: both streams as in 2022–25 | 75.1 | 75.1 | 5,481 | 1.00 | Reference |
-| **D2** | Half dose, both streams | 37.5 | 37.5 | 2,740 | 0.50 | Shape of the dose–response curve (with D0 and D1): is the first or the second half of the dose worth more? |
-| **D3** | Utuhina only (Puarenga off, as now) | 27.8 | 27.8 | 2,027 | 0.37 | What does the Puarenga plant buy? This repeats 2019–20 under future climates |
-| **D6** | Linear phase-out to zero by Jun 2032 (PC10 target year) | 9.3 | 0 | 224 | 0.12 | Can PC10 catchment reductions replace alum, and does the lake hold the target after exit? |
-| **D8** | Trigger: dose at BAU in a year when last year's model TLI4 > 4.2, otherwise off | output | output | output | output | Least-cost dosing that keeps the target, for each climate |
+| D3 | Utuhina only (Puarenga off, as now) | 27.8 | 27.8 | 2,027 | 0.37 | What does the Puarenga plant buy? This repeats 2019–20 under future climates, and describes the present situation |
 | D4 | Puarenga only | 47.3 | 47.3 | 3,454 | 0.63 | What does the Utuhina plant buy? |
 | D5 | Seasonal: Sep–Mar only | 45.6 | 45.6 | 3,329 | 0.61 | Does dosing ahead of and during stratification keep most of the benefit? |
+| D6 | Linear phase-out to zero by Jun 2032 (PC10 target year) | 9.3 | 0 | 224 | 0.12 | Can PC10 catchment reductions replace alum, and does the lake hold the target after exit? |
 | D7 | Pulsed: 2 years on, 2 years off | 37.6 | 38.3 | 2,780 | 0.50 | Does the sediment alum pool carry the lake through off years? (compare with D2 at the same cost) |
-| D9 | ×1.5 BAU from Jul 2040 | 90.7 | 112.6 | 7,695 | 1.21 | Upper bound: can more alum offset warming? |
+| D8 | Trigger: dose at BAU in a year when last year's model TLI4 > 4.2, otherwise off | output | output | output | output | Least-cost dosing that keeps the target, for each climate |
+| D9 | ×1.5 BAU from Jul 2040 | 90.7 | 112.6 | 7,695 | 1.21 | Upper bound: can more alum offset warming? Extends the dose–response curve above 1 × |
 
-**Bold** = phase 1 (the first runs). D4, D5, D7 and D9 are phase 2, to run if phase 1 shows the need.
+Which of these to run follows from what the dose–response shows:
 
-![Monthly mean dose under each scenario, July 2024 to June 2036 (both streams). The dashed line is 1 July 2026. D8 is drawn with an illustrative alternate-year trigger.](images/alumfuture/alum_scenario_daily_dose.png)
+- **Strongly concave curve** (half the dose keeps most of the benefit): reduced-cost options are worth testing, starting with D3 (the present situation) and D7 or D5 at the same cost as D2.
+- **Near-linear or convex curve**: savings cost proportionally or more in TLI4; D9 shows whether more alum can offset warming.
+- **Managers ask about exit or least-cost operation**: D6 and D8.
+
+![Monthly mean dose under each scenario, July 2024 to June 2036 (both streams). The dashed line is 1 July 2026. D0, D1 and D2 are the initial runs; the others are future options. D8 is drawn with an illustrative alternate-year trigger.](images/alumfuture/alum_scenario_daily_dose.png)
 
 ### The trigger scenario (D8)
 
@@ -194,23 +242,24 @@ What the comparison shows:
 
 - **Dose:** t Al/yr, kL product, cumulative t Al for 2027–50 and 2027–99, and the cost index.
 - **Lake:** annual TLI3 and TLI4, and the share of years above 4.2. Also surface TP, FRP, chl-a, cyanobacteria days, anoxic days, and P export through the Ōhau Channel.
-- **Efficiency:** change in TLI3 (and in TP) per 10 t Al relative to D0, along the D0 → D3 → D2 → D1 → D9 dose ladder, for each GCM and SSP.
-- **Timing (D0, D6, D7, D8):**
-  - years until TLI4 first exceeds 4.2 after a stop;
-  - time for TP to reach 90 % of its no-alum level;
-  - recovery time after dosing resumes.
+- **Dose response (D0, D2, D1):** change in TLI4 (and TP, chl-a, anoxic days) against the cost index for each branch and period, the midpoint's departure from linear, the benefit per 10 t Al for the first and second half of the dose, and the extra dose each climate needs to hold the control's TLI4 (interpolated, flagged when it falls outside 0–1 ×).
+- **Timing (D0):**
+  - years until TLI4 first exceeds 4.2 after the stop;
+  - time for TP to reach 90 % of its no-alum level.
+
+If future scenarios are run, add the full dose ladder (D0 → D3 → D2 → D1 → D9) and timing for D6, D7 and D8, including recovery time after dosing resumes.
 
 ## Run design
 
-These are transient runs (2015–2099), because D0, D6, D7 and D8 are about timing and legacy, which time slices cannot show. The phases, branches and parameter members are set on the [Climate Impact Strategy](climate-impact-strategy.qmd) (phase 1 scenarios in its P3, phase 2 in P5).
+These are transient runs, because the response to stopping (D0) is about timing and legacy, which time slices cannot show. The phases, branches and parameter members are set on the [Climate Impact Strategy](climate-impact-strategy.qmd): D0, D1 and D2 in its P3; the future options only in P5, after the managers have seen the dose response.
 
 How to run a scenario:
 
 ```
-ALUM_SCEN=D3 Rscript calibration/transient/run_one_transient.R ACCESS-CM2 ssp585 2015-07-01 2099-06-29
+ALUM_SCEN=D2 Rscript calibration/transient/run_one_transient.R ACCESS-CM2 ssp585 2015-07-01 2099-06-29
 ```
 
-The run tag gains the code (`ACCESS-CM2_ssp585_D3`), the daily output gets an `alum_scen` column, and the annual dose is written to `runs/alumdose_<tag>.csv`. Without `ALUM_SCEN`, runs keep the old fixed 2021-22 concentration. The tables and the figure on this page come from `calibration/transient/alum_scenario_doses.R`.
+The run tag gains the code (`ACCESS-CM2_ssp585_D2`), the daily output gets an `alum_scen` column, and the annual dose is written to `runs/alumdose_<tag>.csv`. Without `ALUM_SCEN`, runs keep the old fixed 2021-22 concentration. The tables and the figure on this page come from `calibration/transient/alum_scenario_doses.R`.
 
 ## Caveats
 
@@ -218,8 +267,9 @@ The run tag gains the code (`ACCESS-CM2_ssp585_D3`), the daily output gets an `a
   - It misses the 2018–20 pause response: simulated TP falls when the real lake rose by about 14 mg/m³.
   - Sediment P release is a constant flux, and there is no legacy P pool.
   - The benthic alum capacity recovers in about a year, where the real lake took about two.
-  - So D0, D3, D6, D7 and D8 are a **lower bound** on the deterioration. They should be read that way until the sediment structure is fixed, or until the staged28 recalibration fits the pause trajectory.
+  - So D0 and D2 (and, if run, D3, D6, D7 and D8) are a **lower bound** on the deterioration, and the dose–response curve is likely too flat at the low-dose end. They should be read that way until the sediment structure is fixed, or until the staged28 recalibration fits the pause trajectory.
 - **Wait for the recalibration before final runs.** The alum parameters are being recalibrated (staged28 stage 3, not yet run). The current transient base is the older step-3 model on the old inflows.
 - **Catchment loads are historical.** No future PC10 load pathway is applied yet, which matters most for D6. A PC10 load pathway (T2-full) is an open decision on the [Climate Impact Strategy](climate-impact-strategy.qmd).
 - **The dose is fixed as a load.** The record supports this (see *Is dosing paced to flow?*): there is no event or DRP pacing since about 2014, and only a weak tendency to raise setpoints in wet years. The scenarios may therefore slightly underestimate the dose, and so the cost, in much wetter futures.
-- **Mar–Jun 2026 is assumed at BAU.** Between the end of the record (Feb 2026) and Jul 2026 the dose is set to BAU, although the Puarenga actually stopped in May 2026. The difference is negligible for the century-scale runs, but D3 effectively describes the current situation.
+- **Mar–Jun 2026 is assumed at BAU.** Between the end of the record (Feb 2026) and Jul 2026 the dose is set to BAU, although the Puarenga actually stopped in May 2026. The difference is negligible for the century-scale runs, but D3 effectively describes the current situation. D1 ("current dosing") therefore means both plants running as in HY2022–25, not the dose in late 2026.
+- **The curve is defined by three points.** See *Are three points enough?*: shapes that agree at 0, 0.5 and 1 × cannot be told apart, and nothing constrains the response above 1 ×.
