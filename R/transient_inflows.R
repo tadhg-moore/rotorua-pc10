@@ -9,9 +9,13 @@
 #'
 #' Climate response (skipped when `deltas` is NULL, i.e. the control):
 #'  - `HYD_flow` is multiplied by the monthly `MET_pprain` ratio of that year
-#'    (concentrations are held, so loads scale with flow);
-#'  - `HYD_temp` gets `temp_damp` x the monthly `MET_tmpair` shift (streams warm
-#'    less than air; 0.5 matches calibration/scenarios30).
+#'    (concentrations are held, so loads scale with flow), unless
+#'    `scale_flow = FALSE` (delivery tier T1: observed flows, in-lake climate only);
+#'  - `HYD_temp`: with `stream_k` (e.g. stream_temp_k(), R/stream_temperature.R)
+#'    each stream gets its own share k x the monthly `MET_tmpair` shift, and
+#'    oxygen (saturation) and DIC (carbonate equilibrium) are recomputed at the
+#'    new temperature (adjust_stream_temperature()); without it, every stream
+#'    gets `temp_damp` x the shift (the pilot setting, 0.5, calibration/scenarios30).
 #' Point-source inflows (`fixed`, e.g. geothermal, WWTP) are left unscaled.
 #'
 #' Alum (`alum_mode = "concentration"`, the default): the dosed inflows' ALU_ala
@@ -45,14 +49,25 @@
 #' @param alum_dose NULL, or data frame Date + one L/day column per stream in
 #'   `alum_names` covering `from` to `to` (overrides `alum_mode`)
 #' @param alum_ratio Al:P capacity multiplier passed to calc_alum_inflow() (target ratio_al_p)
+#' @param stream_k NULL, or named vector of each inflow's share of the air-temperature
+#'   change (stream_temp_k()); overrides `temp_damp`. Every non-fixed inflow must be named.
+#'   Needs R/stream_temperature.R sourced.
+#' @param scale_flow scale HYD_flow by the monthly rain ratio (pilot); FALSE keeps observed flows
 #' @return named list of inflow data frames on the target dates
 build_transient_inflows <- function(inflows, year_map, deltas = NULL, from, to,
                                     alum_names = c("Puarenga", "Utuhina"),
                                     alum_ref = as.Date(c("2021-07-01", "2022-06-30")),
                                     alum_mode = c("concentration", "load"),
                                     temp_damp = 0.5, fixed = c("Geothermal", "WWTP"),
-                                    seed = 42, alum_dose = NULL, alum_ratio = 1) {
+                                    seed = 42, alum_dose = NULL, alum_ratio = 1,
+                                    stream_k = NULL, scale_flow = TRUE) {
   alum_mode <- match.arg(alum_mode)
+  if (!is.null(stream_k)) {
+    if (!exists("adjust_stream_temperature", mode = "function"))
+      stop("stream_k needs R/stream_temperature.R sourced", call. = FALSE)
+    miss <- setdiff(setdiff(names(inflows), c(fixed, "Rainfall")), names(stream_k))
+    if (length(miss)) stop("stream_k has no value for: ", paste(miss, collapse = ", "), call. = FALSE)
+  }
   is_leap <- function(y) (y %% 4 == 0 & y %% 100 != 0) | y %% 400 == 0
   inflows$Rainfall <- NULL
   from <- as.Date(from); to <- as.Date(to)
@@ -81,6 +96,7 @@ build_transient_inflows <- function(inflows, year_map, deltas = NULL, from, to,
   # calendar or hydrological map (start_month column of build_transient_year_map())
   src_date <- transient_source_dates(dates, ym)
   mon <- as.integer(format(dates, "%m"))
+  md <- format(dates, "%m-%d")   # day of year of the simulated date (alum climatology)
 
   factor_for <- function(var) {
     if (is.null(deltas)) return(NULL)
@@ -106,8 +122,11 @@ build_transient_inflows <- function(inflows, year_map, deltas = NULL, from, to,
       out$ALU_ala[is.na(out$ALU_ala)] <- 0
     }
     if (!nm %in% fixed) {
-      if (!is.null(f_rain)) out$HYD_flow <- out$HYD_flow * f_rain
-      if (!is.null(f_temp)) out$HYD_temp <- out$HYD_temp + temp_damp * f_temp
+      if (!is.null(f_rain) && scale_flow) out$HYD_flow <- out$HYD_flow * f_rain
+      if (!is.null(f_temp)) {
+        out <- if (!is.null(stream_k)) adjust_stream_temperature(out, f_temp, unname(stream_k[nm]))
+               else { out$HYD_temp <- out$HYD_temp + temp_damp * f_temp; out }
+      }
     }
     if (!is.null(alum_dose) && "ALU_ala" %in% names(out) && nm %in% alum_names) {
       l <- alum_dose[[nm]][match(dates, as.Date(alum_dose$Date))]

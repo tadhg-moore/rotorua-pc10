@@ -56,6 +56,7 @@ tar_source(
     here::here("R", "join_checks.R"),
     here::here("R", "rain_intensity.R"),
     here::here("R", "catchment_climate.R"),
+    here::here("R", "catchment_export.R"),
     here::here("R", "climate_portal_summary.R"),
     here::here("R", "climate_tracking.R"),
     here::here("R", "export_climate_grid.R"),
@@ -2570,6 +2571,20 @@ list(
                                     catchment_control_deltas_df,
                                     catchment_rain_factors_df, catchment_cells_df,
                                     transient_year_map),
+    format = "file",
+    deployment = "main"
+  ),
+  # Ready-to-use daily rain and PET for one branch, in the VCSN portal CSV
+  # layout the catchment model reads (R/catchment_export.R; Dec 18 2026:
+  # AWI-CM-1-1-MR SSP245, near the ensemble median, from the 1 Jul 2026 branch).
+  tar_target(
+    catchment_vcsn_export,
+    write_catchment_scenario_vcsn(
+      vcsn_daily, catchment_cells_df, transient_year_map,
+      deltas = dplyr::bind_rows(catchment_gcm_deltas_df, catchment_pet_factor_df),
+      rain_factors = catchment_rain_factors_df,
+      gcm = "AWI-CM-1-1-MR", scenario = "ssp245", ref_years = transient_ref_years,
+      raw_dir = dirname(vcsn_dir[1])),
     format = "file",
     deployment = "main"
   ),
