@@ -81,22 +81,25 @@ obs_tracking_annual <- function(baseline, ref_years = 1985:2014, start_month = 7
   add_anomaly(a[a$hy >= first_hy, ], ref_years)
 }
 
-#' Annual-mean level of the held control deltas (anomaly from 1985-2014)
+#' Level of the held controls on the tracking plot's reference (anomaly from HY1985-2014)
 #'
-#' The control holds the ensemble-median `year_ref` monthly delta. Here each
-#' branch's monthly deltas for that year become one annual anomaly (additive:
-#' mean; ratio: sum of future over sum of reference monthly values), then the
-#' median over branches. A close approximation of the held control's level.
-control_tracking_levels <- function(deltas_df, years = c(control = 2011L, control2026 = 2026L),
-                                    vars = names(TRACKING_VARS)) {
-  d <- deltas_df[deltas_df$year %in% years & deltas_df$variable %in% vars, ]
-  lv <- d |>
-    dplyr::group_by(gcm, scenario, year, variable) |>
-    dplyr::summarise(anomaly = if (TRACKING_VARS[variable[1]] == "ratio")
-                       100 * (sum(fut_value) / sum(hist_value) - 1) else mean(delta),
-                     .groups = "drop") |>
-    dplyr::group_by(year, variable) |>
-    dplyr::summarise(anomaly = stats::median(anomaly), .groups = "drop")
-  lv$control <- names(years)[match(lv$year, years)]
-  as.data.frame(lv)
+#' A held control carries one year's delta: the 30-year window y-14 .. y+15
+#' (2011: 1997-2026; 2026: 2012-2041). Its level on this plot is each branch's
+#' mean annual anomaly over that window, then the median over branches. Read
+#' from the annual series, so it does not depend on the reference the deltas
+#' are measured from (the pool years since Dec 17 2026).
+#' @param annual `climate_tracking_annual` (CMIP6 rows used)
+control_tracking_levels <- function(annual, years = c(control = 2011L, control2026 = 2026L),
+                                    window_length = 30) {
+  a <- annual[annual$source == "CMIP6", ]
+  dplyr::bind_rows(lapply(names(years), function(nm) {
+    y <- years[[nm]]; win <- (y - window_length %/% 2 + 1):(y + window_length %/% 2)
+    a[a$hy %in% win, ] |>
+      dplyr::group_by(gcm, scenario, variable) |>
+      dplyr::summarise(anomaly = mean(anomaly), .groups = "drop") |>
+      dplyr::group_by(variable) |>
+      dplyr::summarise(anomaly = stats::median(anomaly), .groups = "drop") |>
+      dplyr::mutate(year = y, control = nm)
+  })) |> as.data.frame()
 }
+
