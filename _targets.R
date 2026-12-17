@@ -300,16 +300,17 @@ list(
   tar_target(
     rotorua_level_data_url, "https://envdata.boprc.govt.nz/Export/BulkExport?DateRange=EntirePeriodOfRecord&TimeZone=12&Calendar=CALENDARYEAR&Interval=PointsAsRecorded&Step=1&ExportFormat=csv&TimeAligned=True&RoundData=False&IncludeGradeCodes=True&IncludeApprovalLevels=True&IncludeQualifiers=True&IncludeInterpolationTypes=False&IncludeNotes=undefined&Datasets[0].DatasetName=Lake%20Level.Moturiki%40FL150407&Datasets[0].Calculation=Instantaneous&Datasets[0].UnitId=122&_=1791861502718"
   ),
-  tar_target(
-    rotorua_level_data, read_bop_csv_url(rotorua_level_data_url)
-  ),
+  # BOPRC snapshots: the BulkExport URL targets are kept as the record of the
+  # source; the values are read from OneDrive (bop_snapshot_targets(), made and
+  # refreshed by R/stash_bop_onedrive.R; manifest in data/bop_snapshot_manifest.csv).
+  # originally: tar_target(rotorua_level_data, read_bop_csv_url(rotorua_level_data_url)),
+  bop_snapshot_targets("rotorua_level_data"),
   
   tar_target(
     rotorua_flow_data_url, "https://envdata.boprc.govt.nz/Export/BulkExport?DateRange=EntirePeriodOfRecord&TimeZone=12&Calendar=CALENDARYEAR&Interval=PointsAsRecorded&Step=1&ExportFormat=csv&TimeAligned=True&RoundData=False&IncludeGradeCodes=True&IncludeApprovalLevels=True&IncludeQualifiers=True&IncludeInterpolationTypes=False&IncludeNotes=undefined&Datasets[0].DatasetName=Discharge.Primary%40FL150407&Datasets[0].Calculation=Instantaneous&Datasets[0].UnitId=141&_=1791861409538"
   ),
-  tar_target(
-    rotorua_flow_data, read_bop_csv_url(rotorua_flow_data_url)
-  ),
+  # originally: tar_target(rotorua_flow_data, read_bop_csv_url(rotorua_flow_data_url)),
+  bop_snapshot_targets("rotorua_flow_data"),
 
   # Ohau Channel at SH33 (FL230406) lab results: NH4-N, TN, DRP, NNN, TP, TSS and water temperature
   tar_target(
@@ -390,13 +391,17 @@ list(
   # Measured inflow discharge (BOPRC Aquarius, entire period of record) for the ENSO analysis.
   # Instantaneous exports are large, so only the daily-mean summary is kept.
   tar_target(ngongotaha_flow_url, "https://envdata.boprc.govt.nz/Export/BulkExport?DateRange=EntirePeriodOfRecord&TimeZone=12&Calendar=CALENDARYEAR&Interval=PointsAsRecorded&Step=1&ExportFormat=csv&TimeAligned=True&RoundData=False&IncludeGradeCodes=True&IncludeApprovalLevels=True&IncludeQualifiers=True&IncludeInterpolationTypes=False&IncludeNotes=undefined&Datasets[0].DatasetName=Discharge.Primary%40DK982984&Datasets[0].Calculation=Instantaneous&Datasets[0].UnitId=141&_=1793833415800"),
-  tar_target(ngongotaha_flow_daily, read_bop_daily_flow(ngongotaha_flow_url, "DK982984", "Ngongotaha at SH5")),
+  # originally: tar_target(ngongotaha_flow_daily, read_bop_daily_flow(ngongotaha_flow_url, "DK982984", "Ngongotaha at SH5")),
+  bop_snapshot_targets("ngongotaha_flow_daily"),
   tar_target(puarenga_sh30_flow_url, "https://envdata.boprc.govt.nz/Export/BulkExport?DateRange=EntirePeriodOfRecord&TimeZone=12&Calendar=CALENDARYEAR&Interval=PointsAsRecorded&Step=1&ExportFormat=csv&TimeAligned=True&RoundData=False&IncludeGradeCodes=True&IncludeApprovalLevels=True&IncludeQualifiers=True&IncludeInterpolationTypes=False&IncludeNotes=undefined&Datasets[0].DatasetName=Discharge.Primary%40EK630244&Datasets[0].Calculation=Instantaneous&Datasets[0].UnitId=141&_=1793833457235"),
-  tar_target(puarenga_sh30_flow_daily, read_bop_daily_flow(puarenga_sh30_flow_url, "EK630244", "Puarenga at SH30")),
+  # originally: tar_target(puarenga_sh30_flow_daily, read_bop_daily_flow(puarenga_sh30_flow_url, "EK630244", "Puarenga at SH30")),
+  bop_snapshot_targets("puarenga_sh30_flow_daily"),
   tar_target(waingaehe_flow_url, "https://envdata.boprc.govt.nz/Export/BulkExport?DateRange=EntirePeriodOfRecord&TimeZone=12&Calendar=CALENDARYEAR&Interval=PointsAsRecorded&Step=1&ExportFormat=csv&TimeAligned=True&RoundData=False&IncludeGradeCodes=True&IncludeApprovalLevels=True&IncludeQualifiers=True&IncludeInterpolationTypes=False&IncludeNotes=undefined&Datasets[0].DatasetName=Discharge.Primary%40FK014535&Datasets[0].Calculation=Instantaneous&Datasets[0].UnitId=141&_=1793833511623"),
-  tar_target(waingaehe_flow_daily, read_bop_daily_flow(waingaehe_flow_url, "FK014535", "Waingaehe at SH30")),
+  # originally: tar_target(waingaehe_flow_daily, read_bop_daily_flow(waingaehe_flow_url, "FK014535", "Waingaehe at SH30")),
+  bop_snapshot_targets("waingaehe_flow_daily"),
   tar_target(kuirau_flow_url, "https://envdata.boprc.govt.nz/Export/BulkExport?DateRange=EntirePeriodOfRecord&TimeZone=12&Calendar=CALENDARYEAR&Interval=PointsAsRecorded&Step=1&ExportFormat=csv&TimeAligned=True&RoundData=False&IncludeGradeCodes=True&IncludeApprovalLevels=True&IncludeQualifiers=True&IncludeInterpolationTypes=False&IncludeNotes=undefined&Datasets[0].DatasetName=Discharge.Primary%40EK406461&Datasets[0].Calculation=Instantaneous&Datasets[0].UnitId=141&_=1793833569369"),
-  tar_target(kuirau_flow_daily, read_bop_daily_flow(kuirau_flow_url, "EK406461", "Kuirau at Tarewa Rd")),
+  # originally: tar_target(kuirau_flow_daily, read_bop_daily_flow(kuirau_flow_url, "EK406461", "Kuirau at Tarewa Rd")),
+  bop_snapshot_targets("kuirau_flow_daily"),
   tar_target(
     measured_inflow_daily,
     dplyr::bind_rows(ngongotaha_flow_daily, puarenga_sh30_flow_daily,

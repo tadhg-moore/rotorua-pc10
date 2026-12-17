@@ -155,6 +155,29 @@ sync_onedrive_folder <- function(src, dest) {
   dest
 }
 
+#' Targets for a BOPRC snapshot: `<name>_file` downloads
+#' data/processed/bop_stash/<name>.rds from OneDrive (always in CI, once
+#' locally) and `<name>` reads it. Snapshots are made, and refreshed from
+#' BOPRC, by R/stash_bop_onedrive.R, which records each original reader call.
+bop_snapshot_targets <- function(name) {
+  file_name <- paste0(name, "_file")
+  in_ci <- identical(Sys.getenv("CI"), "true")
+  list(
+    targets::tar_target_raw(
+      file_name,
+      substitute(
+        sync_onedrive_file(SRC, here::here("data", "processed", "bop_stash", FILE)),
+        list(SRC = paste0("rotorua-pc10/data/processed/bop_stash/", name, ".rds"),
+             FILE = paste0(name, ".rds"))
+      ),
+      format = "file",
+      cue = targets::tar_cue(mode = if (in_ci) "always" else "never"),
+      deployment = "main"
+    ),
+    targets::tar_target_raw(name, substitute(readRDS(F), list(F = as.symbol(file_name))))
+  )
+}
+
 #' Upload a single local file to OneDrive at `dest`. Used to push up
 #' expensive-to-compute outputs (e.g. CMIP6 processing) so CI can download
 #' already-computed results instead of recomputing them.
