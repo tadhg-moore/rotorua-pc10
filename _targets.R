@@ -810,18 +810,22 @@ list(
       out_file
     },
   ),
+  # LERNZmp API snapshots: the API (api.limnotrack.com) no longer serves the
+  # Rotorua AEME object or buoy data (Dec 2026), so the target values last built
+  # from it on 2026-12-08 were saved to OneDrive data/processed/lernzmp_stash on
+  # 2026-12-18 (R/stash_lernzmp_onedrive.R). The snapshots are the processed
+  # values: lernzmp_aeme was already upgraded with Rainfall renamed to precip,
+  # and rotorua_buoy_met_data already has the pre-2023-10-23 unit fix
+  # (PpRain / 10, WndSpd * 0.514444). The old API code is in git history.
   tar_target(
-    lernzmp_aeme, {
-      aeme <- aemetools::get_aeme(id = lake_id,
-                                  api_key = Sys.getenv("LERNZMP_KEY")) |> 
-        AEME::upgrade_aeme()
-      # Rename inflow variable "Rainfall" to "precip" to match AEME variable names
-      inf <- inflows(aeme)
-      names(inf$data)[names(inf$data) == "Rainfall"] <- "precip"
-      inflows(aeme) <- inf
-      aeme
-    }
+    lernzmp_aeme_file,
+    sync_onedrive_file("rotorua-pc10/data/processed/lernzmp_stash/lernzmp_aeme.rds",
+                       here::here("data", "processed", "lernzmp_stash", "lernzmp_aeme.rds")),
+    format = "file",
+    cue = if (identical(Sys.getenv("CI"), "true")) tar_cue(mode = "always") else tar_cue(mode = "never"),
+    deployment = "main"
   ),
+  tar_target(lernzmp_aeme, readRDS(lernzmp_aeme_file)),
   
   tar_target(
     lake_meta, AEME::lake(lernzmp_aeme) |> 
@@ -892,37 +896,26 @@ list(
                           crs = 4326)
   ),
   
+  # Buoy profiler and met data: LERNZmp API snapshots (see lernzmp_aeme_file),
+  # 2022-02-21 to 2026-12-08.
   tar_target(
-    rotorua_buoy_pro_data, get_lake_wqprofiler(type = "pro",
-                                               api_key = Sys.getenv("LERNZMP_KEY")), 
-    # cue = tar_cue(mode = "always")
+    rotorua_buoy_pro_data_file,
+    sync_onedrive_file("rotorua-pc10/data/processed/lernzmp_stash/rotorua_buoy_pro_data.rds",
+                       here::here("data", "processed", "lernzmp_stash", "rotorua_buoy_pro_data.rds")),
+    format = "file",
+    cue = if (identical(Sys.getenv("CI"), "true")) tar_cue(mode = "always") else tar_cue(mode = "never"),
+    deployment = "main"
   ),
+  tar_target(rotorua_buoy_pro_data, readRDS(rotorua_buoy_pro_data_file)),
   tar_target(
-    rotorua_buoy_met_data, {
-      met <- get_lake_wqprofiler(type = "met",
-                          api_key = Sys.getenv("LERNZMP_KEY")) |> 
-        dplyr::mutate(
-          DateTime = lubridate::as_datetime(DateTime, tz = scenario_tz)
-        )
-      # Before 2023-10-23 windpseed and rainfall were collected in different units
-      met_pre <- met |>
-        dplyr::filter(
-          DateTime < as.POSIXct("2023-10-23 00:00:00", tz = scenario_tz)
-        ) |> 
-        dplyr::mutate(
-          PpRain = PpRain / 10, # mm/10min -> mm
-          WndSpd = WndSpd * 0.514444 # knots -> m/s
-        )
-      met_post <- met |> 
-        dplyr::filter(
-          DateTime >= as.POSIXct("2023-10-23 00:00:00", tz = scenario_tz)
-        )
-      dplyr::bind_rows(met_pre, met_post) |> 
-        dplyr::arrange(DateTime)
-      
-    }, 
-    # cue = tar_cue(mode = "always")
+    rotorua_buoy_met_data_file,
+    sync_onedrive_file("rotorua-pc10/data/processed/lernzmp_stash/rotorua_buoy_met_data.rds",
+                       here::here("data", "processed", "lernzmp_stash", "rotorua_buoy_met_data.rds")),
+    format = "file",
+    cue = if (identical(Sys.getenv("CI"), "true")) tar_cue(mode = "always") else tar_cue(mode = "never"),
+    deployment = "main"
   ),
+  tar_target(rotorua_buoy_met_data, readRDS(rotorua_buoy_met_data_file)),
   tar_target(
     buoy_met_height, 2.0 # m above water surface
   ),
