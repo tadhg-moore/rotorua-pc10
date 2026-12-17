@@ -82,7 +82,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-497586e0d2c03a13d3eeeb5726b27947.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-302464d6b05a1f56a2e7e5a3c603ecd4.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script src="site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -321,6 +321,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </ul></li>
   <li><a href="#recommendation-for-the-climate-scenario-runs" id="toc-recommendation-for-the-climate-scenario-runs" class="nav-link" data-scroll-target="#recommendation-for-the-climate-scenario-runs">Recommendation for the climate scenario runs</a></li>
   <li><a href="#sensitivity-check" id="toc-sensitivity-check" class="nav-link" data-scroll-target="#sensitivity-check">Sensitivity check</a></li>
+  <li><a href="#sec-model-check" id="toc-sec-model-check" class="nav-link" data-scroll-target="#sec-model-check">Check against the current model</a></li>
   <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary">Summary</a></li>
   </ul>
 </nav>
@@ -380,27 +381,28 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><code>localext</code> is the sum of whatever AED modules contribute a light-extinction diagnostic — in this setup that includes:</p>
 <ul>
 <li><strong><code>aed_phytoplankton</code></strong> — self-shading from simulated chlorophyll.</li>
-<li><strong><code>aed_noncohesive</code></strong> — extinction from simulated suspended sediment, <code>Ke_ss(i) * SS_conc(i)</code> summed across size classes. The active configuration:</li>
+<li><strong><code>aed_noncohesive</code></strong> — extinction from simulated suspended sediment, <code>Ke_ss(i) * SS_conc(i)</code> summed across size classes. The calibrated configuration (stage 2 base <code>s2d_log142</code>, <code>calibration/rebuild_m29</code>):</li>
 </ul>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode fortran code-with-copy"><code class="sourceCode fortranfixed"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&amp;</span>aed_noncohesive</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>   num_ss <span class="kw">=</span> <span class="dv">2</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>   ss_initial <span class="kw">=</span> <span class="dv">3</span>, <span class="dv">1</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>   Ke_ss <span class="kw">=</span> <span class="fl">0.06</span>, <span class="fl">0.06</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>   Ke_ss <span class="kw">=</span> <span class="fl">0.0602</span>, <span class="fl">0.0359</span></span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>   settling <span class="kw">=</span> <span class="dv">1</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>   w_ss <span class="kw">=</span> <span class="fl">0.5</span>, <span class="fl">0.03</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>   w_ss <span class="kw">=</span> <span class="kw">-</span><span class="fl">2.166</span>, <span class="kw">-</span><span class="fl">0.2231</span></span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>   rho_ss <span class="kw">=</span> <span class="dv">1800</span>, <span class="dv">1200</span></span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>   d_ss <span class="kw">=</span> <span class="fl">2e-05</span>, <span class="fl">4e-06</span></span>
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>   resuspension <span class="kw">=</span> <span class="dv">1</span></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>   <span class="fu">epsilon</span> <span class="kw">=</span> <span class="fl">0.02</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>   tau_0 <span class="kw">=</span> <span class="fl">0.04</span>, <span class="fl">0.03</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>   <span class="fu">epsilon</span> <span class="kw">=</span> <span class="fl">0.000212</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>   tau_0 <span class="kw">=</span> <span class="fl">0.0679</span>, <span class="fl">0.1312</span></span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>   tau_r <span class="kw">=</span> <span class="dv">1</span></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>   fs <span class="kw">=</span> <span class="dv">1</span>, <span class="dv">1</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>   fs <span class="kw">=</span> <span class="fl">0.6</span>, <span class="fl">0.4</span></span>
 <span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>   Fsed <span class="kw">=</span> <span class="dv">0</span>, <span class="dv">0</span></span>
 <span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>   decay <span class="kw">=</span> <span class="dv">0</span>, <span class="dv">0</span></span>
 <span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>   simSedimentMass <span class="kw">=</span> <span class="cn">.false.</span></span>
 <span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>   sed_porosity <span class="kw">=</span> <span class="fl">0.3</span></span>
 <span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>   diag_level <span class="kw">=</span> <span class="dv">10</span></span>
 <span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="kw">/</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The organic-matter extinction terms (<code>kedom</code>, <code>kepom</code>, <code>kedomr</code>, <code>kecpom</code>) are all 0 in this set-up, so phytoplankton (<code>KePHY</code>) and suspended sediment (<code>Ke_ss</code>) are the only dynamic contributions.</p>
 <p><strong>Practical consequence:</strong> the prescribed <code>Kw</code>/<code>Kw_file</code> should represent only the <em>background</em> (non-biotic, non-suspended-sediment) extinction — water + CDOM + anything not reproduced by AED’s own state. If a Kw derived from field-measured Kd (which already contains the biotic + SS signal at the time of sampling) is combined with <code>bioshade_feedback</code> and an active <code>aed_noncohesive</code>, the biotic/SS contribution is <strong>double-counted</strong>, over-attenuating light and biasing production, DO, and thermal structure.</p>
 </section>
 <section id="configuring-glm-to-use-a-time-varying-kw" class="level2">
@@ -684,25 +686,26 @@ fully dated, pass it on to:
 <ol type="1">
 <li><strong>Do not use observed Kd.</strong> <code>bioshade_feedback</code> and <code>aed_noncohesive</code> are both active, so a Kw already containing today’s biotic/SS signal would be double-counted against AED’s own dynamic contribution.</li>
 <li><strong>Do not use a dated time-varying background.</strong> There is no calendar correspondence between a historical sampling date and a future scenario year — the “use the actual dated observations” option only applies to hindcast-style runs over the sampled period.</li>
-<li><strong>Do not build a monthly background climatology.</strong> After chl-a and turbidity are removed there is little seasonal signal left (the detrended seasonal ratio of total Kd is only ~1.3x, and most of that is the biotic part AED reproduces itself). A monthly background would mostly encode residual noise.</li>
+<li><strong>Do not build a monthly background climatology.</strong> After chl-a and turbidity are removed there is little seasonal signal left (the detrended seasonal ratio of total Kd is only ~1.3x, and most of that is the biotic part). A monthly background would mostly encode residual noise. The biotic part has to come from AED; the current model does not reproduce it yet (see <a href="#sec-model-check">Check against the current model</a>).</li>
 <li><strong>Use a static background Kw</strong>, set from the regression intercept (~0.36–0.37 m⁻¹, 95% CI 0.32–0.40). PAR, VLEC and Secchi all give the same value. Let <code>bioshade_feedback</code> (phytoplankton) and <code>aed_noncohesive</code> (suspended sediment) supply the dynamic, climate-responsive part of the light environment, rather than freezing it to the historical record. This is also the conceptually correct setup for a scenario run: it lets the lake’s optical response evolve mechanistically under whatever the scenario does to nutrients, temperature, and hydrology, instead of repeating today’s bloom/turbidity patterns indefinitely.</li>
 </ol>
+<p>The current set-up (<code>s2d_log142</code>) already does this:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode fortran code-with-copy"><code class="sourceCode fortranfixed"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&amp;</span>light</span>
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>   light_mode       <span class="kw">=</span> <span class="dv">0</span></span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>   Kw               <span class="kw">=</span> <span class="fl">0.37</span>   <span class="co">! static background Kw (regression intercept)</span></span>
-<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>   n_bands          <span class="kw">=</span> <span class="dv">2</span></span>
-<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>   light_extc       <span class="kw">=</span> <span class="fl">1.0</span>, <span class="fl">0.5</span></span>
-<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>   energy_frac      <span class="kw">=</span> <span class="fl">0.5</span>, <span class="fl">0.5</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>   Kw               <span class="kw">=</span> <span class="fl">0.350</span>   <span class="co">! static background Kw (inside the 0.32-0.40 CI of the regression intercept)</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>   n_bands          <span class="kw">=</span> <span class="dv">4</span>       <span class="co">! bands are not used by light_mode = 0</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>   light_extc       <span class="kw">=</span> <span class="dv">1</span>, <span class="fl">0.5</span>, <span class="dv">2</span>, <span class="dv">4</span></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>   energy_frac      <span class="kw">=</span> <span class="fl">0.51</span>, <span class="fl">0.45</span>, <span class="fl">0.035</span>, <span class="fl">0.005</span></span>
 <span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>   Benthic_Imin     <span class="kw">=</span> <span class="dv">10</span></span>
-<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>   albedo_mode      <span class="kw">=</span> <span class="dv">1</span></span>
-<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>   albedo_mean      <span class="kw">=</span> <span class="fl">0.08</span></span>
-<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>   albedo_amplitude <span class="kw">=</span> <span class="fl">0.02</span></span>
-<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a><span class="kw">/</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>   albedo_mean      <span class="kw">=</span> <span class="fl">0.08</span></span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>   albedo_amplitude <span class="kw">=</span> <span class="kw">-</span><span class="fl">0.02</span></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a><span class="kw">/</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>with <code>bioshade_feedback = .true.</code> in <code>&amp;glm_setup</code>.</p>
 </section>
 <section id="sensitivity-check" class="level2">
 <h2 class="anchored" data-anchor-id="sensitivity-check">Sensitivity check</h2>
 <p>Before committing to this, a direct sensitivity comparison is worth running: static background Kw (0.37 m⁻¹) with <code>bioshade_feedback</code> on, vs.&nbsp;the static <em>observed</em> mean Kd (0.72 m⁻¹) with <code>bioshade_feedback</code> off. If key scenario outputs (surface temperature, stratification onset/breakdown, chlorophyll, hypolimnetic DO) are not materially different between the two, the choice matters less than the analysis above might suggest; if they diverge substantially, it’s worth investing more in constraining the background estimate (e.g.&nbsp;more Chla/TSS sampling, a better SS-turbidity calibration for <code>aed_noncohesive</code>) before running the full scenario suite.</p>
-<p>The chunks below are scaffolding only (<code>eval: false</code>) — wire in your own nml paths, <code>glm.exe</code> invocation, and output-reading (e.g.&nbsp;<code>glmtools</code>/<code>ncdf4</code>) to run them.</p>
+<p>The chunks below are evaluated (<code>eval: true</code>): rendering the page builds the base set-up (<code>setup_base_aeme()</code>, which reads the <code>targets</code> store) and runs GLM twice with <code>run_model_test()</code>. They use the base build (<code>aeme_base</code>), not the calibrated <code>rebuild_m29</code> set-up.</p>
 <div class="cell">
 <details open="" class="code-fold">
 <summary>Code</summary>
@@ -792,6 +795,74 @@ fully dated, pass it on to:
 </div>
 </div>
 </section>
+<section id="sec-model-check" class="level2">
+<h2 class="anchored" data-anchor-id="sec-model-check">Check against the current model</h2>
+<p>Checked on 2026-12-18 against the stage 2 base (<code>s2d_log142</code> parameters on the <code>2026-12-18_zoop-fix</code> GLM build, run <code>calibration/rebuild_m29/runs/p_base</code>). Values are 0-6 m means for HY 1997-2006. Observed values are INT samples over the same years.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Assumption on this page</th>
+<th>Holds?</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Static <code>Kw</code>, <code>light_mode = 0</code>, <code>bioshade_feedback</code> on</td>
+<td>Yes</td>
+<td><code>Kw</code> 0.350, inside the 0.32-0.40 CI of the intercept</td>
+</tr>
+<tr class="even">
+<td>GLM extinction = <code>Kw</code> + AED terms, added together</td>
+<td>Yes</td>
+<td>Model <code>extc</code> 0.612 against <code>Kw</code> + <code>KePHY</code> × phyto C + <code>Ke_ss</code> × SS = 0.621</td>
+</tr>
+<tr class="odd">
+<td>AED reproduces the chl-a part of Kd</td>
+<td><strong>Not with the calibrated <code>KePHY</code></strong></td>
+<td>The model gives 0.0030 m⁻¹ per mg/m³ chl-a (phyto part 0.05 m⁻¹); the data give 0.010 (0.19 m⁻¹ at mean chl-a 19.3). <code>KePHY</code> 0.0009 per mmol C is about 3.3× too low; about 0.003 matches the data at Xcc 40</td>
+</tr>
+<tr class="even">
+<td>AED reproduces the turbidity part</td>
+<td><strong>Partly</strong></td>
+<td>Model SS 5.6 g/m³ against about 4.9 g/m³ observed (3.3 NTU × 1.5 g/NTU): similar mass. But <code>Ke_ss2</code> 0.036 is below the 0.062 m⁻¹ per g/m³ implied by 0.093 per NTU, so the SS part is 0.22 m⁻¹ against 0.31</td>
+</tr>
+<tr class="odd">
+<td>Total Kd</td>
+<td>Too low</td>
+<td>Model 0.61 m⁻¹ against 0.80 (1.94 / Secchi) and 0.86 (decomposition); model Secchi 3.2 m against 2.6 observed</td>
+</tr>
+<tr class="even">
+<td>The dynamic part supplies the seasonality</td>
+<td><strong>No</strong></td>
+<td>Observed Kd (1.94 / Secchi) is 0.88-0.95 in Jan-Apr and 0.66-0.74 in Jul-Oct; model <code>extc</code> is flat (0.58-0.63). Model SS is slightly higher in winter, while observed turbidity peaks in summer (3.4-3.9 against 2.7-2.9 NTU)</td>
+</tr>
+<tr class="odd">
+<td>Kd ≈ 1.94 / Secchi</td>
+<td>Yes</td>
+<td>0.80 from Secchi against 0.86 from the decomposition, HY 1997-2006</td>
+</tr>
+<tr class="even">
+<td>Interannual clearing after 2011</td>
+<td>Yes, in the data</td>
+<td>1.94 / Secchi is 0.75-1.02 in 2003-2010 and 0.58-0.74 from 2011. With a static <code>Kw</code>, the model can only produce this through chl-a and SS</td>
+</tr>
+</tbody>
+</table>
+<p>Caveat: summer turbidity is partly algal, so the chl-a / turbidity split may assign some algal attenuation to the turbidity term. That would make the true chl-a slope somewhat higher and the SS slope somewhat lower than fitted.</p>
+<p><strong>Consequences for calibration</strong> (<code>calibration/rebuild_m29/PHYTO_LEVERS_dec18.md</code>):</p>
+<ul>
+<li><strong>KePHY:</strong> stage 2e starts at the data value of 0.003 per mmol C, free within a factor of 2 (0.0015-0.006). With KePHY at 0.003, model Kd is 0.72 and Secchi 2.8 m (2.6 m observed).</li>
+<li><strong>Fixed terms:</strong> <code>Kw</code> (0.35) and <code>Ke_ss</code> stay fixed, so the Secchi terms constrain <code>KePHY</code> only.</li>
+<li><strong>Secchi terms:</strong> <code>secchi_mean</code> and <code>secchi_seas</code> (the Jan-Apr / Jul-Oct ratio) are in the stage 2e objective (<code>lib/lib_staged2e.R</code>). Secchi is scored in the biogeochemistry stage rather than a separate light stage, because <code>KePHY</code> feeds back on phytoplankton growth, DRP and bloom size.</li>
+<li><strong>Still open:</strong> the low <code>Ke_ss2</code> and the missing turbidity seasonality belong to the suspended-sediment (light) stage.</li>
+</ul>
+</section>
 <section id="summary" class="level2">
 <h2 class="anchored" data-anchor-id="summary">Summary</h2>
 <table class="caption-top table">
@@ -808,7 +879,7 @@ fully dated, pass it on to:
 <tbody>
 <tr class="odd">
 <td>Static vs.&nbsp;time-varying Kw (general)?</td>
-<td>Time-varying is better <em>if</em> the seasonal signal is real and well-sampled; here, interannual variability (47% of variance) dominates over seasonality, so a pooled monthly climatology would misrepresent most years.</td>
+<td>Time-varying is better <em>if</em> the seasonal signal is real and well-sampled; here, interannual variability (year explains ~34% of the variance of Kd, month ~10%) dominates over seasonality, so a pooled monthly climatology would misrepresent most years.</td>
 </tr>
 <tr class="even">
 <td>Does AED feedback interact with Kw?</td>
@@ -820,11 +891,11 @@ fully dated, pass it on to:
 </tr>
 <tr class="even">
 <td>Can the biotic component be estimated from data?</td>
-<td>Weakly. <code>Kd ~ Chla + Turbidity</code> gives R² = 0.067; only the intercept (background Kw ≈ 0.37 m⁻¹) is well-constrained.</td>
+<td>Yes, with the corrected Kd. <code>Kd ~ Chla + Turbidity</code> gives R² = 0.64 (n = 244): 0.010 m⁻¹ per mg/m³ chl-a (95 % CI 0.008-0.012), 0.093 m⁻¹ per NTU (0.078-0.108), and background <code>Kw</code> 0.363 m⁻¹ (0.32-0.40).</td>
 </tr>
 <tr class="odd">
 <td>Is calibrating AED’s biotic light coefficients a good idea?</td>
-<td>Not as a first move — risks equifinality/circularity with growth and mortality parameters; better to fix it from the empirical estimate and reserve calibration for parameters not otherwise measurable.</td>
+<td>Not freely: that risks equifinality with growth and mortality parameters. Start from the empirical estimate (<code>KePHY</code> ≈ 0.003 per mmol C at Xcc 40; the calibrated 0.0009 is about 3.3× too low), allow a narrow range (a factor of 2), and constrain it with Secchi in the biogeochemistry stage. <code>Kw</code> and <code>Ke_ss</code> stay fixed.</td>
 </tr>
 <tr class="even">
 <td>What should the climate scenario runs use?</td>
@@ -1435,22 +1506,22 @@ fully dated, pass it on to:
 <span id="cb24-69"><a href="#cb24-69" aria-hidden="true" tabindex="-1"></a><span class="in">`localext`</span> is the sum of whatever AED modules contribute a light-extinction diagnostic — in this setup that includes:</span>
 <span id="cb24-70"><a href="#cb24-70" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb24-71"><a href="#cb24-71" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**`aed_phytoplankton`** — self-shading from simulated chlorophyll.</span>
-<span id="cb24-72"><a href="#cb24-72" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**`aed_noncohesive`** — extinction from simulated suspended sediment, <span class="in">`Ke_ss(i) * SS_conc(i)`</span> summed across size classes. The active configuration:</span>
+<span id="cb24-72"><a href="#cb24-72" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**`aed_noncohesive`** — extinction from simulated suspended sediment, <span class="in">`Ke_ss(i) * SS_conc(i)`</span> summed across size classes. The calibrated configuration (stage 2 base <span class="in">`s2d_log142`</span>, <span class="in">`calibration/rebuild_m29`</span>):</span>
 <span id="cb24-73"><a href="#cb24-73" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb24-74"><a href="#cb24-74" aria-hidden="true" tabindex="-1"></a><span class="in">``` fortran</span></span>
 <span id="cb24-75"><a href="#cb24-75" aria-hidden="true" tabindex="-1"></a><span class="in">&amp;aed_noncohesive</span></span>
 <span id="cb24-76"><a href="#cb24-76" aria-hidden="true" tabindex="-1"></a><span class="in">   num_ss = 2</span></span>
 <span id="cb24-77"><a href="#cb24-77" aria-hidden="true" tabindex="-1"></a><span class="in">   ss_initial = 3, 1</span></span>
-<span id="cb24-78"><a href="#cb24-78" aria-hidden="true" tabindex="-1"></a><span class="in">   Ke_ss = 0.06, 0.06</span></span>
+<span id="cb24-78"><a href="#cb24-78" aria-hidden="true" tabindex="-1"></a><span class="in">   Ke_ss = 0.0602, 0.0359</span></span>
 <span id="cb24-79"><a href="#cb24-79" aria-hidden="true" tabindex="-1"></a><span class="in">   settling = 1</span></span>
-<span id="cb24-80"><a href="#cb24-80" aria-hidden="true" tabindex="-1"></a><span class="in">   w_ss = 0.5, 0.03</span></span>
+<span id="cb24-80"><a href="#cb24-80" aria-hidden="true" tabindex="-1"></a><span class="in">   w_ss = -2.166, -0.2231</span></span>
 <span id="cb24-81"><a href="#cb24-81" aria-hidden="true" tabindex="-1"></a><span class="in">   rho_ss = 1800, 1200</span></span>
 <span id="cb24-82"><a href="#cb24-82" aria-hidden="true" tabindex="-1"></a><span class="in">   d_ss = 2e-05, 4e-06</span></span>
 <span id="cb24-83"><a href="#cb24-83" aria-hidden="true" tabindex="-1"></a><span class="in">   resuspension = 1</span></span>
-<span id="cb24-84"><a href="#cb24-84" aria-hidden="true" tabindex="-1"></a><span class="in">   epsilon = 0.02</span></span>
-<span id="cb24-85"><a href="#cb24-85" aria-hidden="true" tabindex="-1"></a><span class="in">   tau_0 = 0.04, 0.03</span></span>
+<span id="cb24-84"><a href="#cb24-84" aria-hidden="true" tabindex="-1"></a><span class="in">   epsilon = 0.000212</span></span>
+<span id="cb24-85"><a href="#cb24-85" aria-hidden="true" tabindex="-1"></a><span class="in">   tau_0 = 0.0679, 0.1312</span></span>
 <span id="cb24-86"><a href="#cb24-86" aria-hidden="true" tabindex="-1"></a><span class="in">   tau_r = 1</span></span>
-<span id="cb24-87"><a href="#cb24-87" aria-hidden="true" tabindex="-1"></a><span class="in">   fs = 1, 1</span></span>
+<span id="cb24-87"><a href="#cb24-87" aria-hidden="true" tabindex="-1"></a><span class="in">   fs = 0.6, 0.4</span></span>
 <span id="cb24-88"><a href="#cb24-88" aria-hidden="true" tabindex="-1"></a><span class="in">   Fsed = 0, 0</span></span>
 <span id="cb24-89"><a href="#cb24-89" aria-hidden="true" tabindex="-1"></a><span class="in">   decay = 0, 0</span></span>
 <span id="cb24-90"><a href="#cb24-90" aria-hidden="true" tabindex="-1"></a><span class="in">   simSedimentMass = .false.</span></span>
@@ -1459,292 +1530,321 @@ fully dated, pass it on to:
 <span id="cb24-93"><a href="#cb24-93" aria-hidden="true" tabindex="-1"></a><span class="in">/</span></span>
 <span id="cb24-94"><a href="#cb24-94" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb24-95"><a href="#cb24-95" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-96"><a href="#cb24-96" aria-hidden="true" tabindex="-1"></a>**Practical consequence:** the prescribed `Kw`/`Kw_file` should represent only the *background* (non-biotic, non-suspended-sediment) extinction — water + CDOM + anything not reproduced by AED's own state. If a Kw derived from field-measured Kd (which already contains the biotic + SS signal at the time of sampling) is combined with `bioshade_feedback` and an active `aed_noncohesive`, the biotic/SS contribution is **double-counted**, over-attenuating light and biasing production, DO, and thermal structure.</span>
+<span id="cb24-96"><a href="#cb24-96" aria-hidden="true" tabindex="-1"></a>The organic-matter extinction terms (<span class="in">`kedom`</span>, <span class="in">`kepom`</span>, <span class="in">`kedomr`</span>, <span class="in">`kecpom`</span>) are all 0 in this set-up, so phytoplankton (<span class="in">`KePHY`</span>) and suspended sediment (<span class="in">`Ke_ss`</span>) are the only dynamic contributions.</span>
 <span id="cb24-97"><a href="#cb24-97" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-98"><a href="#cb24-98" aria-hidden="true" tabindex="-1"></a><span class="fu">## Configuring GLM to use a time-varying Kw</span></span>
+<span id="cb24-98"><a href="#cb24-98" aria-hidden="true" tabindex="-1"></a>**Practical consequence:** the prescribed `Kw`/`Kw_file` should represent only the *background* (non-biotic, non-suspended-sediment) extinction — water + CDOM + anything not reproduced by AED's own state. If a Kw derived from field-measured Kd (which already contains the biotic + SS signal at the time of sampling) is combined with `bioshade_feedback` and an active `aed_noncohesive`, the biotic/SS contribution is **double-counted**, over-attenuating light and biasing production, DO, and thermal structure.</span>
 <span id="cb24-99"><a href="#cb24-99" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-100"><a href="#cb24-100" aria-hidden="true" tabindex="-1"></a>For reference, if a time-varying background is used, the <span class="in">`&amp;light`</span> namelist and <span class="in">`Kw_file`</span> CSV are:</span>
+<span id="cb24-100"><a href="#cb24-100" aria-hidden="true" tabindex="-1"></a><span class="fu">## Configuring GLM to use a time-varying Kw</span></span>
 <span id="cb24-101"><a href="#cb24-101" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-102"><a href="#cb24-102" aria-hidden="true" tabindex="-1"></a><span class="in">``` fortran</span></span>
-<span id="cb24-103"><a href="#cb24-103" aria-hidden="true" tabindex="-1"></a><span class="in">&amp;light</span></span>
-<span id="cb24-104"><a href="#cb24-104" aria-hidden="true" tabindex="-1"></a><span class="in">   light_mode       = 0        ! single-Kw Beer-Lambert; required for Kw_file</span></span>
-<span id="cb24-105"><a href="#cb24-105" aria-hidden="true" tabindex="-1"></a><span class="in">   Kw               = 0.37     ! fallback/initial value</span></span>
-<span id="cb24-106"><a href="#cb24-106" aria-hidden="true" tabindex="-1"></a><span class="in">   Kw_file          = 'kw.csv' ! time-varying background Kw forcing</span></span>
-<span id="cb24-107"><a href="#cb24-107" aria-hidden="true" tabindex="-1"></a><span class="in">   n_bands          = 2</span></span>
-<span id="cb24-108"><a href="#cb24-108" aria-hidden="true" tabindex="-1"></a><span class="in">   light_extc       = 1.0, 0.5</span></span>
-<span id="cb24-109"><a href="#cb24-109" aria-hidden="true" tabindex="-1"></a><span class="in">   energy_frac      = 0.5, 0.5</span></span>
-<span id="cb24-110"><a href="#cb24-110" aria-hidden="true" tabindex="-1"></a><span class="in">   Benthic_Imin     = 10</span></span>
-<span id="cb24-111"><a href="#cb24-111" aria-hidden="true" tabindex="-1"></a><span class="in">   albedo_mode      = 1</span></span>
-<span id="cb24-112"><a href="#cb24-112" aria-hidden="true" tabindex="-1"></a><span class="in">   albedo_mean      = 0.08</span></span>
-<span id="cb24-113"><a href="#cb24-113" aria-hidden="true" tabindex="-1"></a><span class="in">   albedo_amplitude = 0.02</span></span>
-<span id="cb24-114"><a href="#cb24-114" aria-hidden="true" tabindex="-1"></a><span class="in">/</span></span>
-<span id="cb24-115"><a href="#cb24-115" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb24-116"><a href="#cb24-116" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-117"><a href="#cb24-117" aria-hidden="true" tabindex="-1"></a><span class="in">``` csv</span></span>
-<span id="cb24-118"><a href="#cb24-118" aria-hidden="true" tabindex="-1"></a>time<span class="op">,</span>Kd</span>
-<span id="cb24-119"><a href="#cb24-119" aria-hidden="true" tabindex="-1"></a><span class="dv">2015-01-01</span><span class="op">,</span><span class="fl">0.62</span></span>
-<span id="cb24-120"><a href="#cb24-120" aria-hidden="true" tabindex="-1"></a><span class="dv">2015-02-01</span><span class="op">,</span><span class="fl">0.58</span></span>
-<span id="cb24-121"><a href="#cb24-121" aria-hidden="true" tabindex="-1"></a><span class="dv">2015-03-01</span><span class="op">,</span><span class="fl">0.51</span></span>
-<span id="cb24-122"><a href="#cb24-122" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb24-123"><a href="#cb24-123" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-124"><a href="#cb24-124" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>The <span class="in">`time`</span> column must use the same <span class="in">`time_fmt`</span>/<span class="in">`timezone`</span> as the <span class="in">`&amp;meteorology`</span> block.</span>
-<span id="cb24-125"><a href="#cb24-125" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>GLM performs a **daily lookup** (holds the most recent row's value), not sub-daily interpolation — the file needs one row per day you want a distinct value for.</span>
-<span id="cb24-126"><a href="#cb24-126" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span><span class="in">`Kw_file`</span> only drives the single scalar <span class="in">`ExtcCoefSW`</span>, so it requires <span class="in">`light_mode = 0`</span>; it has no effect on the per-band <span class="in">`light_extc`</span> array used by <span class="in">`light_mode = 1`</span>.</span>
-<span id="cb24-127"><a href="#cb24-127" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-128"><a href="#cb24-128" aria-hidden="true" tabindex="-1"></a><span class="fu">## Diagnosing the observed Kd record</span></span>
+<span id="cb24-102"><a href="#cb24-102" aria-hidden="true" tabindex="-1"></a>For reference, if a time-varying background is used, the <span class="in">`&amp;light`</span> namelist and <span class="in">`Kw_file`</span> CSV are:</span>
+<span id="cb24-103"><a href="#cb24-103" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-104"><a href="#cb24-104" aria-hidden="true" tabindex="-1"></a><span class="in">``` fortran</span></span>
+<span id="cb24-105"><a href="#cb24-105" aria-hidden="true" tabindex="-1"></a><span class="in">&amp;light</span></span>
+<span id="cb24-106"><a href="#cb24-106" aria-hidden="true" tabindex="-1"></a><span class="in">   light_mode       = 0        ! single-Kw Beer-Lambert; required for Kw_file</span></span>
+<span id="cb24-107"><a href="#cb24-107" aria-hidden="true" tabindex="-1"></a><span class="in">   Kw               = 0.37     ! fallback/initial value</span></span>
+<span id="cb24-108"><a href="#cb24-108" aria-hidden="true" tabindex="-1"></a><span class="in">   Kw_file          = 'kw.csv' ! time-varying background Kw forcing</span></span>
+<span id="cb24-109"><a href="#cb24-109" aria-hidden="true" tabindex="-1"></a><span class="in">   n_bands          = 2</span></span>
+<span id="cb24-110"><a href="#cb24-110" aria-hidden="true" tabindex="-1"></a><span class="in">   light_extc       = 1.0, 0.5</span></span>
+<span id="cb24-111"><a href="#cb24-111" aria-hidden="true" tabindex="-1"></a><span class="in">   energy_frac      = 0.5, 0.5</span></span>
+<span id="cb24-112"><a href="#cb24-112" aria-hidden="true" tabindex="-1"></a><span class="in">   Benthic_Imin     = 10</span></span>
+<span id="cb24-113"><a href="#cb24-113" aria-hidden="true" tabindex="-1"></a><span class="in">   albedo_mode      = 1</span></span>
+<span id="cb24-114"><a href="#cb24-114" aria-hidden="true" tabindex="-1"></a><span class="in">   albedo_mean      = 0.08</span></span>
+<span id="cb24-115"><a href="#cb24-115" aria-hidden="true" tabindex="-1"></a><span class="in">   albedo_amplitude = 0.02</span></span>
+<span id="cb24-116"><a href="#cb24-116" aria-hidden="true" tabindex="-1"></a><span class="in">/</span></span>
+<span id="cb24-117"><a href="#cb24-117" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb24-118"><a href="#cb24-118" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-119"><a href="#cb24-119" aria-hidden="true" tabindex="-1"></a><span class="in">``` csv</span></span>
+<span id="cb24-120"><a href="#cb24-120" aria-hidden="true" tabindex="-1"></a>time<span class="op">,</span>Kd</span>
+<span id="cb24-121"><a href="#cb24-121" aria-hidden="true" tabindex="-1"></a><span class="dv">2015-01-01</span><span class="op">,</span><span class="fl">0.62</span></span>
+<span id="cb24-122"><a href="#cb24-122" aria-hidden="true" tabindex="-1"></a><span class="dv">2015-02-01</span><span class="op">,</span><span class="fl">0.58</span></span>
+<span id="cb24-123"><a href="#cb24-123" aria-hidden="true" tabindex="-1"></a><span class="dv">2015-03-01</span><span class="op">,</span><span class="fl">0.51</span></span>
+<span id="cb24-124"><a href="#cb24-124" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb24-125"><a href="#cb24-125" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-126"><a href="#cb24-126" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>The <span class="in">`time`</span> column must use the same <span class="in">`time_fmt`</span>/<span class="in">`timezone`</span> as the <span class="in">`&amp;meteorology`</span> block.</span>
+<span id="cb24-127"><a href="#cb24-127" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>GLM performs a **daily lookup** (holds the most recent row's value), not sub-daily interpolation — the file needs one row per day you want a distinct value for.</span>
+<span id="cb24-128"><a href="#cb24-128" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span><span class="in">`Kw_file`</span> only drives the single scalar <span class="in">`ExtcCoefSW`</span>, so it requires <span class="in">`light_mode = 0`</span>; it has no effect on the per-band <span class="in">`light_extc`</span> array used by <span class="in">`light_mode = 1`</span>.</span>
 <span id="cb24-129"><a href="#cb24-129" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-130"><a href="#cb24-130" aria-hidden="true" tabindex="-1"></a><span class="in">`ctd_par`</span> holds Kd fitted to each CTD PAR profile (<span class="in">`fit_kd_profile()`</span> in <span class="in">`R/read_ctd.R`</span>), spanning 2003–2025. The sensor bottoms out at a dark floor (about 0.04 µmol m⁻² s⁻¹ in 2003–09, about 0 in 2010–19, about 0.13 in 2020–24). Each profile is fitted as <span class="in">`log(PAR − floor) ~ depth`</span> from 1 m down to where PAR falls below 1% of the 1 m value or 10× the floor. The two sites are combined by inverse-variance weighting, and each date has a 95% CI (<span class="in">`Kd_lo`</span>, <span class="in">`Kd_hi`</span>). Before November 2026 the fit used <span class="in">`log(PAR) ~ depth`</span> over the whole profile, dark plateau included, with an r² <span class="sc">\&gt;</span> 0.8 filter. That biased Kd low by up to ~50% in eras with a non-zero floor, created false step changes between instrument eras, and threw out ~45% of dates. The analysis below uses the corrected record.</span>
+<span id="cb24-130"><a href="#cb24-130" aria-hidden="true" tabindex="-1"></a><span class="fu">## Diagnosing the observed Kd record</span></span>
 <span id="cb24-131"><a href="#cb24-131" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-134"><a href="#cb24-134" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb24-135"><a href="#cb24-135" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: load-light-data</span></span>
-<span id="cb24-136"><a href="#cb24-136" aria-hidden="true" tabindex="-1"></a><span class="co">#| include: false</span></span>
-<span id="cb24-137"><a href="#cb24-137" aria-hidden="true" tabindex="-1"></a>targets<span class="sc">::</span><span class="fu">tar_config_set</span>(<span class="at">store =</span> here<span class="sc">::</span><span class="fu">here</span>(<span class="st">"_targets"</span>))</span>
-<span id="cb24-138"><a href="#cb24-138" aria-hidden="true" tabindex="-1"></a>targets<span class="sc">::</span><span class="fu">tar_load</span>(light_data)</span>
-<span id="cb24-139"><a href="#cb24-139" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb24-140"><a href="#cb24-140" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-141"><a href="#cb24-141" aria-hidden="true" tabindex="-1"></a><span class="in">`light_data`</span> provides the same <span class="in">`Date`</span>/<span class="in">`Kd`</span> fields used throughout this analysis (dark-floor-corrected PAR profile fits, with 95% CI in <span class="in">`Kd_lo`</span>/<span class="in">`Kd_hi`</span>), spanning 2003–2025.</span>
+<span id="cb24-132"><a href="#cb24-132" aria-hidden="true" tabindex="-1"></a><span class="in">`ctd_par`</span> holds Kd fitted to each CTD PAR profile (<span class="in">`fit_kd_profile()`</span> in <span class="in">`R/read_ctd.R`</span>), spanning 2003–2025. The sensor bottoms out at a dark floor (about 0.04 µmol m⁻² s⁻¹ in 2003–09, about 0 in 2010–19, about 0.13 in 2020–24). Each profile is fitted as <span class="in">`log(PAR − floor) ~ depth`</span> from 1 m down to where PAR falls below 1% of the 1 m value or 10× the floor. The two sites are combined by inverse-variance weighting, and each date has a 95% CI (<span class="in">`Kd_lo`</span>, <span class="in">`Kd_hi`</span>). Before November 2026 the fit used <span class="in">`log(PAR) ~ depth`</span> over the whole profile, dark plateau included, with an r² <span class="sc">\&gt;</span> 0.8 filter. That biased Kd low by up to ~50% in eras with a non-zero floor, created false step changes between instrument eras, and threw out ~45% of dates. The analysis below uses the corrected record.</span>
+<span id="cb24-133"><a href="#cb24-133" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-136"><a href="#cb24-136" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb24-137"><a href="#cb24-137" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: load-light-data</span></span>
+<span id="cb24-138"><a href="#cb24-138" aria-hidden="true" tabindex="-1"></a><span class="co">#| include: false</span></span>
+<span id="cb24-139"><a href="#cb24-139" aria-hidden="true" tabindex="-1"></a>targets<span class="sc">::</span><span class="fu">tar_config_set</span>(<span class="at">store =</span> here<span class="sc">::</span><span class="fu">here</span>(<span class="st">"_targets"</span>))</span>
+<span id="cb24-140"><a href="#cb24-140" aria-hidden="true" tabindex="-1"></a>targets<span class="sc">::</span><span class="fu">tar_load</span>(light_data)</span>
+<span id="cb24-141"><a href="#cb24-141" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb24-142"><a href="#cb24-142" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-145"><a href="#cb24-145" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb24-146"><a href="#cb24-146" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: light-data-summary</span></span>
-<span id="cb24-147"><a href="#cb24-147" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(light_data)</span>
-<span id="cb24-148"><a href="#cb24-148" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb24-149"><a href="#cb24-149" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-150"><a href="#cb24-150" aria-hidden="true" tabindex="-1"></a>When Kd and secchi depth are plotted over time, the **interannual variability dominates over any seasonal signal**:</span>
+<span id="cb24-143"><a href="#cb24-143" aria-hidden="true" tabindex="-1"></a><span class="in">`light_data`</span> provides the same <span class="in">`Date`</span>/<span class="in">`Kd`</span> fields used throughout this analysis (dark-floor-corrected PAR profile fits, with 95% CI in <span class="in">`Kd_lo`</span>/<span class="in">`Kd_hi`</span>), spanning 2003–2025.</span>
+<span id="cb24-144"><a href="#cb24-144" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-147"><a href="#cb24-147" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb24-148"><a href="#cb24-148" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: light-data-summary</span></span>
+<span id="cb24-149"><a href="#cb24-149" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(light_data)</span>
+<span id="cb24-150"><a href="#cb24-150" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb24-151"><a href="#cb24-151" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-154"><a href="#cb24-154" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb24-155"><a href="#cb24-155" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: kd-fits-plot-comparison</span></span>
-<span id="cb24-156"><a href="#cb24-156" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-width: 9</span></span>
-<span id="cb24-157"><a href="#cb24-157" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4.5</span></span>
-<span id="cb24-158"><a href="#cb24-158" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-159"><a href="#cb24-159" aria-hidden="true" tabindex="-1"></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(light_data, <span class="fu">aes</span>(<span class="at">x =</span> Date, <span class="at">y =</span> Kd)) <span class="sc">+</span></span>
-<span id="cb24-160"><a href="#cb24-160" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
-<span id="cb24-161"><a href="#cb24-161" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb24-162"><a href="#cb24-162" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Date"</span>, <span class="at">y =</span> <span class="st">"Kd (m⁻¹)"</span>, <span class="at">title =</span> <span class="st">"Observed Kd over time"</span>) <span class="sc">+</span></span>
-<span id="cb24-163"><a href="#cb24-163" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_viridis_c</span>(<span class="at">name =</span> <span class="st">"n PAR meas"</span>, <span class="at">option =</span> <span class="st">"plasma"</span>) <span class="sc">+</span></span>
-<span id="cb24-164"><a href="#cb24-164" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span>
-<span id="cb24-165"><a href="#cb24-165" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-166"><a href="#cb24-166" aria-hidden="true" tabindex="-1"></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(light_data, <span class="fu">aes</span>(<span class="at">x =</span> Date, <span class="at">y =</span> secchi)) <span class="sc">+</span></span>
-<span id="cb24-167"><a href="#cb24-167" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
-<span id="cb24-168"><a href="#cb24-168" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb24-169"><a href="#cb24-169" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Date"</span>, <span class="at">y =</span> <span class="st">"Secchi depth (m)"</span>, <span class="at">title =</span> <span class="st">"Observed Secchi depth over time"</span>) <span class="sc">+</span></span>
-<span id="cb24-170"><a href="#cb24-170" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span>
-<span id="cb24-171"><a href="#cb24-171" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-172"><a href="#cb24-172" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="fu">wrap_plots</span>(p1, p2, <span class="at">ncol =</span> <span class="dv">1</span>)</span>
-<span id="cb24-173"><a href="#cb24-173" aria-hidden="true" tabindex="-1"></a>g</span>
-<span id="cb24-174"><a href="#cb24-174" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb24-175"><a href="#cb24-175" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-176"><a href="#cb24-176" aria-hidden="true" tabindex="-1"></a>There is not a consistent relationship between the CTD PAR profiles and the secchi depth:</span>
+<span id="cb24-152"><a href="#cb24-152" aria-hidden="true" tabindex="-1"></a>When Kd and secchi depth are plotted over time, the **interannual variability dominates over any seasonal signal**:</span>
+<span id="cb24-153"><a href="#cb24-153" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-156"><a href="#cb24-156" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb24-157"><a href="#cb24-157" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: kd-fits-plot-comparison</span></span>
+<span id="cb24-158"><a href="#cb24-158" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-width: 9</span></span>
+<span id="cb24-159"><a href="#cb24-159" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4.5</span></span>
+<span id="cb24-160"><a href="#cb24-160" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-161"><a href="#cb24-161" aria-hidden="true" tabindex="-1"></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(light_data, <span class="fu">aes</span>(<span class="at">x =</span> Date, <span class="at">y =</span> Kd)) <span class="sc">+</span></span>
+<span id="cb24-162"><a href="#cb24-162" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb24-163"><a href="#cb24-163" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb24-164"><a href="#cb24-164" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Date"</span>, <span class="at">y =</span> <span class="st">"Kd (m⁻¹)"</span>, <span class="at">title =</span> <span class="st">"Observed Kd over time"</span>) <span class="sc">+</span></span>
+<span id="cb24-165"><a href="#cb24-165" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_viridis_c</span>(<span class="at">name =</span> <span class="st">"n PAR meas"</span>, <span class="at">option =</span> <span class="st">"plasma"</span>) <span class="sc">+</span></span>
+<span id="cb24-166"><a href="#cb24-166" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span>
+<span id="cb24-167"><a href="#cb24-167" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-168"><a href="#cb24-168" aria-hidden="true" tabindex="-1"></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(light_data, <span class="fu">aes</span>(<span class="at">x =</span> Date, <span class="at">y =</span> secchi)) <span class="sc">+</span></span>
+<span id="cb24-169"><a href="#cb24-169" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb24-170"><a href="#cb24-170" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb24-171"><a href="#cb24-171" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Date"</span>, <span class="at">y =</span> <span class="st">"Secchi depth (m)"</span>, <span class="at">title =</span> <span class="st">"Observed Secchi depth over time"</span>) <span class="sc">+</span></span>
+<span id="cb24-172"><a href="#cb24-172" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span>
+<span id="cb24-173"><a href="#cb24-173" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-174"><a href="#cb24-174" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="fu">wrap_plots</span>(p1, p2, <span class="at">ncol =</span> <span class="dv">1</span>)</span>
+<span id="cb24-175"><a href="#cb24-175" aria-hidden="true" tabindex="-1"></a>g</span>
+<span id="cb24-176"><a href="#cb24-176" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb24-177"><a href="#cb24-177" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-180"><a href="#cb24-180" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb24-181"><a href="#cb24-181" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: kd-v-secchi-plot</span></span>
-<span id="cb24-182"><a href="#cb24-182" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-width: 9</span></span>
-<span id="cb24-183"><a href="#cb24-183" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4.5</span></span>
-<span id="cb24-184"><a href="#cb24-184" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-185"><a href="#cb24-185" aria-hidden="true" tabindex="-1"></a>light_data <span class="ot">&lt;-</span> light_data <span class="sc">|&gt;</span> </span>
-<span id="cb24-186"><a href="#cb24-186" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">mutate</span>(<span class="at">month =</span> lubridate<span class="sc">::</span><span class="fu">month</span>(Date, <span class="at">label =</span> <span class="cn">TRUE</span>, <span class="at">abbr =</span> <span class="cn">TRUE</span>))</span>
-<span id="cb24-187"><a href="#cb24-187" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-188"><a href="#cb24-188" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(light_data, <span class="fu">aes</span>(<span class="at">x =</span> secchi, <span class="at">y =</span> Kd)) <span class="sc">+</span></span>
-<span id="cb24-189"><a href="#cb24-189" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> month)) <span class="sc">+</span></span>
-<span id="cb24-190"><a href="#cb24-190" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">TRUE</span>, <span class="at">colour =</span> <span class="st">"black"</span>) <span class="sc">+</span></span>
-<span id="cb24-191"><a href="#cb24-191" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Secchi depth (m)"</span>, <span class="at">y =</span> <span class="st">"Kd (m⁻¹)"</span>, <span class="at">title =</span> <span class="st">"Kd vs Secchi depth"</span>) <span class="sc">+</span></span>
-<span id="cb24-192"><a href="#cb24-192" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_viridis_d</span>(<span class="at">name =</span> <span class="st">"Date"</span>, <span class="at">option =</span> <span class="st">"plasma"</span>) <span class="sc">+</span></span>
-<span id="cb24-193"><a href="#cb24-193" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>()</span>
-<span id="cb24-194"><a href="#cb24-194" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb24-195"><a href="#cb24-195" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-198"><a href="#cb24-198" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb24-199"><a href="#cb24-199" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: kd-fits-recommendation</span></span>
-<span id="cb24-200"><a href="#cb24-200" aria-hidden="true" tabindex="-1"></a>kd_recommendation <span class="ot">&lt;-</span> <span class="fu">recommend_light_parameterisation</span>(</span>
-<span id="cb24-201"><a href="#cb24-201" aria-hidden="true" tabindex="-1"></a>  <span class="at">date =</span> light_data<span class="sc">$</span>Date,</span>
-<span id="cb24-202"><a href="#cb24-202" aria-hidden="true" tabindex="-1"></a>  <span class="at">kw   =</span> light_data<span class="sc">$</span>Kd</span>
-<span id="cb24-203"><a href="#cb24-203" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb24-204"><a href="#cb24-204" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(kd_recommendation)</span>
-<span id="cb24-205"><a href="#cb24-205" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb24-206"><a href="#cb24-206" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-209"><a href="#cb24-209" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb24-210"><a href="#cb24-210" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: kd-fits-plot</span></span>
-<span id="cb24-211"><a href="#cb24-211" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-width: 9</span></span>
-<span id="cb24-212"><a href="#cb24-212" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4.5</span></span>
-<span id="cb24-213"><a href="#cb24-213" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(kd_recommendation)</span>
-<span id="cb24-214"><a href="#cb24-214" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb24-215"><a href="#cb24-215" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-216"><a href="#cb24-216" aria-hidden="true" tabindex="-1"></a><span class="fu">### Key finding: interannual variability dominates over seasonality</span></span>
+<span id="cb24-178"><a href="#cb24-178" aria-hidden="true" tabindex="-1"></a>There is not a consistent relationship between the CTD PAR profiles and the secchi depth:</span>
+<span id="cb24-179"><a href="#cb24-179" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-182"><a href="#cb24-182" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb24-183"><a href="#cb24-183" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: kd-v-secchi-plot</span></span>
+<span id="cb24-184"><a href="#cb24-184" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-width: 9</span></span>
+<span id="cb24-185"><a href="#cb24-185" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4.5</span></span>
+<span id="cb24-186"><a href="#cb24-186" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-187"><a href="#cb24-187" aria-hidden="true" tabindex="-1"></a>light_data <span class="ot">&lt;-</span> light_data <span class="sc">|&gt;</span> </span>
+<span id="cb24-188"><a href="#cb24-188" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">mutate</span>(<span class="at">month =</span> lubridate<span class="sc">::</span><span class="fu">month</span>(Date, <span class="at">label =</span> <span class="cn">TRUE</span>, <span class="at">abbr =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb24-189"><a href="#cb24-189" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-190"><a href="#cb24-190" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(light_data, <span class="fu">aes</span>(<span class="at">x =</span> secchi, <span class="at">y =</span> Kd)) <span class="sc">+</span></span>
+<span id="cb24-191"><a href="#cb24-191" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> month)) <span class="sc">+</span></span>
+<span id="cb24-192"><a href="#cb24-192" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">TRUE</span>, <span class="at">colour =</span> <span class="st">"black"</span>) <span class="sc">+</span></span>
+<span id="cb24-193"><a href="#cb24-193" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Secchi depth (m)"</span>, <span class="at">y =</span> <span class="st">"Kd (m⁻¹)"</span>, <span class="at">title =</span> <span class="st">"Kd vs Secchi depth"</span>) <span class="sc">+</span></span>
+<span id="cb24-194"><a href="#cb24-194" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_viridis_d</span>(<span class="at">name =</span> <span class="st">"Date"</span>, <span class="at">option =</span> <span class="st">"plasma"</span>) <span class="sc">+</span></span>
+<span id="cb24-195"><a href="#cb24-195" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>()</span>
+<span id="cb24-196"><a href="#cb24-196" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb24-197"><a href="#cb24-197" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-200"><a href="#cb24-200" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb24-201"><a href="#cb24-201" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: kd-fits-recommendation</span></span>
+<span id="cb24-202"><a href="#cb24-202" aria-hidden="true" tabindex="-1"></a>kd_recommendation <span class="ot">&lt;-</span> <span class="fu">recommend_light_parameterisation</span>(</span>
+<span id="cb24-203"><a href="#cb24-203" aria-hidden="true" tabindex="-1"></a>  <span class="at">date =</span> light_data<span class="sc">$</span>Date,</span>
+<span id="cb24-204"><a href="#cb24-204" aria-hidden="true" tabindex="-1"></a>  <span class="at">kw   =</span> light_data<span class="sc">$</span>Kd</span>
+<span id="cb24-205"><a href="#cb24-205" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb24-206"><a href="#cb24-206" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(kd_recommendation)</span>
+<span id="cb24-207"><a href="#cb24-207" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb24-208"><a href="#cb24-208" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-211"><a href="#cb24-211" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb24-212"><a href="#cb24-212" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: kd-fits-plot</span></span>
+<span id="cb24-213"><a href="#cb24-213" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-width: 9</span></span>
+<span id="cb24-214"><a href="#cb24-214" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4.5</span></span>
+<span id="cb24-215"><a href="#cb24-215" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(kd_recommendation)</span>
+<span id="cb24-216"><a href="#cb24-216" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb24-217"><a href="#cb24-217" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-218"><a href="#cb24-218" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>Kd mean 0.72 m⁻¹ (median 0.68), CV 0.27, range 0.34–1.38 m⁻¹ across 255 dates. On a single date the 95% CI is typically ±0.05 m⁻¹.</span>
-<span id="cb24-219"><a href="#cb24-219" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Year explains \~34% of total variance**, more than month does (\~10%). Annual means fall from 0.75–1.02 m⁻¹ in 2003–2010 to 0.60–0.72 m⁻¹ from 2011 onward. This is a gradual clearing that matches the Secchi improvement, not a step change between instrument eras.</span>
-<span id="cb24-220"><a href="#cb24-220" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>After removing each year's own mean, the seasonal ratio (max:min monthly mean) is only \~1.3x.</span>
-<span id="cb24-221"><a href="#cb24-221" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>A pooled multi-year **monthly climatology would blend a real interannual decline with a weak seasonal signal**, misrepresenting most individual years — hence the function's recommendation of a dated time-varying series over a monthly climatology *for a hindcast*.</span>
-<span id="cb24-222"><a href="#cb24-222" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-223"><a href="#cb24-223" aria-hidden="true" tabindex="-1"></a><span class="fu">## Decomposing observed Kd into background vs. biotic components</span></span>
+<span id="cb24-218"><a href="#cb24-218" aria-hidden="true" tabindex="-1"></a><span class="fu">### Key finding: interannual variability dominates over seasonality</span></span>
+<span id="cb24-219"><a href="#cb24-219" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-220"><a href="#cb24-220" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>Kd mean 0.72 m⁻¹ (median 0.68), CV 0.27, range 0.34–1.38 m⁻¹ across 255 dates. On a single date the 95% CI is typically ±0.05 m⁻¹.</span>
+<span id="cb24-221"><a href="#cb24-221" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>**Year explains \~34% of total variance**, more than month does (\~10%). Annual means fall from 0.75–1.02 m⁻¹ in 2003–2010 to 0.60–0.72 m⁻¹ from 2011 onward. This is a gradual clearing that matches the Secchi improvement, not a step change between instrument eras.</span>
+<span id="cb24-222"><a href="#cb24-222" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>After removing each year's own mean, the seasonal ratio (max:min monthly mean) is only \~1.3x.</span>
+<span id="cb24-223"><a href="#cb24-223" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>A pooled multi-year **monthly climatology would blend a real interannual decline with a weak seasonal signal**, misrepresenting most individual years — hence the function's recommendation of a dated time-varying series over a monthly climatology *for a hindcast*.</span>
 <span id="cb24-224"><a href="#cb24-224" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-225"><a href="#cb24-225" aria-hidden="true" tabindex="-1"></a>Available overlapping chemistry: <span class="in">`CHLA (mg/m^3)`</span> and <span class="in">`Turbidity (NTU)`</span> are the two usable predictors of the biotic/particulate extinction component (Secchi is itself just another optical measurement of the same quantity, so it is not used as a predictor).</span>
+<span id="cb24-225"><a href="#cb24-225" aria-hidden="true" tabindex="-1"></a><span class="fu">## Decomposing observed Kd into background vs. biotic components</span></span>
 <span id="cb24-226"><a href="#cb24-226" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-229"><a href="#cb24-229" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb24-230"><a href="#cb24-230" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: decompose-kw-example</span></span>
-<span id="cb24-231"><a href="#cb24-231" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
-<span id="cb24-232"><a href="#cb24-232" aria-hidden="true" tabindex="-1"></a><span class="co"># `chem` should be one row per Kd date (aggregate multiple depths/stations to</span></span>
-<span id="cb24-233"><a href="#cb24-233" aria-hidden="true" tabindex="-1"></a><span class="co"># a single near-surface value per date *before* this step — the first attempt</span></span>
-<span id="cb24-234"><a href="#cb24-234" aria-hidden="true" tabindex="-1"></a><span class="co"># at this joined on Date without deduplicating, inflating n from 147 to 841</span></span>
-<span id="cb24-235"><a href="#cb24-235" aria-hidden="true" tabindex="-1"></a><span class="co"># rows and producing an unreliable, pseudo-replicated fit).</span></span>
-<span id="cb24-236"><a href="#cb24-236" aria-hidden="true" tabindex="-1"></a>kw_decomp <span class="ot">&lt;-</span> <span class="fu">decompose_kw_biotic</span>(</span>
-<span id="cb24-237"><a href="#cb24-237" aria-hidden="true" tabindex="-1"></a>  <span class="at">date      =</span> light_data<span class="sc">$</span>Date,</span>
-<span id="cb24-238"><a href="#cb24-238" aria-hidden="true" tabindex="-1"></a>  <span class="at">kw        =</span> light_data<span class="sc">$</span>Kd,</span>
-<span id="cb24-239"><a href="#cb24-239" aria-hidden="true" tabindex="-1"></a>  <span class="at">chla      =</span> light_data<span class="sc">$</span>chla,</span>
-<span id="cb24-240"><a href="#cb24-240" aria-hidden="true" tabindex="-1"></a>  <span class="at">turbidity =</span> light_data<span class="sc">$</span>turbidity</span>
-<span id="cb24-241"><a href="#cb24-241" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb24-242"><a href="#cb24-242" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-243"><a href="#cb24-243" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb24-227"><a href="#cb24-227" aria-hidden="true" tabindex="-1"></a>Available overlapping chemistry: <span class="in">`CHLA (mg/m^3)`</span> and <span class="in">`Turbidity (NTU)`</span> are the two usable predictors of the biotic/particulate extinction component (Secchi is itself just another optical measurement of the same quantity, so it is not used as a predictor).</span>
+<span id="cb24-228"><a href="#cb24-228" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-231"><a href="#cb24-231" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb24-232"><a href="#cb24-232" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: decompose-kw-example</span></span>
+<span id="cb24-233"><a href="#cb24-233" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
+<span id="cb24-234"><a href="#cb24-234" aria-hidden="true" tabindex="-1"></a><span class="co"># `chem` should be one row per Kd date (aggregate multiple depths/stations to</span></span>
+<span id="cb24-235"><a href="#cb24-235" aria-hidden="true" tabindex="-1"></a><span class="co"># a single near-surface value per date *before* this step — the first attempt</span></span>
+<span id="cb24-236"><a href="#cb24-236" aria-hidden="true" tabindex="-1"></a><span class="co"># at this joined on Date without deduplicating, inflating n from 147 to 841</span></span>
+<span id="cb24-237"><a href="#cb24-237" aria-hidden="true" tabindex="-1"></a><span class="co"># rows and producing an unreliable, pseudo-replicated fit).</span></span>
+<span id="cb24-238"><a href="#cb24-238" aria-hidden="true" tabindex="-1"></a>kw_decomp <span class="ot">&lt;-</span> <span class="fu">decompose_kw_biotic</span>(</span>
+<span id="cb24-239"><a href="#cb24-239" aria-hidden="true" tabindex="-1"></a>  <span class="at">date      =</span> light_data<span class="sc">$</span>Date,</span>
+<span id="cb24-240"><a href="#cb24-240" aria-hidden="true" tabindex="-1"></a>  <span class="at">kw        =</span> light_data<span class="sc">$</span>Kd,</span>
+<span id="cb24-241"><a href="#cb24-241" aria-hidden="true" tabindex="-1"></a>  <span class="at">chla      =</span> light_data<span class="sc">$</span>chla,</span>
+<span id="cb24-242"><a href="#cb24-242" aria-hidden="true" tabindex="-1"></a>  <span class="at">turbidity =</span> light_data<span class="sc">$</span>turbidity</span>
+<span id="cb24-243"><a href="#cb24-243" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb24-244"><a href="#cb24-244" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-247"><a href="#cb24-247" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb24-248"><a href="#cb24-248" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: decompose-kw-summary-v2</span></span>
-<span id="cb24-249"><a href="#cb24-249" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(kw_decomp)</span>
-<span id="cb24-250"><a href="#cb24-250" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb24-251"><a href="#cb24-251" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-252"><a href="#cb24-252" aria-hidden="true" tabindex="-1"></a>Two fits were run against the real data as the join was corrected:</span>
+<span id="cb24-245"><a href="#cb24-245" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb24-246"><a href="#cb24-246" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-249"><a href="#cb24-249" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb24-250"><a href="#cb24-250" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: decompose-kw-summary-v2</span></span>
+<span id="cb24-251"><a href="#cb24-251" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(kw_decomp)</span>
+<span id="cb24-252"><a href="#cb24-252" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb24-253"><a href="#cb24-253" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-256"><a href="#cb24-256" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb24-257"><a href="#cb24-257" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: decompose-kw-plot</span></span>
-<span id="cb24-258"><a href="#cb24-258" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-width: 9</span></span>
-<span id="cb24-259"><a href="#cb24-259" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4.5</span></span>
-<span id="cb24-260"><a href="#cb24-260" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(kw_decomp)</span>
-<span id="cb24-261"><a href="#cb24-261" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb24-262"><a href="#cb24-262" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-265"><a href="#cb24-265" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb24-266"><a href="#cb24-266" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: decompose-kw-summary</span></span>
-<span id="cb24-267"><a href="#cb24-267" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(kw_decomp)</span>
-<span id="cb24-268"><a href="#cb24-268" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb24-269"><a href="#cb24-269" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-270"><a href="#cb24-270" aria-hidden="true" tabindex="-1"></a><span class="fu">### Interpretation</span></span>
+<span id="cb24-254"><a href="#cb24-254" aria-hidden="true" tabindex="-1"></a>Two fits were run against the real data as the join was corrected:</span>
+<span id="cb24-255"><a href="#cb24-255" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-258"><a href="#cb24-258" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb24-259"><a href="#cb24-259" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: decompose-kw-plot</span></span>
+<span id="cb24-260"><a href="#cb24-260" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-width: 9</span></span>
+<span id="cb24-261"><a href="#cb24-261" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4.5</span></span>
+<span id="cb24-262"><a href="#cb24-262" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(kw_decomp)</span>
+<span id="cb24-263"><a href="#cb24-263" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb24-264"><a href="#cb24-264" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-267"><a href="#cb24-267" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb24-268"><a href="#cb24-268" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: decompose-kw-summary</span></span>
+<span id="cb24-269"><a href="#cb24-269" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(kw_decomp)</span>
+<span id="cb24-270"><a href="#cb24-270" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb24-271"><a href="#cb24-271" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-272"><a href="#cb24-272" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>With the corrected Kd, **chl-a and turbidity explain 64% of Kd variance** (n = 244, R² = 0.64), and both terms are highly significant. Each mg/m³ of chl-a adds 0.010 m⁻¹ (95% CI 0.008–0.012) and each NTU adds 0.093 m⁻¹ (0.078–0.108). Only 2 of 244 background estimates hit the floor. The old fit gave R² = 0.067 because its Kd was mostly sensor artefact.</span>
-<span id="cb24-273"><a href="#cb24-273" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>The biotic share (chl-a + turbidity) averages about 50% of total Kd.</span>
-<span id="cb24-274"><a href="#cb24-274" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span><span class="in">`aed_noncohesive`</span> is active in this AED configuration, computing its own suspended-sediment-driven extinction (<span class="in">`Ke_ss(i) * SS_conc(i)`</span>) dynamically — so, unlike a setup with phytoplankton feedback alone, **both** the Chla- and turbidity-attributable terms are legitimately things AED will reconstruct, and both are fair to remove from the prescribed background. (Caveat: <span class="in">`aed_noncohesive`</span>'s simulated SS is a mass concentration state, not the same quantity as measured NTU turbidity — the *decision* to exclude it is justified, but there's no guarantee the simulated SS dynamics reproduce the same magnitude/timing the regression attributed to turbidity.)</span>
-<span id="cb24-275"><a href="#cb24-275" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>The **intercept (background Kw) is 0.363 m⁻¹ (95% CI 0.32–0.40)**. This is almost the same as the old estimate (0.368), and it now comes from a fit that explains most of the variance. VLEC (0.371) and 1.7/Secchi (0.363) give the same intercept (<span class="in">`calibration/light/01_light_data.R`</span>).</span>
-<span id="cb24-276"><a href="#cb24-276" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>Corrected PAR Kd now agrees with the other optical measurements: Kd ≈ 1.94 / Secchi (r = 0.81, n = 244), and Kd ≈ 1.06 × VLEC (r = 0.95, n = 157).</span>
-<span id="cb24-277"><a href="#cb24-277" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-278"><a href="#cb24-278" aria-hidden="true" tabindex="-1"></a><span class="fu">## Recommendation for the climate scenario runs</span></span>
+<span id="cb24-272"><a href="#cb24-272" aria-hidden="true" tabindex="-1"></a><span class="fu">### Interpretation</span></span>
+<span id="cb24-273"><a href="#cb24-273" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-274"><a href="#cb24-274" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>With the corrected Kd, **chl-a and turbidity explain 64% of Kd variance** (n = 244, R² = 0.64), and both terms are highly significant. Each mg/m³ of chl-a adds 0.010 m⁻¹ (95% CI 0.008–0.012) and each NTU adds 0.093 m⁻¹ (0.078–0.108). Only 2 of 244 background estimates hit the floor. The old fit gave R² = 0.067 because its Kd was mostly sensor artefact.</span>
+<span id="cb24-275"><a href="#cb24-275" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>The biotic share (chl-a + turbidity) averages about 50% of total Kd.</span>
+<span id="cb24-276"><a href="#cb24-276" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span><span class="in">`aed_noncohesive`</span> is active in this AED configuration, computing its own suspended-sediment-driven extinction (<span class="in">`Ke_ss(i) * SS_conc(i)`</span>) dynamically — so, unlike a setup with phytoplankton feedback alone, **both** the Chla- and turbidity-attributable terms are legitimately things AED will reconstruct, and both are fair to remove from the prescribed background. (Caveat: <span class="in">`aed_noncohesive`</span>'s simulated SS is a mass concentration state, not the same quantity as measured NTU turbidity — the *decision* to exclude it is justified, but there's no guarantee the simulated SS dynamics reproduce the same magnitude/timing the regression attributed to turbidity.)</span>
+<span id="cb24-277"><a href="#cb24-277" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>The **intercept (background Kw) is 0.363 m⁻¹ (95% CI 0.32–0.40)**. This is almost the same as the old estimate (0.368), and it now comes from a fit that explains most of the variance. VLEC (0.371) and 1.7/Secchi (0.363) give the same intercept (<span class="in">`calibration/light/01_light_data.R`</span>).</span>
+<span id="cb24-278"><a href="#cb24-278" aria-hidden="true" tabindex="-1"></a><span class="ss">-   </span>Corrected PAR Kd now agrees with the other optical measurements: Kd ≈ 1.94 / Secchi (r = 0.81, n = 244), and Kd ≈ 1.06 × VLEC (r = 0.95, n = 157).</span>
 <span id="cb24-279"><a href="#cb24-279" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-280"><a href="#cb24-280" aria-hidden="true" tabindex="-1"></a>For a **climate scenario** parameterisation (not a historical hindcast):</span>
+<span id="cb24-280"><a href="#cb24-280" aria-hidden="true" tabindex="-1"></a><span class="fu">## Recommendation for the climate scenario runs</span></span>
 <span id="cb24-281"><a href="#cb24-281" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-282"><a href="#cb24-282" aria-hidden="true" tabindex="-1"></a><span class="ss">1.  </span>**Do not use observed Kd.** <span class="in">`bioshade_feedback`</span> and <span class="in">`aed_noncohesive`</span> are both active, so a Kw already containing today's biotic/SS signal would be double-counted against AED's own dynamic contribution.</span>
-<span id="cb24-283"><a href="#cb24-283" aria-hidden="true" tabindex="-1"></a><span class="ss">2.  </span>**Do not use a dated time-varying background.** There is no calendar correspondence between a historical sampling date and a future scenario year — the "use the actual dated observations" option only applies to hindcast-style runs over the sampled period.</span>
-<span id="cb24-284"><a href="#cb24-284" aria-hidden="true" tabindex="-1"></a><span class="ss">3.  </span>**Do not build a monthly background climatology.** After chl-a and turbidity are removed there is little seasonal signal left (the detrended seasonal ratio of total Kd is only \~1.3x, and most of that is the biotic part AED reproduces itself). A monthly background would mostly encode residual noise.</span>
-<span id="cb24-285"><a href="#cb24-285" aria-hidden="true" tabindex="-1"></a><span class="ss">4.  </span>**Use a static background Kw**, set from the regression intercept (\~0.36–0.37 m⁻¹, 95% CI 0.32–0.40). PAR, VLEC and Secchi all give the same value. Let <span class="in">`bioshade_feedback`</span> (phytoplankton) and <span class="in">`aed_noncohesive`</span> (suspended sediment) supply the dynamic, climate-responsive part of the light environment, rather than freezing it to the historical record. This is also the conceptually correct setup for a scenario run: it lets the lake's optical response evolve mechanistically under whatever the scenario does to nutrients, temperature, and hydrology, instead of repeating today's bloom/turbidity patterns indefinitely.</span>
-<span id="cb24-286"><a href="#cb24-286" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-287"><a href="#cb24-287" aria-hidden="true" tabindex="-1"></a><span class="in">``` fortran</span></span>
-<span id="cb24-288"><a href="#cb24-288" aria-hidden="true" tabindex="-1"></a><span class="in">&amp;light</span></span>
-<span id="cb24-289"><a href="#cb24-289" aria-hidden="true" tabindex="-1"></a><span class="in">   light_mode       = 0</span></span>
-<span id="cb24-290"><a href="#cb24-290" aria-hidden="true" tabindex="-1"></a><span class="in">   Kw               = 0.37   ! static background Kw (regression intercept)</span></span>
-<span id="cb24-291"><a href="#cb24-291" aria-hidden="true" tabindex="-1"></a><span class="in">   n_bands          = 2</span></span>
-<span id="cb24-292"><a href="#cb24-292" aria-hidden="true" tabindex="-1"></a><span class="in">   light_extc       = 1.0, 0.5</span></span>
-<span id="cb24-293"><a href="#cb24-293" aria-hidden="true" tabindex="-1"></a><span class="in">   energy_frac      = 0.5, 0.5</span></span>
-<span id="cb24-294"><a href="#cb24-294" aria-hidden="true" tabindex="-1"></a><span class="in">   Benthic_Imin     = 10</span></span>
-<span id="cb24-295"><a href="#cb24-295" aria-hidden="true" tabindex="-1"></a><span class="in">   albedo_mode      = 1</span></span>
-<span id="cb24-296"><a href="#cb24-296" aria-hidden="true" tabindex="-1"></a><span class="in">   albedo_mean      = 0.08</span></span>
-<span id="cb24-297"><a href="#cb24-297" aria-hidden="true" tabindex="-1"></a><span class="in">   albedo_amplitude = 0.02</span></span>
-<span id="cb24-298"><a href="#cb24-298" aria-hidden="true" tabindex="-1"></a><span class="in">/</span></span>
-<span id="cb24-299"><a href="#cb24-299" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb24-300"><a href="#cb24-300" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-301"><a href="#cb24-301" aria-hidden="true" tabindex="-1"></a><span class="fu">## Sensitivity check</span></span>
-<span id="cb24-302"><a href="#cb24-302" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-303"><a href="#cb24-303" aria-hidden="true" tabindex="-1"></a>Before committing to this, a direct sensitivity comparison is worth running: static background Kw (0.37 m⁻¹) with <span class="in">`bioshade_feedback`</span> on, vs. the static *observed* mean Kd (0.72 m⁻¹) with <span class="in">`bioshade_feedback`</span> off. If key scenario outputs (surface temperature, stratification onset/breakdown, chlorophyll, hypolimnetic DO) are not materially different between the two, the choice matters less than the analysis above might suggest; if they diverge substantially, it's worth investing more in constraining the background estimate (e.g. more Chla/TSS sampling, a better SS-turbidity calibration for <span class="in">`aed_noncohesive`</span>) before running the full scenario suite.</span>
-<span id="cb24-304"><a href="#cb24-304" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-305"><a href="#cb24-305" aria-hidden="true" tabindex="-1"></a>The chunks below are scaffolding only (<span class="in">`eval: false`</span>) — wire in your own nml paths, <span class="in">`glm.exe`</span> invocation, and output-reading (e.g. <span class="in">`glmtools`</span>/<span class="in">`ncdf4`</span>) to run them.</span>
-<span id="cb24-306"><a href="#cb24-306" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-309"><a href="#cb24-309" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb24-310"><a href="#cb24-310" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: sensitivity-setup</span></span>
-<span id="cb24-311"><a href="#cb24-311" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
-<span id="cb24-312"><a href="#cb24-312" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-313"><a href="#cb24-313" aria-hidden="true" tabindex="-1"></a>lake_dir <span class="ot">&lt;-</span> <span class="fu">get_lake_dir</span>(aeme)</span>
-<span id="cb24-314"><a href="#cb24-314" aria-hidden="true" tabindex="-1"></a>model <span class="ot">&lt;-</span> <span class="st">"glm_aed"</span></span>
-<span id="cb24-315"><a href="#cb24-315" aria-hidden="true" tabindex="-1"></a>model_path <span class="ot">&lt;-</span> <span class="fu">file.path</span>(lake_dir, model) <span class="co"># get_model_path(aeme)</span></span>
-<span id="cb24-316"><a href="#cb24-316" aria-hidden="true" tabindex="-1"></a>tgt_vars <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"HYD_temp"</span>, <span class="st">"PHY_tchla"</span>, <span class="st">"LKE_photic"</span>, <span class="st">"HYD_thmcln"</span>)</span>
-<span id="cb24-317"><a href="#cb24-317" aria-hidden="true" tabindex="-1"></a>scenarios <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
-<span id="cb24-318"><a href="#cb24-318" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">Static - feedback</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">list</span>(</span>
-<span id="cb24-319"><a href="#cb24-319" aria-hidden="true" tabindex="-1"></a>    <span class="at">Kw =</span> <span class="fl">0.37</span>, <span class="co"># static background Kw (regression intercept)</span></span>
-<span id="cb24-320"><a href="#cb24-320" aria-hidden="true" tabindex="-1"></a>    <span class="at">bioshade_feedback =</span> <span class="cn">TRUE</span></span>
-<span id="cb24-321"><a href="#cb24-321" aria-hidden="true" tabindex="-1"></a>  ),</span>
-<span id="cb24-322"><a href="#cb24-322" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">Static - no feedback</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">list</span>(</span>
-<span id="cb24-323"><a href="#cb24-323" aria-hidden="true" tabindex="-1"></a>    <span class="at">light_mode =</span> <span class="dv">0</span>,</span>
-<span id="cb24-324"><a href="#cb24-324" aria-hidden="true" tabindex="-1"></a>    <span class="at">Kw =</span> <span class="fl">0.71</span>, <span class="co"># static observed mean Kw</span></span>
-<span id="cb24-325"><a href="#cb24-325" aria-hidden="true" tabindex="-1"></a>    <span class="at">bioshade_feedback =</span> <span class="cn">FALSE</span></span>
-<span id="cb24-326"><a href="#cb24-326" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb24-327"><a href="#cb24-327" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb24-328"><a href="#cb24-328" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-329"><a href="#cb24-329" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb24-330"><a href="#cb24-330" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-333"><a href="#cb24-333" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb24-334"><a href="#cb24-334" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: sensitivity-run</span></span>
-<span id="cb24-335"><a href="#cb24-335" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
-<span id="cb24-336"><a href="#cb24-336" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-337"><a href="#cb24-337" aria-hidden="true" tabindex="-1"></a>out <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="fu">names</span>(scenarios), <span class="cf">function</span>(scn) {</span>
-<span id="cb24-338"><a href="#cb24-338" aria-hidden="true" tabindex="-1"></a>  <span class="fu">run_model_test</span>(<span class="at">model =</span> model, <span class="at">path =</span> model_path, <span class="at">param_overrides =</span> scenarios[[scn]], </span>
-<span id="cb24-339"><a href="#cb24-339" aria-hidden="true" tabindex="-1"></a>                 <span class="at">tgt_vars =</span> tgt_vars)</span>
-<span id="cb24-340"><a href="#cb24-340" aria-hidden="true" tabindex="-1"></a>})</span>
-<span id="cb24-341"><a href="#cb24-341" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(out) <span class="ot">&lt;-</span> <span class="fu">names</span>(scenarios)</span>
-<span id="cb24-342"><a href="#cb24-342" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-343"><a href="#cb24-343" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb24-344"><a href="#cb24-344" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-347"><a href="#cb24-347" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb24-348"><a href="#cb24-348" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: sensitivity-compare-temp</span></span>
-<span id="cb24-349"><a href="#cb24-349" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
-<span id="cb24-350"><a href="#cb24-350" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-351"><a href="#cb24-351" aria-hidden="true" tabindex="-1"></a>plot_list <span class="ot">&lt;-</span> <span class="fu">lapply</span>(tgt_vars, \(v) {</span>
-<span id="cb24-352"><a href="#cb24-352" aria-hidden="true" tabindex="-1"></a>  var_lims <span class="ot">&lt;-</span> <span class="fu">range</span>(<span class="fu">unlist</span>(<span class="fu">lapply</span>(out, <span class="cf">function</span>(lst) {</span>
-<span id="cb24-353"><a href="#cb24-353" aria-hidden="true" tabindex="-1"></a>    <span class="fu">range</span>(lst[[v]], <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb24-354"><a href="#cb24-354" aria-hidden="true" tabindex="-1"></a>  })), <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb24-355"><a href="#cb24-355" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (v <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"LKE_photic"</span>, <span class="st">"HYD_thmcln"</span>)) {</span>
-<span id="cb24-356"><a href="#cb24-356" aria-hidden="true" tabindex="-1"></a>    df <span class="ot">&lt;-</span> <span class="fu">lapply</span>(out, <span class="cf">function</span>(lst) {</span>
-<span id="cb24-357"><a href="#cb24-357" aria-hidden="true" tabindex="-1"></a>      <span class="fu">data.frame</span>(<span class="at">Date =</span> lst<span class="sc">$</span>Date, <span class="at">value =</span> lst[[v]])</span>
-<span id="cb24-358"><a href="#cb24-358" aria-hidden="true" tabindex="-1"></a>    }) <span class="sc">|&gt;</span> </span>
-<span id="cb24-359"><a href="#cb24-359" aria-hidden="true" tabindex="-1"></a>      dplyr<span class="sc">::</span><span class="fu">bind_rows</span>(<span class="at">.id =</span> <span class="st">"scenario"</span>)</span>
-<span id="cb24-360"><a href="#cb24-360" aria-hidden="true" tabindex="-1"></a>    p <span class="ot">&lt;-</span> <span class="fu">ggplot</span>() <span class="sc">+</span></span>
-<span id="cb24-361"><a href="#cb24-361" aria-hidden="true" tabindex="-1"></a>      <span class="fu">geom_line</span>(<span class="at">data =</span> df, <span class="fu">aes</span>(<span class="at">x =</span> Date, <span class="at">y =</span> value, <span class="at">colour =</span> scenario)) <span class="sc">+</span></span>
-<span id="cb24-362"><a href="#cb24-362" aria-hidden="true" tabindex="-1"></a>      <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Date"</span>, <span class="at">y =</span> v) <span class="sc">+</span></span>
-<span id="cb24-363"><a href="#cb24-363" aria-hidden="true" tabindex="-1"></a>      <span class="fu">scale_colour_viridis_d</span>(<span class="at">name =</span> <span class="st">"Scenario"</span>) <span class="sc">+</span></span>
-<span id="cb24-364"><a href="#cb24-364" aria-hidden="true" tabindex="-1"></a>      <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
-<span id="cb24-365"><a href="#cb24-365" aria-hidden="true" tabindex="-1"></a>      <span class="fu">scale_y_reverse</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fu">max</span>(var_lims)))</span>
-<span id="cb24-366"><a href="#cb24-366" aria-hidden="true" tabindex="-1"></a>    <span class="fu">return</span>(p)</span>
-<span id="cb24-367"><a href="#cb24-367" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb24-368"><a href="#cb24-368" aria-hidden="true" tabindex="-1"></a>  plist <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="fu">names</span>(out), <span class="cf">function</span>(scn) {</span>
-<span id="cb24-369"><a href="#cb24-369" aria-hidden="true" tabindex="-1"></a>    lst <span class="ot">&lt;-</span> out[[scn]]</span>
-<span id="cb24-370"><a href="#cb24-370" aria-hidden="true" tabindex="-1"></a>    <span class="fu">plot_model_output</span>(lst, <span class="at">var_sim =</span> v, <span class="at">var_lims =</span> var_lims) <span class="sc">+</span></span>
-<span id="cb24-371"><a href="#cb24-371" aria-hidden="true" tabindex="-1"></a>      <span class="fu">ggtitle</span>(<span class="at">label  =</span> <span class="fu">paste</span>(<span class="st">"Scenario:"</span>, scn))</span>
-<span id="cb24-372"><a href="#cb24-372" aria-hidden="true" tabindex="-1"></a>  })</span>
-<span id="cb24-373"><a href="#cb24-373" aria-hidden="true" tabindex="-1"></a>  <span class="fu">wrap_plots</span>(plist, <span class="at">ncol =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
-<span id="cb24-374"><a href="#cb24-374" aria-hidden="true" tabindex="-1"></a>    <span class="fu">plot_annotation</span>(<span class="at">title =</span> <span class="fu">paste</span>(<span class="st">"Comparison of"</span>, v, <span class="st">"between scenarios"</span>))</span>
-<span id="cb24-375"><a href="#cb24-375" aria-hidden="true" tabindex="-1"></a>})</span>
-<span id="cb24-376"><a href="#cb24-376" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(plot_list) <span class="ot">&lt;-</span> tgt_vars</span>
-<span id="cb24-377"><a href="#cb24-377" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-378"><a href="#cb24-378" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-379"><a href="#cb24-379" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb24-380"><a href="#cb24-380" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-383"><a href="#cb24-383" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb24-384"><a href="#cb24-384" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: sensitivity-plot-temp</span></span>
-<span id="cb24-385"><a href="#cb24-385" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
-<span id="cb24-386"><a href="#cb24-386" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-width: 9</span></span>
-<span id="cb24-387"><a href="#cb24-387" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4.5</span></span>
-<span id="cb24-388"><a href="#cb24-388" aria-hidden="true" tabindex="-1"></a>plot_list<span class="sc">$</span>HYD_temp</span>
-<span id="cb24-389"><a href="#cb24-389" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb24-390"><a href="#cb24-390" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-393"><a href="#cb24-393" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb24-394"><a href="#cb24-394" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: sensitivity-plot-photic-depth</span></span>
-<span id="cb24-395"><a href="#cb24-395" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
-<span id="cb24-396"><a href="#cb24-396" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-width: 9</span></span>
-<span id="cb24-397"><a href="#cb24-397" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4.5</span></span>
-<span id="cb24-398"><a href="#cb24-398" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Photic depth (m) comparison between scenarios"</span></span>
-<span id="cb24-399"><a href="#cb24-399" aria-hidden="true" tabindex="-1"></a>plot_list<span class="sc">$</span>LKE_photic</span>
-<span id="cb24-400"><a href="#cb24-400" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb24-401"><a href="#cb24-401" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-402"><a href="#cb24-402" aria-hidden="true" tabindex="-1"></a><span class="fu">## Summary</span></span>
-<span id="cb24-403"><a href="#cb24-403" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-404"><a href="#cb24-404" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Question <span class="pp">|</span> Answer <span class="pp">|</span></span>
-<span id="cb24-405"><a href="#cb24-405" aria-hidden="true" tabindex="-1"></a><span class="pp">|------------------------------------|------------------------------------|</span></span>
-<span id="cb24-406"><a href="#cb24-406" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Static vs. time-varying Kw (general)? <span class="pp">|</span> Time-varying is better *if* the seasonal signal is real and well-sampled; here, interannual variability (47% of variance) dominates over seasonality, so a pooled monthly climatology would misrepresent most years. <span class="pp">|</span></span>
-<span id="cb24-407"><a href="#cb24-407" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Does AED feedback interact with Kw? <span class="pp">|</span> Yes — <span class="in">`bioshade_feedback`</span> (phytoplankton) and <span class="in">`aed_noncohesive`</span> (suspended sediment) both add their own simulated extinction on top of the prescribed <span class="in">`Kw`</span>, additively. <span class="pp">|</span></span>
-<span id="cb24-408"><a href="#cb24-408" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Should prescribed Kw include the biotic signal? <span class="pp">|</span> No, not when both feedbacks are active — it double-counts. <span class="pp">|</span></span>
-<span id="cb24-409"><a href="#cb24-409" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Can the biotic component be estimated from data? <span class="pp">|</span> Weakly. <span class="in">`Kd ~ Chla + Turbidity`</span> gives R² = 0.067; only the intercept (background Kw ≈ 0.37 m⁻¹) is well-constrained. <span class="pp">|</span></span>
-<span id="cb24-410"><a href="#cb24-410" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Is calibrating AED's biotic light coefficients a good idea? <span class="pp">|</span> Not as a first move — risks equifinality/circularity with growth and mortality parameters; better to fix it from the empirical estimate and reserve calibration for parameters not otherwise measurable. <span class="pp">|</span></span>
-<span id="cb24-411"><a href="#cb24-411" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> What should the climate scenario runs use? <span class="pp">|</span> A **static background Kw** (\~0.37 m⁻¹), with <span class="in">`bioshade_feedback`</span> and <span class="in">`aed_noncohesive`</span> supplying the dynamic, climate-responsive part of light extinction. <span class="pp">|</span></span>
+<span id="cb24-282"><a href="#cb24-282" aria-hidden="true" tabindex="-1"></a>For a **climate scenario** parameterisation (not a historical hindcast):</span>
+<span id="cb24-283"><a href="#cb24-283" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-284"><a href="#cb24-284" aria-hidden="true" tabindex="-1"></a><span class="ss">1.  </span>**Do not use observed Kd.** <span class="in">`bioshade_feedback`</span> and <span class="in">`aed_noncohesive`</span> are both active, so a Kw already containing today's biotic/SS signal would be double-counted against AED's own dynamic contribution.</span>
+<span id="cb24-285"><a href="#cb24-285" aria-hidden="true" tabindex="-1"></a><span class="ss">2.  </span>**Do not use a dated time-varying background.** There is no calendar correspondence between a historical sampling date and a future scenario year — the "use the actual dated observations" option only applies to hindcast-style runs over the sampled period.</span>
+<span id="cb24-286"><a href="#cb24-286" aria-hidden="true" tabindex="-1"></a><span class="ss">3.  </span>**Do not build a monthly background climatology.** After chl-a and turbidity are removed there is little seasonal signal left (the detrended seasonal ratio of total Kd is only \~1.3x, and most of that is the biotic part). A monthly background would mostly encode residual noise. The biotic part has to come from AED; the current model does not reproduce it yet (see <span class="co">[</span><span class="ot">Check against the current model</span><span class="co">](#sec-model-check)</span>).</span>
+<span id="cb24-287"><a href="#cb24-287" aria-hidden="true" tabindex="-1"></a><span class="ss">4.  </span>**Use a static background Kw**, set from the regression intercept (\~0.36–0.37 m⁻¹, 95% CI 0.32–0.40). PAR, VLEC and Secchi all give the same value. Let <span class="in">`bioshade_feedback`</span> (phytoplankton) and <span class="in">`aed_noncohesive`</span> (suspended sediment) supply the dynamic, climate-responsive part of the light environment, rather than freezing it to the historical record. This is also the conceptually correct setup for a scenario run: it lets the lake's optical response evolve mechanistically under whatever the scenario does to nutrients, temperature, and hydrology, instead of repeating today's bloom/turbidity patterns indefinitely.</span>
+<span id="cb24-288"><a href="#cb24-288" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-289"><a href="#cb24-289" aria-hidden="true" tabindex="-1"></a>The current set-up (<span class="in">`s2d_log142`</span>) already does this:</span>
+<span id="cb24-290"><a href="#cb24-290" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-291"><a href="#cb24-291" aria-hidden="true" tabindex="-1"></a><span class="in">``` fortran</span></span>
+<span id="cb24-292"><a href="#cb24-292" aria-hidden="true" tabindex="-1"></a><span class="in">&amp;light</span></span>
+<span id="cb24-293"><a href="#cb24-293" aria-hidden="true" tabindex="-1"></a><span class="in">   light_mode       = 0</span></span>
+<span id="cb24-294"><a href="#cb24-294" aria-hidden="true" tabindex="-1"></a><span class="in">   Kw               = 0.350   ! static background Kw (inside the 0.32-0.40 CI of the regression intercept)</span></span>
+<span id="cb24-295"><a href="#cb24-295" aria-hidden="true" tabindex="-1"></a><span class="in">   n_bands          = 4       ! bands are not used by light_mode = 0</span></span>
+<span id="cb24-296"><a href="#cb24-296" aria-hidden="true" tabindex="-1"></a><span class="in">   light_extc       = 1, 0.5, 2, 4</span></span>
+<span id="cb24-297"><a href="#cb24-297" aria-hidden="true" tabindex="-1"></a><span class="in">   energy_frac      = 0.51, 0.45, 0.035, 0.005</span></span>
+<span id="cb24-298"><a href="#cb24-298" aria-hidden="true" tabindex="-1"></a><span class="in">   Benthic_Imin     = 10</span></span>
+<span id="cb24-299"><a href="#cb24-299" aria-hidden="true" tabindex="-1"></a><span class="in">   albedo_mean      = 0.08</span></span>
+<span id="cb24-300"><a href="#cb24-300" aria-hidden="true" tabindex="-1"></a><span class="in">   albedo_amplitude = -0.02</span></span>
+<span id="cb24-301"><a href="#cb24-301" aria-hidden="true" tabindex="-1"></a><span class="in">/</span></span>
+<span id="cb24-302"><a href="#cb24-302" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb24-303"><a href="#cb24-303" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-304"><a href="#cb24-304" aria-hidden="true" tabindex="-1"></a>with <span class="in">`bioshade_feedback = .true.`</span> in <span class="in">`&amp;glm_setup`</span>.</span>
+<span id="cb24-305"><a href="#cb24-305" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-306"><a href="#cb24-306" aria-hidden="true" tabindex="-1"></a><span class="fu">## Sensitivity check</span></span>
+<span id="cb24-307"><a href="#cb24-307" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-308"><a href="#cb24-308" aria-hidden="true" tabindex="-1"></a>Before committing to this, a direct sensitivity comparison is worth running: static background Kw (0.37 m⁻¹) with <span class="in">`bioshade_feedback`</span> on, vs. the static *observed* mean Kd (0.72 m⁻¹) with <span class="in">`bioshade_feedback`</span> off. If key scenario outputs (surface temperature, stratification onset/breakdown, chlorophyll, hypolimnetic DO) are not materially different between the two, the choice matters less than the analysis above might suggest; if they diverge substantially, it's worth investing more in constraining the background estimate (e.g. more Chla/TSS sampling, a better SS-turbidity calibration for <span class="in">`aed_noncohesive`</span>) before running the full scenario suite.</span>
+<span id="cb24-309"><a href="#cb24-309" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-310"><a href="#cb24-310" aria-hidden="true" tabindex="-1"></a>The chunks below are evaluated (<span class="in">`eval: true`</span>): rendering the page builds the base set-up (<span class="in">`setup_base_aeme()`</span>, which reads the <span class="in">`targets`</span> store) and runs GLM twice with <span class="in">`run_model_test()`</span>. They use the base build (<span class="in">`aeme_base`</span>), not the calibrated <span class="in">`rebuild_m29`</span> set-up.</span>
+<span id="cb24-311"><a href="#cb24-311" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-314"><a href="#cb24-314" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb24-315"><a href="#cb24-315" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: sensitivity-setup</span></span>
+<span id="cb24-316"><a href="#cb24-316" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
+<span id="cb24-317"><a href="#cb24-317" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-318"><a href="#cb24-318" aria-hidden="true" tabindex="-1"></a>lake_dir <span class="ot">&lt;-</span> <span class="fu">get_lake_dir</span>(aeme)</span>
+<span id="cb24-319"><a href="#cb24-319" aria-hidden="true" tabindex="-1"></a>model <span class="ot">&lt;-</span> <span class="st">"glm_aed"</span></span>
+<span id="cb24-320"><a href="#cb24-320" aria-hidden="true" tabindex="-1"></a>model_path <span class="ot">&lt;-</span> <span class="fu">file.path</span>(lake_dir, model) <span class="co"># get_model_path(aeme)</span></span>
+<span id="cb24-321"><a href="#cb24-321" aria-hidden="true" tabindex="-1"></a>tgt_vars <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"HYD_temp"</span>, <span class="st">"PHY_tchla"</span>, <span class="st">"LKE_photic"</span>, <span class="st">"HYD_thmcln"</span>)</span>
+<span id="cb24-322"><a href="#cb24-322" aria-hidden="true" tabindex="-1"></a>scenarios <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb24-323"><a href="#cb24-323" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">Static - feedback</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">list</span>(</span>
+<span id="cb24-324"><a href="#cb24-324" aria-hidden="true" tabindex="-1"></a>    <span class="at">Kw =</span> <span class="fl">0.37</span>, <span class="co"># static background Kw (regression intercept)</span></span>
+<span id="cb24-325"><a href="#cb24-325" aria-hidden="true" tabindex="-1"></a>    <span class="at">bioshade_feedback =</span> <span class="cn">TRUE</span></span>
+<span id="cb24-326"><a href="#cb24-326" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb24-327"><a href="#cb24-327" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">Static - no feedback</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">list</span>(</span>
+<span id="cb24-328"><a href="#cb24-328" aria-hidden="true" tabindex="-1"></a>    <span class="at">light_mode =</span> <span class="dv">0</span>,</span>
+<span id="cb24-329"><a href="#cb24-329" aria-hidden="true" tabindex="-1"></a>    <span class="at">Kw =</span> <span class="fl">0.71</span>, <span class="co"># static observed mean Kw</span></span>
+<span id="cb24-330"><a href="#cb24-330" aria-hidden="true" tabindex="-1"></a>    <span class="at">bioshade_feedback =</span> <span class="cn">FALSE</span></span>
+<span id="cb24-331"><a href="#cb24-331" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb24-332"><a href="#cb24-332" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb24-333"><a href="#cb24-333" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-334"><a href="#cb24-334" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb24-335"><a href="#cb24-335" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-338"><a href="#cb24-338" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb24-339"><a href="#cb24-339" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: sensitivity-run</span></span>
+<span id="cb24-340"><a href="#cb24-340" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
+<span id="cb24-341"><a href="#cb24-341" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-342"><a href="#cb24-342" aria-hidden="true" tabindex="-1"></a>out <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="fu">names</span>(scenarios), <span class="cf">function</span>(scn) {</span>
+<span id="cb24-343"><a href="#cb24-343" aria-hidden="true" tabindex="-1"></a>  <span class="fu">run_model_test</span>(<span class="at">model =</span> model, <span class="at">path =</span> model_path, <span class="at">param_overrides =</span> scenarios[[scn]], </span>
+<span id="cb24-344"><a href="#cb24-344" aria-hidden="true" tabindex="-1"></a>                 <span class="at">tgt_vars =</span> tgt_vars)</span>
+<span id="cb24-345"><a href="#cb24-345" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb24-346"><a href="#cb24-346" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(out) <span class="ot">&lt;-</span> <span class="fu">names</span>(scenarios)</span>
+<span id="cb24-347"><a href="#cb24-347" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-348"><a href="#cb24-348" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb24-349"><a href="#cb24-349" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-352"><a href="#cb24-352" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb24-353"><a href="#cb24-353" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: sensitivity-compare-temp</span></span>
+<span id="cb24-354"><a href="#cb24-354" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
+<span id="cb24-355"><a href="#cb24-355" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-356"><a href="#cb24-356" aria-hidden="true" tabindex="-1"></a>plot_list <span class="ot">&lt;-</span> <span class="fu">lapply</span>(tgt_vars, \(v) {</span>
+<span id="cb24-357"><a href="#cb24-357" aria-hidden="true" tabindex="-1"></a>  var_lims <span class="ot">&lt;-</span> <span class="fu">range</span>(<span class="fu">unlist</span>(<span class="fu">lapply</span>(out, <span class="cf">function</span>(lst) {</span>
+<span id="cb24-358"><a href="#cb24-358" aria-hidden="true" tabindex="-1"></a>    <span class="fu">range</span>(lst[[v]], <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb24-359"><a href="#cb24-359" aria-hidden="true" tabindex="-1"></a>  })), <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb24-360"><a href="#cb24-360" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (v <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"LKE_photic"</span>, <span class="st">"HYD_thmcln"</span>)) {</span>
+<span id="cb24-361"><a href="#cb24-361" aria-hidden="true" tabindex="-1"></a>    df <span class="ot">&lt;-</span> <span class="fu">lapply</span>(out, <span class="cf">function</span>(lst) {</span>
+<span id="cb24-362"><a href="#cb24-362" aria-hidden="true" tabindex="-1"></a>      <span class="fu">data.frame</span>(<span class="at">Date =</span> lst<span class="sc">$</span>Date, <span class="at">value =</span> lst[[v]])</span>
+<span id="cb24-363"><a href="#cb24-363" aria-hidden="true" tabindex="-1"></a>    }) <span class="sc">|&gt;</span> </span>
+<span id="cb24-364"><a href="#cb24-364" aria-hidden="true" tabindex="-1"></a>      dplyr<span class="sc">::</span><span class="fu">bind_rows</span>(<span class="at">.id =</span> <span class="st">"scenario"</span>)</span>
+<span id="cb24-365"><a href="#cb24-365" aria-hidden="true" tabindex="-1"></a>    p <span class="ot">&lt;-</span> <span class="fu">ggplot</span>() <span class="sc">+</span></span>
+<span id="cb24-366"><a href="#cb24-366" aria-hidden="true" tabindex="-1"></a>      <span class="fu">geom_line</span>(<span class="at">data =</span> df, <span class="fu">aes</span>(<span class="at">x =</span> Date, <span class="at">y =</span> value, <span class="at">colour =</span> scenario)) <span class="sc">+</span></span>
+<span id="cb24-367"><a href="#cb24-367" aria-hidden="true" tabindex="-1"></a>      <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Date"</span>, <span class="at">y =</span> v) <span class="sc">+</span></span>
+<span id="cb24-368"><a href="#cb24-368" aria-hidden="true" tabindex="-1"></a>      <span class="fu">scale_colour_viridis_d</span>(<span class="at">name =</span> <span class="st">"Scenario"</span>) <span class="sc">+</span></span>
+<span id="cb24-369"><a href="#cb24-369" aria-hidden="true" tabindex="-1"></a>      <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
+<span id="cb24-370"><a href="#cb24-370" aria-hidden="true" tabindex="-1"></a>      <span class="fu">scale_y_reverse</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fu">max</span>(var_lims)))</span>
+<span id="cb24-371"><a href="#cb24-371" aria-hidden="true" tabindex="-1"></a>    <span class="fu">return</span>(p)</span>
+<span id="cb24-372"><a href="#cb24-372" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb24-373"><a href="#cb24-373" aria-hidden="true" tabindex="-1"></a>  plist <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="fu">names</span>(out), <span class="cf">function</span>(scn) {</span>
+<span id="cb24-374"><a href="#cb24-374" aria-hidden="true" tabindex="-1"></a>    lst <span class="ot">&lt;-</span> out[[scn]]</span>
+<span id="cb24-375"><a href="#cb24-375" aria-hidden="true" tabindex="-1"></a>    <span class="fu">plot_model_output</span>(lst, <span class="at">var_sim =</span> v, <span class="at">var_lims =</span> var_lims) <span class="sc">+</span></span>
+<span id="cb24-376"><a href="#cb24-376" aria-hidden="true" tabindex="-1"></a>      <span class="fu">ggtitle</span>(<span class="at">label  =</span> <span class="fu">paste</span>(<span class="st">"Scenario:"</span>, scn))</span>
+<span id="cb24-377"><a href="#cb24-377" aria-hidden="true" tabindex="-1"></a>  })</span>
+<span id="cb24-378"><a href="#cb24-378" aria-hidden="true" tabindex="-1"></a>  <span class="fu">wrap_plots</span>(plist, <span class="at">ncol =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb24-379"><a href="#cb24-379" aria-hidden="true" tabindex="-1"></a>    <span class="fu">plot_annotation</span>(<span class="at">title =</span> <span class="fu">paste</span>(<span class="st">"Comparison of"</span>, v, <span class="st">"between scenarios"</span>))</span>
+<span id="cb24-380"><a href="#cb24-380" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb24-381"><a href="#cb24-381" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(plot_list) <span class="ot">&lt;-</span> tgt_vars</span>
+<span id="cb24-382"><a href="#cb24-382" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-383"><a href="#cb24-383" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-384"><a href="#cb24-384" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb24-385"><a href="#cb24-385" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-388"><a href="#cb24-388" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb24-389"><a href="#cb24-389" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: sensitivity-plot-temp</span></span>
+<span id="cb24-390"><a href="#cb24-390" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
+<span id="cb24-391"><a href="#cb24-391" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-width: 9</span></span>
+<span id="cb24-392"><a href="#cb24-392" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4.5</span></span>
+<span id="cb24-393"><a href="#cb24-393" aria-hidden="true" tabindex="-1"></a>plot_list<span class="sc">$</span>HYD_temp</span>
+<span id="cb24-394"><a href="#cb24-394" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb24-395"><a href="#cb24-395" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-398"><a href="#cb24-398" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb24-399"><a href="#cb24-399" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: sensitivity-plot-photic-depth</span></span>
+<span id="cb24-400"><a href="#cb24-400" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
+<span id="cb24-401"><a href="#cb24-401" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-width: 9</span></span>
+<span id="cb24-402"><a href="#cb24-402" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4.5</span></span>
+<span id="cb24-403"><a href="#cb24-403" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Photic depth (m) comparison between scenarios"</span></span>
+<span id="cb24-404"><a href="#cb24-404" aria-hidden="true" tabindex="-1"></a>plot_list<span class="sc">$</span>LKE_photic</span>
+<span id="cb24-405"><a href="#cb24-405" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb24-406"><a href="#cb24-406" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-407"><a href="#cb24-407" aria-hidden="true" tabindex="-1"></a><span class="fu">## Check against the current model {#sec-model-check}</span></span>
+<span id="cb24-408"><a href="#cb24-408" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-409"><a href="#cb24-409" aria-hidden="true" tabindex="-1"></a>Checked on 2026-12-18 against the stage 2 base (<span class="in">`s2d_log142`</span> parameters on the <span class="in">`2026-12-18_zoop-fix`</span> GLM build, run <span class="in">`calibration/rebuild_m29/runs/p_base`</span>). Values are 0-6 m means for HY 1997-2006. Observed values are INT samples over the same years.</span>
+<span id="cb24-410"><a href="#cb24-410" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-411"><a href="#cb24-411" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Assumption on this page <span class="pp">|</span> Holds? <span class="pp">|</span> Evidence <span class="pp">|</span></span>
+<span id="cb24-412"><a href="#cb24-412" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb24-413"><a href="#cb24-413" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Static <span class="in">`Kw`</span>, <span class="in">`light_mode = 0`</span>, <span class="in">`bioshade_feedback`</span> on <span class="pp">|</span> Yes <span class="pp">|</span> <span class="in">`Kw`</span> 0.350, inside the 0.32-0.40 CI of the intercept <span class="pp">|</span></span>
+<span id="cb24-414"><a href="#cb24-414" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> GLM extinction = <span class="in">`Kw`</span> + AED terms, added together <span class="pp">|</span> Yes <span class="pp">|</span> Model <span class="in">`extc`</span> 0.612 against <span class="in">`Kw`</span> + <span class="in">`KePHY`</span> × phyto C + <span class="in">`Ke_ss`</span> × SS = 0.621 <span class="pp">|</span></span>
+<span id="cb24-415"><a href="#cb24-415" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> AED reproduces the chl-a part of Kd <span class="pp">|</span> **Not with the calibrated `KePHY`** <span class="pp">|</span> The model gives 0.0030 m⁻¹ per mg/m³ chl-a (phyto part 0.05 m⁻¹); the data give 0.010 (0.19 m⁻¹ at mean chl-a 19.3). <span class="in">`KePHY`</span> 0.0009 per mmol C is about 3.3× too low; about 0.003 matches the data at Xcc 40 <span class="pp">|</span></span>
+<span id="cb24-416"><a href="#cb24-416" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> AED reproduces the turbidity part <span class="pp">|</span> **Partly** <span class="pp">|</span> Model SS 5.6 g/m³ against about 4.9 g/m³ observed (3.3 NTU × 1.5 g/NTU): similar mass. But <span class="in">`Ke_ss2`</span> 0.036 is below the 0.062 m⁻¹ per g/m³ implied by 0.093 per NTU, so the SS part is 0.22 m⁻¹ against 0.31 <span class="pp">|</span></span>
+<span id="cb24-417"><a href="#cb24-417" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Total Kd <span class="pp">|</span> Too low <span class="pp">|</span> Model 0.61 m⁻¹ against 0.80 (1.94 / Secchi) and 0.86 (decomposition); model Secchi 3.2 m against 2.6 observed <span class="pp">|</span></span>
+<span id="cb24-418"><a href="#cb24-418" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> The dynamic part supplies the seasonality <span class="pp">|</span> **No** <span class="pp">|</span> Observed Kd (1.94 / Secchi) is 0.88-0.95 in Jan-Apr and 0.66-0.74 in Jul-Oct; model <span class="in">`extc`</span> is flat (0.58-0.63). Model SS is slightly higher in winter, while observed turbidity peaks in summer (3.4-3.9 against 2.7-2.9 NTU) <span class="pp">|</span></span>
+<span id="cb24-419"><a href="#cb24-419" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Kd ≈ 1.94 / Secchi <span class="pp">|</span> Yes <span class="pp">|</span> 0.80 from Secchi against 0.86 from the decomposition, HY 1997-2006 <span class="pp">|</span></span>
+<span id="cb24-420"><a href="#cb24-420" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Interannual clearing after 2011 <span class="pp">|</span> Yes, in the data <span class="pp">|</span> 1.94 / Secchi is 0.75-1.02 in 2003-2010 and 0.58-0.74 from 2011. With a static <span class="in">`Kw`</span>, the model can only produce this through chl-a and SS <span class="pp">|</span></span>
+<span id="cb24-421"><a href="#cb24-421" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-422"><a href="#cb24-422" aria-hidden="true" tabindex="-1"></a>Caveat: summer turbidity is partly algal, so the chl-a / turbidity split may assign some algal attenuation to the turbidity term. That would make the true chl-a slope somewhat higher and the SS slope somewhat lower than fitted.</span>
+<span id="cb24-423"><a href="#cb24-423" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-424"><a href="#cb24-424" aria-hidden="true" tabindex="-1"></a>**Consequences for calibration** (<span class="in">`calibration/rebuild_m29/PHYTO_LEVERS_dec18.md`</span>):</span>
+<span id="cb24-425"><a href="#cb24-425" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-426"><a href="#cb24-426" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**KePHY:** stage 2e starts at the data value of 0.003 per mmol C, free within a factor of 2 (0.0015-0.006). With KePHY at 0.003, model Kd is 0.72 and Secchi 2.8 m (2.6 m observed).</span>
+<span id="cb24-427"><a href="#cb24-427" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Fixed terms:** <span class="in">`Kw`</span> (0.35) and <span class="in">`Ke_ss`</span> stay fixed, so the Secchi terms constrain <span class="in">`KePHY`</span> only.</span>
+<span id="cb24-428"><a href="#cb24-428" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Secchi terms:** <span class="in">`secchi_mean`</span> and <span class="in">`secchi_seas`</span> (the Jan-Apr / Jul-Oct ratio) are in the stage 2e objective (<span class="in">`lib/lib_staged2e.R`</span>). Secchi is scored in the biogeochemistry stage rather than a separate light stage, because <span class="in">`KePHY`</span> feeds back on phytoplankton growth, DRP and bloom size.</span>
+<span id="cb24-429"><a href="#cb24-429" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Still open:** the low <span class="in">`Ke_ss2`</span> and the missing turbidity seasonality belong to the suspended-sediment (light) stage.</span>
+<span id="cb24-430"><a href="#cb24-430" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-431"><a href="#cb24-431" aria-hidden="true" tabindex="-1"></a><span class="fu">## Summary</span></span>
+<span id="cb24-432"><a href="#cb24-432" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-433"><a href="#cb24-433" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Question <span class="pp">|</span> Answer <span class="pp">|</span></span>
+<span id="cb24-434"><a href="#cb24-434" aria-hidden="true" tabindex="-1"></a><span class="pp">|------------------------------------|------------------------------------|</span></span>
+<span id="cb24-435"><a href="#cb24-435" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Static vs. time-varying Kw (general)? <span class="pp">|</span> Time-varying is better *if* the seasonal signal is real and well-sampled; here, interannual variability (year explains \~34% of the variance of Kd, month \~10%) dominates over seasonality, so a pooled monthly climatology would misrepresent most years. <span class="pp">|</span></span>
+<span id="cb24-436"><a href="#cb24-436" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Does AED feedback interact with Kw? <span class="pp">|</span> Yes — <span class="in">`bioshade_feedback`</span> (phytoplankton) and <span class="in">`aed_noncohesive`</span> (suspended sediment) both add their own simulated extinction on top of the prescribed <span class="in">`Kw`</span>, additively. <span class="pp">|</span></span>
+<span id="cb24-437"><a href="#cb24-437" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Should prescribed Kw include the biotic signal? <span class="pp">|</span> No, not when both feedbacks are active — it double-counts. <span class="pp">|</span></span>
+<span id="cb24-438"><a href="#cb24-438" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Can the biotic component be estimated from data? <span class="pp">|</span> Yes, with the corrected Kd. <span class="in">`Kd ~ Chla + Turbidity`</span> gives R² = 0.64 (n = 244): 0.010 m⁻¹ per mg/m³ chl-a (95 % CI 0.008-0.012), 0.093 m⁻¹ per NTU (0.078-0.108), and background <span class="in">`Kw`</span> 0.363 m⁻¹ (0.32-0.40). <span class="pp">|</span></span>
+<span id="cb24-439"><a href="#cb24-439" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Is calibrating AED's biotic light coefficients a good idea? <span class="pp">|</span> Not freely: that risks equifinality with growth and mortality parameters. Start from the empirical estimate (<span class="in">`KePHY`</span> ≈ 0.003 per mmol C at Xcc 40; the calibrated 0.0009 is about 3.3× too low), allow a narrow range (a factor of 2), and constrain it with Secchi in the biogeochemistry stage. <span class="in">`Kw`</span> and <span class="in">`Ke_ss`</span> stay fixed. <span class="pp">|</span></span>
+<span id="cb24-440"><a href="#cb24-440" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> What should the climate scenario runs use? <span class="pp">|</span> A **static background Kw** (\~0.37 m⁻¹), with <span class="in">`bioshade_feedback`</span> and <span class="in">`aed_noncohesive`</span> supplying the dynamic, climate-responsive part of light extinction. <span class="pp">|</span></span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
