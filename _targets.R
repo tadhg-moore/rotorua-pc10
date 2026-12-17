@@ -2576,12 +2576,14 @@ list(
   ),
   # Ready-to-use daily rain and PET for one branch, in the VCSN portal CSV
   # layout the catchment model reads (R/catchment_export.R; Dec 18 2026:
-  # AWI-CM-1-1-MR SSP245, near the ensemble median, from the 1 Jul 2026 branch).
+  # AWI-CM-1-1-MR SSP245, near the ensemble median, from the 1 Jul 2026 branch;
+  # the control run is packaged with it so both are run).
   tar_target(
     catchment_vcsn_export,
     write_catchment_scenario_vcsn(
       vcsn_daily, catchment_cells_df, transient_year_map,
-      deltas = dplyr::bind_rows(catchment_gcm_deltas_df, catchment_pet_factor_df),
+      deltas = dplyr::bind_rows(catchment_gcm_deltas_df, catchment_pet_factor_df,
+                                catchment_control_deltas_df),
       rain_factors = catchment_rain_factors_df,
       gcm = "AWI-CM-1-1-MR", scenario = "ssp245", ref_years = transient_ref_years,
       raw_dir = dirname(vcsn_dir[1])),

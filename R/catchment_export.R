@@ -119,55 +119,84 @@ write_vcsn_portal_csv <- function(daily, raw_dir, out_dir, digits = 1) {
   files
 }
 
-#' Write one scenario's VCSN CSVs, a README and a zip for the catchment modellers
+#' Write a scenario and its control as one VCSN package for the catchment modellers
+#'
+#' One folder (and a zip of it) holding the scenario run and the control run,
+#' each in its own subfolder of VCSN portal CSVs, plus a README that says both
+#' must be run and the year map. The control holds the change at the
+#' ensemble-median 2011 level (30-year window 1997-2026); its rain takes the
+#' plain monthly ratio, as in the lake control. Scenario minus control is the
+#' climate-change signal: weather sequence and model drift cancel.
 #'
 #' @inheritParams compute_catchment_scenario_daily
+#' @param deltas the GCM deltas, PET factors and `catchment_control_deltas_df`, bound
+#' @param control_scenario scenario name of the control in `deltas`
 #' @param raw_dir raw VCSN portal folder (metadata template)
-#' @param dir parent output folder; files go to `dir/vcsn_<gcm>_<scenario>/`
-#' @return paths written (CSVs, README, zip)
+#' @param dir parent output folder; files go to `dir/vcsn_<gcm>_<scenario>_with_control/`
+#' @return paths written (CSVs, README, year map, zip)
 write_catchment_scenario_vcsn <- function(vcsn_daily, cells, year_map, deltas, rain_factors,
                                           gcm, scenario, ref_years, raw_dir,
+                                          control_scenario = "control",
                                           dir = here::here("data", "processed", "catchment_climate"),
                                           from = as.Date("2026-07-01")) {
-  daily <- compute_catchment_scenario_daily(vcsn_daily, cells, year_map, deltas, rain_factors,
-                                            gcm, scenario, ref_years, from)
-  name <- paste("vcsn", gcm, scenario, sep = "_")
-  out_dir <- file.path(dir, name)
-  csv <- write_vcsn_portal_csv(daily, raw_dir, out_dir)
-  missing <- setdiff(paste(rep(cells$agent, each = 2), names(CATCHMENT_EXPORT_VARS)),
-                     paste(daily$agent, daily$var))
-  rng <- range(daily$date)
-  readme <- file.path(out_dir, "README.md")
+  name <- paste("vcsn", gcm, scenario, "with_control", sep = "_")
+  pkg <- file.path(dir, name)
+  unlink(pkg, recursive = TRUE)
+  runs <- list(
+    list(folder = paste("1_scenario", gcm, scenario, sep = "_"), gcm = gcm, scenario = scenario),
+    list(folder = "2_control", gcm = "ensemble-median", scenario = control_scenario))
+  csv <- character(); missing <- character(); rng <- NULL
+  for (r in runs) {
+    daily <- compute_catchment_scenario_daily(vcsn_daily, cells, year_map, deltas, rain_factors,
+                                              r$gcm, r$scenario, ref_years, from)
+    csv <- c(csv, write_vcsn_portal_csv(daily, raw_dir, file.path(pkg, r$folder)))
+    missing <- union(missing, setdiff(paste(rep(cells$agent, each = 2), names(CATCHMENT_EXPORT_VARS)),
+                                      paste(daily$agent, daily$var)))
+    rng <- if (is.null(rng)) range(daily$date) else range(c(rng, daily$date))
+  }
+  hy <- c(as.integer(format(rng[1], "%Y")) + 1L, as.integer(format(rng[2], "%Y")))
+  readme <- file.path(pkg, "README.md")
   writeLines(c(
-    sprintf("# Daily rain and PET for the catchment model: %s %s", gcm, toupper(scenario)), "",
+    sprintf("# Climate-change rain and PET for the catchment model: %s %s", gcm, toupper(scenario)), "",
     sprintf("Built %s by the rotorua-pc10 pipeline (R/catchment_export.R).", format(Sys.Date())), "",
-    sprintf("- Period: %s to %s, hydrological years %d-%d (July-June; the scenarios branch on 1 July 2026).",
-            rng[1], rng[2], as.integer(format(rng[1], "%Y")) + 1L, as.integer(format(rng[2], "%Y"))),
-    "- Format: the VCSN portal CSV layout, one file per cell and variable, same columns and",
-    "  product metadata as the raw exports. `validityTime` follows the portal convention (UTC",
-    "  label, so the NZ date is the label + 1 day). Values have 1 decimal, as in VCSN.",
+    "## Run both folders", "",
+    "| Folder | What it is |", "|---|---|",
+    sprintf("| `%s/` | The climate scenario: %s under %s |", runs[[1]]$folder, gcm, toupper(scenario)),
+    sprintf("| `%s/` | The control: the same weather years with the change held at today's climate (1997-2026) |",
+            runs[[2]]$folder), "",
+    "Please run the catchment model **once with each folder**, starting both from the same",
+    sprintf("saved state on %s (the end of your historical run). The effect of climate change is", format(rng[1])),
+    "**scenario minus control**, not scenario minus history: both runs share the same weather",
+    "sequence and model drift, which cancel in the difference. Please send back flows and",
+    "loads from both runs.", "",
+    "## The files", "",
+    sprintf("- Period: %s to %s, hydrological years %d-%d (July-June).", rng[1], rng[2], hy[1], hy[2]),
+    "- Each folder has one file per VCSN cell and variable (rain, PET), in the VCSN portal CSV",
+    "  layout: same columns and product metadata as the raw exports. `validityTime` follows the",
+    "  portal convention (UTC label, so the NZ date is the label + 1 day). Values have 1 decimal.",
+    "  File names are the same in both folders, so your reader only needs pointing at a folder.",
     "- These are **synthetic** series, not observations, although the metadata columns",
     "  still read \"VCSN: Observed ...\" so existing readers work.",
+    "",
+    "## How they were made", "",
     "- Weather: each simulated hydrological year takes the VCSN weather of one observed",
-    "  year, same month and day (`year_map.csv`, included); HY2027 = Jul 1982 - Jun 1983.",
-    "- Rain: VCSN rain x the month's GCM `pr` ratio, redistributed by the heavy-rain",
-    "  intensity factors (`cell_rain_factors.parquet` in the catchment_climate hand-off) so each month's mean change",
-    "  equals the `pr` ratio.",
-    "- PET: VCSN Penman PET x the month's `pet` factor (NIWA PETsrad; `pet_sources.csv` in the hand-off).",
-    "- Change factors: 30-year sliding window against 1980-2025, per cell",
-    "  (`cell_monthly_deltas.parquet` in the hand-off). Results should be compared with the control run",
-    "  (change held at the 1997-2026 level), not with these alone.",
+    sprintf("  year, same month and day (`year_map.csv`); HY%d = Jul 1982 - Jun 1983. Same in both runs.", hy[1]),
+    "- Scenario rain: VCSN rain x the month's GCM `pr` ratio, redistributed by heavy-rain",
+    "  intensity factors so each month's mean change equals the `pr` ratio.",
+    "- Scenario PET: VCSN Penman PET x the month's `pet` factor (NIWA downscaled PET, PETsrad).",
+    "- Change factors: per cell, 30-year sliding window against 1980-2025.",
+    "- Control: rain and PET x the ensemble-median factor of 2011 (window 1997-2026) for every",
+    "  year; plain monthly rain ratio.",
     if (length(missing)) sprintf(
-      "- **Not included:** %s: no VCSN data for it in the raw exports, so nothing to scale.",
+      "- **Not included (both runs):** %s: no VCSN data for it in the raw exports, so nothing to scale.",
       paste(missing, collapse = ", ")),
     if ("27344 rain" %in% missing)
       "  (The raw rain file named for cell 27344 is a copy of 27343, an export error; re-export it.)"
   ), readme)
-  ym <- file.path(out_dir, "year_map.csv")
+  ym <- file.path(pkg, "year_map.csv")
   utils::write.csv(year_map, ym, row.names = FALSE)
-  readme <- c(readme, ym)
   zip <- file.path(dir, paste0(name, ".zip"))
   unlink(zip)
-  zip::zip(zip, c(csv, readme), mode = "cherry-pick")
-  c(csv, readme, zip)
+  zip::zip(zip, name, root = dir, mode = "mirror")
+  c(csv, readme, ym, zip)
 }
