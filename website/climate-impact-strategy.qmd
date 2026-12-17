@@ -41,7 +41,7 @@ flowchart LR
 
 **Catchment model and delivery to the lake.** The catchment model was forced in the same way, cell by cell over the 21 VCSN cells of the catchment: VCSN rain with the GCM's rain ratio and intensity factors, and VCSN Penman potential evapotranspiration (PET) scaled by the change in NIWA's downscaled PET for the same GCM. Its change in daily flow and nutrient load (scenario ÷ a run with no climate change on the same years) was applied to the observed inflows of each resampled year, so the lake receives the inputs it was calibrated on, changed only by the simulated climate effect. The continuing trend in nitrogen from past land use (legacy N) was added separately from the catchment model's no-change run. Stream temperature was shifted by a fixed share of the air-temperature change for each stream, from 0.1 for the spring-fed streams to 0.6 for the storm-fed Puarenga, taken from the slope of measured stream temperature against air temperature (BOPRC monitoring, 1992–2025); inflow oxygen (at saturation; Benson and Krause, 1984) and dissolved inorganic carbon (carbonate equilibrium; Plummer and Busenberg, 1982) were recomputed at the new temperature.
 
-**Alum dosing scenarios.** Alum dosing was applied as a separate step between the catchment and lake models: the scenario's daily dose was added to the delivered Puarenga and Utuhina inflows and reacted with stream P. Every climate branch was therefore paired with every dosing scenario on identical water and nutrient inputs. Doses were held as loads, so each scenario uses the same tonnes of aluminium in every climate; the reference (D1) continues current operation (75.1 t Al a year, the 2021–22 to 2024–25 mean), and cost is reported relative to it. Three scenarios were run: no dosing (D0), current dosing (D1) and half the current dose on both streams (D2). Because they differ only in the amount of alum, they define a dose–response curve for each climate branch, from which the benefit of dosing, its curvature and the extra dose each climate needs were read.
+**Alum dosing scenarios.** Alum dosing was applied as a separate step between the catchment and lake models: the scenario's daily dose was added to the delivered Puarenga and Utuhina inflows and reacted with stream P. Every climate branch was therefore paired with every dosing scenario on identical water and nutrient inputs. Doses were held as loads, so each scenario uses the same tonnes of aluminium in every climate; the reference (D1) continues current operation (75.1 t Al a year, the 2021–22 to 2024–25 mean), and doses are expressed as multiples of it. Three scenarios were run: no dosing (D0), current dosing (D1) and half the current dose on both streams (D2). Because they differ only in the amount of alum, they define a dose–response curve for each climate branch, from which the benefit of dosing, its curvature and the extra dose each climate needs were read.
 
 **Uncertainty.** The spread was assessed across GCMs and SSPs, about five lake-model parameter sets spanning the calibrated range, a range of alum behaviour (floc settling, binding efficiency, resuspension), and five balanced weather sequences on the control and two branches, which measure natural variability. Variance was partitioned among these sources (Meresa et al., 2022). The physics calibration passed a differential split-sample test (Klemeš, 1986): it transfers between El Niño and La Niña, warm and cool, and wet and dry years no worse than between random sets of years. Future changes in ENSO and a second lake model were not sampled.
 
@@ -281,24 +281,24 @@ The alum step (`alum_scenario_dose()`, then `calc_alum_inflow()` on the delivere
 
 **Initial runs (decided 18 Dec): a three-point dose response.**
 
-| Code | From 1 Jul 2026 | t Al/yr 2027–50 | Cost index | Question |
+| Code | From 1 Jul 2026 | t Al/yr 2027–50 | Dose (× current) | Question |
 |---|---|---:|---:|---|
 | D0 | No dosing | 0 | 0 | Size and duration of the legacy response; bottom of the curve |
 | D2 | 0.5 × current dosing, both streams | 37.5 | 0.50 | Curvature: is the first or the second half of the dose worth more? |
 | D1 | Current dosing (BAU, both streams as in HY2022–25) | 75.1 | 1.00 | Reference; top of the curve |
 
-The dose–response is presented to the managers before any other scenario is run. Three points fit a simple curve and test whether it bends, but cannot separate shapes that agree at 0, 0.5 and 1 × or constrain the response above 1 × ([detail](alum-future-scenarios.qmd#sec-three-points)). If D2 departs strongly from the straight line, one more uniform-scaling run (0.25 × or 0.75 ×) on a few branches is the cheapest addition.
+The dose–response is presented to the managers before any other scenario is run. Three points fit a simple curve and test whether it bends, but cannot separate shapes that agree at 0, 0.5 and 1 × or constrain the response above 1 × ([detail](alum-future-scenarios.qmd#sec-three-points)). If D2 departs strongly from the straight line, one more uniform-scaling run (0.25 × or 0.75 ×) on a few branches is the smallest addition.
 
 **Potential future work (defined and coded, not scheduled).**
 
-| Code | From 1 Jul 2026 | t Al/yr 2027–50 | Cost index | Question |
+| Code | From 1 Jul 2026 | t Al/yr 2027–50 | Dose (× current) | Question |
 |---|---|---:|---:|---|
 | D3 | Utuhina only (Puarenga off, as now) | 27.8 | 0.37 | What the Puarenga plant buys |
 | D4 | Puarenga only | 47.3 | 0.63 | What the Utuhina plant buys |
 | D5 | Seasonal, Sep–Mar | 45.6 | 0.61 | Does dosing around stratification keep the benefit? |
 | D6 | Linear phase-out by Jun 2032 | 9.3 | 0.12 | Can catchment cuts replace alum? |
 | D7 | 2 years on, 2 off | 37.6 | 0.50 | Does the sediment alum pool bridge off years? |
-| D8 | BAU in a year after model TLI4 > 4.2, else off | output | output | Least-cost dosing that holds the target |
+| D8 | BAU in a year after model TLI4 > 4.2, else off | output | output | Lowest dose that holds the target |
 | D9 | × 1.5 BAU from Jul 2040 | 90.7 | 1.21 | Can more alum offset warming? (extends the curve above 1 ×) |
 
 Doses are loads because the record shows no flow or DRP pacing since about 2014. **D0 and D2 (and any reduced future option) are lower bounds on the harm of reducing alum, so the dose–response curve is likely too flat at the low end:** the model misses the 2018–20 Puarenga pause response (simulated TP fell where the lake rose about 14 mg/m³), has no legacy sediment P pool, and recovers benthic alum capacity in about one year where the lake took two.
@@ -336,7 +336,7 @@ No regime split loses more than a random split. The accepted m0 fits warm years 
 | Oxygen and stratification | Bottom O2, anoxic days (< 2 mg/L), stratified days (Δρ > 0.2 kg/m³), Schmidt stability | Days per year, onset, duration, longest spell |
 | Internal loading | Benthic P fluxes, alum pools, P budget, Ōhau Channel P export | t P/yr, internal vs external share |
 | Hydrology | Level, outflow, evaporation, residence time | Annual means and extremes |
-| Dose response | t Al/yr, cumulative t Al, cost index | ΔTLI4, ΔTP, Δchl-a vs D0 at 0.5 × and 1 ×; midpoint departure from linear; benefit per 10 t Al for each half of the dose; extra dose to hold the control's TLI4 |
+| Dose response | t Al/yr, cumulative t Al, dose (× current) | ΔTLI4, ΔTP, Δchl-a vs D0 at 0.5 × and 1 ×; midpoint departure from linear; benefit per 10 t Al for each half of the dose; extra dose to hold the control's TLI4 |
 | Timing (D0) | Years to TLI4 > 4.2 after the stop; time for TP to reach 90 % of its no-alum level | Per run |
 
 Analysis: (1) historical skill and bias for TLI4 and its terms; (2) scenario − control per period and season: ensemble median, GCM range, sign agreement; (3) signal against the control's year-to-year spread and the seed spread; (4) variance partitioning (GCM, SSP, alum scenario, member, weather); (5) three-point alum dose–response curves (D0, D2, D1) per climate and the extra dose climate demands; (6) attribution by factorial contrasts (lake forcing only, catchment delivery only, both, each under D0 and D1); (7) links from extreme-event indices ([extreme events](climate-extreme-events.qmd)) to bloom and anoxia days.
@@ -423,7 +423,7 @@ State on 17 December 2026. The forcing side is built and tested: VCSN rain, delt
 | 15 Dec | Catchment takes rain and VCSN Penman PET only |
 | 12 Dec | HY2027 fixed to HY1983; rain deltas at the lake point; legacy N via T2L |
 | 11 Dec | Balanced year map shared by both models |
-| 8 Dec | VCSN rain for both models; 30-year sliding window; scenarios end 2084; rain-intensity factor; time slices dropped as runs; relative cost index |
+| 8 Dec | VCSN rain for both models; 30-year sliding window; scenarios end 2084; rain-intensity factor; time slices dropped as runs; dose as a multiple of current dosing |
 
 ## Supporting pages {#sec-pages}
 
