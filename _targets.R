@@ -75,6 +75,7 @@ tar_source(
     here::here("R", "est_glm_weir_params.R"),
     here::here("R", "build_calib_base_aeme.R"),
     here::here("R", "read_chem_data.R"),
+    here::here("R", "read_phyto_obs.R"),
     here::here("R", "read_electro_fishing.R"),
     here::here("R", "download_arcgis_layer.R"),
     here::here("R", "read_river_wq.R"),
@@ -786,6 +787,18 @@ list(
   tar_target(
     chem_aeme, format_chem_for_aeme(chem_data)
   ),
+
+  # Phytoplankton group observations (BOPRC counts 2003-2011): biovolume shares are the calibration
+  # targets for PHY_cyano / PHY_green / PHY_diatom (AEME derived variables PHY_<group>_shr / _shrm / _shrs); group chl-a is for plots.
+  tar_target(
+    phyto_shares_file,
+    here::here("data", "raw", "phytoplankton", "rotorua_phyto_groups_by_sample.csv"),
+    format = "file"
+  ),
+  tar_target(phyto_shares, read_phyto_shares(phyto_shares_file)),
+  tar_target(phyto_share_seasonal, phyto_share_targets(phyto_shares)),
+  tar_target(phyto_aeme, format_phyto_for_aeme(phyto_shares)),                 # daily, monthly, seasonal shares (AEME::phyto_share_obs)
+  tar_target(phyto_aeme_chla, format_phyto_chla_for_aeme(phyto_shares)),       # group chl-a, plots only
   
   # NIWA met data
   tar_target(

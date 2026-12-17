@@ -31,6 +31,8 @@ source(here::here("R", "wq_synthesis_helpers.R"))
 source(here::here("R", "read_river_wq.R"))
 source(here::here("R", "wq_target_metrics.R"))
 source(here::here("R", "zone_release.R"))
+source(here::here("R", "read_phyto_obs.R"))
+phy <- read_phyto_shares()           # BOPRC phytoplankton counts 2003-2011, biovolume share by group (data/raw/phytoplankton)
 
 store <- here::here("_targets")
 tr <- function(x) targets::tar_read_raw(x, store = store)
@@ -199,6 +201,7 @@ tibble::tribble(
   ~Dataset, ~Content, ~Period, ~Target,
   "BOPRC lake chemistry (S2 & S5, PC10 Jun-26)", "TP, TN, DRP, NH4, NOx, TKN, chl-a, Secchi, pH, turbidity; integrated (INT), hypolimnion (HYP), bottom (BOT)", rng(chem$date), "`lake_chem_2026`",
   "Historical lake chemistry, 1965–2022 (NIWA and BOPRC)", "NIWA station BCT21 (surface, 1967–1993), 1975–77 survey (30 sites), 1992–94 A-sites; BOPRC LakeWatch / LabStar and export, Sites 2 & 5. Merged with the workbook (@sec-hist-merge)", rng(chist$date), "`lake_chem_hist`, `lake_chem_all`, `lake_chem_bct21`",
+  "BOPRC phytoplankton counts (S2 & S5)", "Cell counts and biovolume of 65 taxa, grouped into cyanobacteria, greens and other, and diatoms (@sec-phyto)", rng(phy$date), "`phyto_shares` (shares); counts in `data/raw/phytoplankton`",
   "BOPRC CTD profiles (S2 & S5)", "Temperature, DO, chl fluorescence, PAR, conductivity, turbidity, 1 m bins, ~monthly", rng(ctd$date), "`lake_ctd_2026`",
   "Old buoy (2007–2022) and new LERNZmp profiler (2022–)", "Daily temperature and DO profiles, 0.5 m bins; new buoy also pH, chl, turbidity, SpC, ORP", rng(bpl$date), "`buoy_profile_long`, `buoy_profile_daily`",
   "Buoy met (old + new)", "Air temp, RH, wind, rain, SW radiation", rng(as.Date(buoymet$Date)), "`all_buoy_met_data`",
@@ -850,6 +853,98 @@ k1 + k2 + plot_layout(widths = c(1, 1.2))
   - **pH.** Surface pH drifted from about 7.5 (2022–2023) to about 6.7 (2025). This needs checking against discrete pH (see the pH page) before it is interpreted.
   - **CTD chlorophyll.** The CTD chlorophyll series also drops sharply in 2020–2021, at the same time as the drop in Kd, which suggests a sensor or calibration change rather than a real fall.
 - The new-buoy data are most reliable for temperature and DO. They show bottom anoxia only in the summers of 2023/24 and 2024/25.
+
+### Phytoplankton composition, 2003–2011 {#sec-phyto}
+
+Chlorophyll-a says how much phytoplankton there is, not which groups make it up. The only record of composition is a set of BOPRC phytoplankton counts from Sites 2 and 5 (`data/raw/phytoplankton`, from the workbook *ROTORUA LAKES Phytoplankton data (2003-2011)*).
+
+```{r}
+#| label: phyto-stats
+phy_cnt <- readr::read_csv(here::here("data", "raw", "phytoplankton", "rotorua_phyto_counts_biovolume.csv"), show_col_types = FALSE)
+phy_n    <- n_distinct(phy$sample_id)
+phy_nd   <- n_distinct(phy$date)
+phy_taxa <- n_distinct(phy_cnt$taxon)
+phy_site <- phy |> distinct(sample_id, site) |> count(site) |> tidyr::pivot_wider(names_from = site, values_from = n)
+phy_rep  <- phy_cnt |> filter(grepl("repaired", qc_flag)) |> distinct(sample_id) |> nrow()
+phy_cy   <- phy |> filter(var_aeme == "PHY_cyano")
+phy_dom  <- phy |> group_by(sample_id) |> slice_max(share, n = 1, with_ties = FALSE) |> ungroup() |> count(var_aeme)
+phy_hi   <- phy_cy |> filter(is.finite(chla_mgm3)) |> mutate(hi = chla_mgm3 > 20) |> group_by(hi) |> summarise(m = mean(share), n = n())
+phy_rho  <- suppressWarnings(cor(phy_cy$share, phy_cy$chla_mgm3, method = "spearman", use = "complete.obs"))
+phy_half <- sum(phy_cy$share > 0.5)
+```
+
+The record has `r phy_n` samples on `r phy_nd` dates, from `r format(min(phy$date), "%B %Y")` to `r format(max(phy$date), "%B %Y")`: `r phy_site[["Site 2"]]` at Site 2, `r phy_site[["Site 5"]]` at Site 5 and `r phy_site[["Unstated"]]` where the workbook gives only "Lake Rotorua". There are `r phy_taxa` taxa. Counts (cells/mL) were multiplied by a cell volume for each taxon to give biovolume (mm³/L), and each taxon was put into one of three groups that match the groups in the lake model:
+
+- **Cyanobacteria:** *Anabaena* (nitrogen-fixing), *Microcystis*, *Planktothrix*, *Planktolyngbya*, *Aphanocapsa*, *Coelosphaerium* and *Chroococcus*.
+- **Diatoms:** for example *Fragilaria*, *Asterionella* and *Aulacoseira*.
+- **Greens and other:** every taxon that is neither a diatom nor a cyanobacterium, such as *Staurastrum*, *Sphaerocystis* and *Mougeotia*. It also holds cryptophytes and other groups, so it is wider than the model's green group.
+
+Each group's **share of total biovolume** is the summary used here, because it does not need a factor to convert biovolume to carbon or chlorophyll-a.
+
+```{r}
+#| label: fig-phyto-composition
+#| fig-cap: "Top: integrated chlorophyll-a on the sampling dates. Bottom: share of total biovolume by group on each date (Sites 2 and 5 averaged)."
+#| fig-height: 6.5
+phy_lab <- c(PHY_cyano = "Cyanobacteria", PHY_green = "Greens and other", PHY_diatom = "Diatoms")
+phy_pal <- c(Cyanobacteria = "#0072B2", `Greens and other` = "#009E73", Diatoms = "#E69F00")
+phy_dt <- phy |>
+  group_by(date, var_aeme) |>
+  summarise(share = mean(share), chl = mean(chla_mgm3, na.rm = TRUE), .groups = "drop") |>
+  mutate(Group = factor(phy_lab[var_aeme], levels = c("Cyanobacteria", "Greens and other", "Diatoms")),
+         chl = ifelse(is.nan(chl), NA, chl))
+phy_chl <- phy_dt |> distinct(date, chl) |> filter(is.finite(chl))
+f1 <- ggplot(phy_chl, aes(date, chl)) + geom_col(width = 12, fill = "grey60") +
+  labs(x = NULL, y = "Integrated chl-a (mg/m³)")
+f2 <- ggplot(phy_dt, aes(date, share, fill = Group)) + geom_col(width = 12) +
+  scale_fill_manual(values = phy_pal, name = NULL) + scale_y_continuous(expand = c(0, 0)) +
+  labs(x = NULL, y = "Share of biovolume") + theme(legend.position = "bottom")
+f1 / f2 + plot_layout(heights = c(1, 1.6))
+```
+
+```{r}
+#| label: fig-phyto-seasonal
+#| fig-cap: "Mean share of biovolume by season and group, over all samples (points) with ± 2 standard errors. Seasons are southern-hemisphere: summer is December to February."
+#| fig-height: 4.5
+phy_seas <- phyto_share_targets(phy) |>
+  mutate(Group = factor(phy_lab[var_aeme], levels = c("Cyanobacteria", "Greens and other", "Diatoms")),
+         season = factor(season, c("DJF", "MAM", "JJA", "SON"),
+                         c("Summer (DJF)", "Autumn (MAM)", "Winter (JJA)", "Spring (SON)")))
+ggplot(phy_seas, aes(season, share_mean, colour = Group)) +
+  geom_pointrange(aes(ymin = pmax(share_mean - 2 * share_se, 0), ymax = share_mean + 2 * share_se),
+                  position = position_dodge(0.5), size = 0.7) +
+  scale_colour_manual(values = phy_pal, name = NULL) +
+  labs(x = NULL, y = "Mean share of biovolume (± 2 SE)") + theme(legend.position = "bottom")
+```
+
+```{r}
+#| label: tbl-phyto-seasonal
+#| tbl-cap: "Seasonal mean share of biovolume (and number of samples) by group."
+phyto_share_targets(phy) |>
+  mutate(Group = phy_lab[var_aeme], v = sprintf("%.2f", share_mean)) |>
+  select(season, Group, v, n) |>
+  mutate(season = factor(season, c("DJF", "MAM", "JJA", "SON"))) |>
+  pivot_wider(names_from = Group, values_from = v) |>
+  arrange(season) |>
+  select(Season = season, Samples = n, Cyanobacteria, `Greens and other`, Diatoms) |>
+  kable()
+```
+
+**What the record shows.**
+
+- **Diatoms and greens usually dominate.** Diatoms were the largest group in `r phy_dom$n[phy_dom$var_aeme == "PHY_diatom"]` of the `r phy_n` samples, greens and other in `r phy_dom$n[phy_dom$var_aeme == "PHY_green"]` and cyanobacteria in `r phy_dom$n[phy_dom$var_aeme == "PHY_cyano"]`.
+- **A clear seasonal sequence.** Diatoms dominate in spring (mean share `r sprintf("%.2f", phy_seas$share_mean[phy_seas$season == "Spring (SON)" & phy_seas$Group == "Diatoms"])`) and winter (`r sprintf("%.2f", phy_seas$share_mean[phy_seas$season == "Winter (JJA)" & phy_seas$Group == "Diatoms"])`). Greens and other lead in autumn (`r sprintf("%.2f", phy_seas$share_mean[phy_seas$season == "Autumn (MAM)" & phy_seas$Group == "Greens and other"])`) and are close to diatoms in summer.
+- **Cyanobacteria are a summer and autumn group.** Their mean share is about `r sprintf("%.2f", phy_seas$share_mean[phy_seas$season == "Summer (DJF)" & phy_seas$Group == "Cyanobacteria"])` in summer and `r sprintf("%.2f", phy_seas$share_mean[phy_seas$season == "Autumn (MAM)" & phy_seas$Group == "Cyanobacteria"])` in autumn, and falls to `r sprintf("%.2f", phy_seas$share_mean[phy_seas$season == "Spring (SON)" & phy_seas$Group == "Cyanobacteria"])` in spring. They were present in `r sum(!phy_cy$absent)` of the `r phy_n` samples, but made up more than half of the biovolume in only `r phy_half` (the largest share was `r sprintf("%.2f", max(phy_cy$share))`).
+- **Cyanobacteria take a larger share when chlorophyll-a is high.** On samples with integrated chl-a above 20 mg/m³ their mean share was `r sprintf("%.2f", phy_hi$m[phy_hi$hi])`, against `r sprintf("%.2f", phy_hi$m[!phy_hi$hi])` on the others. The correlation between cyanobacteria share and chl-a is moderate (Spearman ρ = `r sprintf("%.2f", phy_rho)`).
+- **Large between-sample spread.** The SD between samples is as large as the mean for most group and season combinations, so a single sample says little about the season.
+
+**Caveats.**
+
+- **Coverage.** The record starts before alum dosing (Utuhina plant from June 2006, Puarenga plant from January 2010) and ends in January 2011, with `r n_distinct(phy$sample_id[phy$date < utu_start])` samples before the first plant and `r n_distinct(phy$sample_id[phy$date >= utu_start])` after it. That is too few to separate an effect of dosing from year-to-year variation, and the record ends before the 2018–2020 Puarenga pause. Samples are sparse in winter (`r phyto_share_targets(phy) |> filter(season == "JJA") |> pull(n) |> max()` samples) and unevenly spread through the years.
+- **Data repair.** `r phy_rep` samples had only a month label in the workbook, so their dates were set from it, and `r phy_site[["Unstated"]]` samples have no stated site.
+- **Biovolume is not biomass or chlorophyll.** Carbon and chlorophyll-a per unit of biovolume are not the same for every group, so a share of biovolume is not exactly a share of carbon or chlorophyll-a. It is a first-order guide when compared with model output.
+- **Wide "greens and other" group.** The group includes taxa that the model puts in other groups.
+
+These data are used as targets for the phytoplankton composition in the lake model calibration, as seasonal, monthly and per-sample shares of each group.
 
 ### Lake heatwaves
 
