@@ -120,7 +120,7 @@ Under stratification, bottom-water oxygen falls at about 1.5 g O₂/m²/d, and a
 
 Two changes in laboratory method affect the long-term record. The flow-injection TP method used by BOPRC from August 2010 to September 2018, and again in July–September 2019, had an additive interference from silica and arsenic. BOPRC's correction is TP~corr~ = 0.9767 × TP~old~ − 1.47 mg/m³, but BOPRC applied it only from July 2015, which left a step of about 2 mg/m³ in the record. In this work the correction is applied to the whole affected period, which lowers 2011–14 TP by about 1.8–1.9 mg/m³; there is no equivalent correction for DRP. From November 2009, TN analysis changed to direct persulphate digestion, which reads about 50 mg/m³ lower than the earlier method and should be considered when interpreting the 2009 TN step.
 
-### Lake management - Alum dosing
+### Alum dosing
 
 <!-- src: lake-water-quality-synthesis.qmd §alum; rotorua-inflows-alum.qmd; alum-dosing-sanila-msc-thesis.qmd; calibration/report/alum_annual.csv -->
 
@@ -159,11 +159,6 @@ Puarenga dosing fell to 6.5 t Al in 2018/19 and stopped from September 2018 to N
 
 In jar tests on Rotorua water (Sanila MSc 2026), P was removed efficiently at Al:P molar ratios of about 0.7:1; the floc settled at 20–60 m/d and bound P best at pH 6–8. The field system uses far more aluminium than that, about 7:1 overall and about 30:1 in the Puarenga, so most of the dosed capacity reaches the lake unused, where it ages, settles and is buried.
 
-::: {.callout-warning}
-## To confirm
-The Sanila thesis page states peak dosing ">2,000 tonnes per year" in 2011–12. This conflicts with the dose record (101 t Al/yr) and appears to be a units error. It is not used here.
-:::
-
 ## Data
 
 <!-- src: data.qmd; lake-water-quality-synthesis.qmd §data; met-source-comparison.qmd; light-data.qmd; ph-data.qmd; ohau-channel-water-quality.qmd -->
@@ -184,7 +179,10 @@ The model forcing, boundary conditions and calibration targets come from the dat
 | Alum dose records | BOPRC dosing workbooks | Jun 2006–Jul 2026 | Alum inflow |
 | Bathymetry | Latest high-resolution survey (digitised, 2 m grid) | – | Hypsograph |
 | Catchment boundaries | BOPRC surface-water catchments; GNS groundwater sub-catchments | – | Catchment description |
-| Climate projections: CCAM-downscaled CMIP6, 7 GCMs × 4 SSPs | NIWA/MfE | 1995–2100 | Climate scenarios |
+| Climate projections: CCAM-downscaled CMIP6, 6 GCMs × 3 SSPs (daily, 5 km), including downscaled PET | NIWA/MfE | Historical to 2014, SSPs 2015–2099 | Climate change factors |
+| VCSN daily rainfall and Penman PET (5 km grid) | NIWA | 1972–2026 | Lake rainfall; catchment forcing; delta-change baseline |
+| Whakarewarewa daily rain gauge | [TBC] | 1902– | Catchment weather before VCSN; ERA5-Land homogeneity check |
+| Stream water temperature (monthly samples, nine streams) | BOPRC river WQ | 1992–2025 | Stream temperature response to air temperature |
 
 : Datasets used in this study. {#tbl-data}
 
@@ -192,7 +190,7 @@ The model forcing, boundary conditions and calibration targets come from the dat
 
 The lake TP record was corrected as described above, and unit errors in buoy wind speed and relative humidity were fixed. Five sources of meteorological forcing were compared. ERA5-Land wind is about 53% lower than wind measured at the buoy, so ERA5-Land was bias-corrected against the buoy and MetService records, using empirical quantile mapping and a scaling step for rainfall, to give a consistent hourly forcing for 1976–2025. Stratification was computed from the buoy temperature chain using the density-difference criterion (Δρ > 0.2 kg/m³), and anoxia was taken as bottom DO below 2 g/m³.
 
-## Model - GLM-AED
+## Lake model: GLM-AED
 
 <!-- src: rotorua-glm-config_v4.qmd; rotorua-calibration-one-stage.qmd; ohau-weir-glm-setup.qmd; calibration/all_stage/best_glm_aed_gns; research-overview.qmd -->
 
@@ -208,10 +206,7 @@ The AED configuration includes dissolved oxygen, silica, inorganic nitrogen (nit
 
 Benthic fluxes of oxygen, FRP, ammonium, nitrate and silica are prescribed per sediment zone (`aed_sed_const2d`, GLM `benthic_mode = 2`). There are four depth zones, with tops at 12.5, 17.5, 22 and 36.35 m above the lake bed datum, and each zone has a calibrated base flux scaled by temperature (Arrhenius θ). [TBC: state which fluxes depend on bottom-water oxygen in the final configuration.] Release rates were constrained by data in two ways: the oxygen depletion rate (about 1.5 g O₂/m²/d) and the observed NH₄ and DRP accumulation rates were used as anchors, and the calibrated sediment FRP fluxes were checked against the Burger et al. (2007) chamber rates (2.1–85.6 mg P/m²/d). Because the gross fluxes are prescribed, the sediment has no store of legacy phosphorus whose release grows when alum binding is lost. This limitation is central to the model's response to the dosing pause (see [Discussion]).
 
-::: {.callout-warning}
-## To confirm
-Confirm that the final reporting member is the recalibration on the latest high-resolution survey hypsograph (`calibration/hyps_gns`, member it3_094). If so, the zone heights and flux values above should be checked against that member's namelist.
-:::
+[TBC: confirm the reporting member and check the zone heights and fluxes against its namelist. The calibration is being repeated as a staged recalibration on the 28 m basin (physics, then pre-alum biogeochemistry with alum off, then alum); this section and the calibration strategy will be updated when it is complete.]
 
 ## Alum module
 
@@ -253,7 +248,7 @@ The Utuhina value comes from the fitted saturating rule (H1b); the stream-reacti
 
 The module was verified in nine sets of stress tests covering initialisation, water-column kinetics, pH response, benthic processes, mass balance, edge cases, scenarios, diagnostics and inflow dosing, with mass balance checked in each set. The module also writes diagnostic outputs of binding, burial and resuspension fluxes (`ALU_uptake_w`, `ALU_uptake_s`, `ALU_bur_alp`, `ALU_res_alp`) for the P budget.
 
-## Model Experiment Design
+## Experimental design
 
 <!-- src: rotorua-calibration-one-stage.qmd; alum-calibration-stage-1.qmd; csps-metrics.qmd; sensitivity-csps.qmd; nzfss-2026-alum.qmd; climate-scenario-workflow.qmd; transient-lake-runs.qmd; climate-impact-strategy.qmd -->
 
@@ -271,10 +266,7 @@ In the third step, alum was switched on, starting from the biology of the second
 
 Fitting groups one after another leaves each group tuned to the previous one's errors. The fourth and final step therefore re-opened all biogeochemical and alum parameters together, in a joint (one-stage) calibration that used the staged result as the prior. The pre-alum targets stayed in the objective, so the alum effect remained anchored to the untreated lake. Validation, held out from all steps, covers July 2018 – June 2022. It includes the Puarenga dosing pause and the 2021–22 rebound, the only "experiment" in the record that tests whether the alum and sediment modules respond for the right reasons.
 
-::: {.callout-important}
-## Why the pre-alum period matters
-The pre-alum biology constrains what the lake would do without treatment. The alum-era fit then measures how much the alum module must change it. Without this separation, the modelled alum effect in the counterfactual (@sec-alum-counterfactual) would be partly a product of biological parameter error.
-:::
+The pre-alum biology therefore constrains what the lake would do without treatment, and the alum-era fit measures how much the alum module must change it. Without this separation, the modelled alum effect in the counterfactual (@sec-alum-counterfactual) would partly reflect biological parameter error.
 
 The first three steps used PEST++ (`pestpp-ies`) and an ensemble smoother with multiple data assimilation (ES-MDA); the fourth used ES-MDA. Each assimilation step updates the whole parameter ensemble from the mismatch between each member's simulation and the observations. Parameters are scaled to [0, 1], or log-scaled for rates. The objective (φ) is the mean squared residual, with each residual divided by its tolerance, so that φ ≈ 1 means the model is on average within tolerance.
 
@@ -353,25 +345,38 @@ Each calibrated ensemble member was run twice over 2005–2022: with alum as dos
 
 ### PC10 load scenarios
 
-[Planned.] Load scenarios will scale the catchment N and P inputs relative to the 2007–2026 baseline, with the PC10 nostorm/storm and lower/central/upper sets framing the load uncertainty. Each combination, including the 435 t N / 37 t P targets, the current load and intermediate reductions, will be run with and without alum to identify the N–P load combinations that achieve TLI ≤ 4.2. Three tiers of inflow scenario are planned: current loads repeated (T1), loads scaled to the targets (T2), and loads coupled with climate-driven flow changes (T3). The N–P combinations will include those of the 6 × 6 matrix of McBride et al. (2019), so that the two studies can be compared directly.
+[Planned.] Load scenarios will scale the catchment N and P inputs relative to the 2007–2026 baseline, with the PC10 nostorm/storm and lower/central/upper sets framing the load uncertainty. Each combination, including the 435 t N / 37 t P targets, the current load and intermediate reductions, will be run with and without alum to identify the N–P load combinations that achieve TLI ≤ 4.2. Three load cases are planned: current loads repeated (L1), loads scaled to the targets (L2), and scaled loads combined with the climate scenarios (L3), using the climate delivery of @sec-climate-scenarios. The N–P combinations will include those of the 6 × 6 matrix of McBride et al. (2019), so that the two studies can be compared directly.
 
 The main design decision is how sediment release responds to a change in external load. In the present configuration the sediment fluxes are prescribed, so a reduction in catchment load would leave internal loading unchanged and the TLI benefit of load reductions would be understated. McBride et al. (2019) addressed this by scaling the maximum sediment N and P release rates in proportion to the change in external TN and TP load, and the sediment oxygen demand through the empirical relationship between hypolimnetic volumetric oxygen demand and TN load of Özkundakci et al. (2012). The same scaling will be applied here as the default, and compared with a run using a dynamic sediment module, in which release follows the accumulation and depletion of sediment organic matter and P (see [Uncertainty and next steps]). Because sediments may take 10–20 years to reach a new equilibrium after a change in load (Søndergaard et al. 2003; Jeppesen et al. 2005), the scenarios will be run for at least 20 years, rather than the six years used in 2019, with TLI reported for the final years.
 
 The scenarios will be run across the calibrated ensemble rather than a single member, so that the TLI for each load combination is reported as a distribution and the probability of reaching TLI ≤ 4.2 can be stated. The modelled N and P limitation of each phytoplankton group will also be reported for each scenario, to show how the balance between N and P limitation shifts with load and with alum.
 
-### Climate scenarios
+### Climate scenarios {#sec-climate-scenarios}
 
-Future climate forcing was derived from the NIWA/MfE CCAM-downscaled CMIP6 projections (5 km, daily) for seven GCMs (ACCESS-CM2, AWI-CM-1-1-MR, CNRM-CM6-1, EC-Earth3, GFDL-ESM4, NZESM and NorESM2-MM) under four SSPs (SSP1-2.6, SSP2-4.5, SSP3-7.0 and SSP5-8.5; no SSP5-8.5 is available for NZESM). <!-- src: climate-impact-strategy.qmd (11 Dec 2026) -->
-Future forcing uses delta change. Monthly change factors from a 30-year window sliding along each GCM's series, relative to a 1985–2014 reference, are applied to the observed baseline: additively for air temperature and shortwave radiation, and as ratios for rainfall, wind and humidity. The baseline is bias-corrected ERA5, with rainfall from VCSN for both the catchment and lake models; NIWA's downscaled GCM rainfall is itself bias-corrected to VCSN. A rain-intensity factor gives wet days the GCM's change at their quantile while keeping each month's total change, so heavier storms are passed on. Hourly values are reconstructed by the method of fragments. By 2071–2100 under SSP5-8.5, warming ranges from +2.8 °C (NorESM2-MM) to +4.6 °C (ACCESS-CM2).
+<!-- src: climate-impact-strategy.qmd (Methods and Appendix, 18 Dec 2026) -->
 
-Both models run one historical simulation on observed weather to 30 June 2026 (the lake from 1979), then branch on 1 July 2026 into 27 GCM × SSP scenarios, a control with the 2026 change factors held constant (today's climate continued) and a run with no change factors (the 1985–2014 climate). After the branch point, observed hydrological years are reshuffled; the same year map drives the catchment and lake models, so storms and inflows stay paired. The scenarios end on 30 June 2084, the last year with a complete 30-year window, and are reported as the scenario minus the control over 2027–56, 2041–70 and 2055–84. The catchment model's change (scenario ÷ no-change run) is applied to the PC10 no-alum inflows, and alum dosing (scenarios D0–D9, from stopping to 1.5 × present dose and a TLI4 trigger rule) is added as a separate step before the lake model. Quantile delta mapping of GCM output is under review as a check on the delta-change approach. The scenario runs are summarised in @tbl-scenarios.
+**Climate data.** Climate change was taken from the six CMIP6 global climate models (GCMs) that NIWA dynamically downscaled with the CCAM regional model to a 5 km grid and bias-corrected to the Virtual Climate Station Network (VCSN): ACCESS-CM2, AWI-CM-1-1-MR, CNRM-CM6-1, EC-Earth3, GFDL-ESM4 and NorESM2-MM. Each was run under SSP1-2.6, SSP2-4.5 and SSP3-7.0, the pathways used in the Ministry for the Environment's national projections, giving 18 climate branches. Six GCMs from separate modelling centres capture most of the CMIP6 spread in mean hydrological change (Martel et al. 2022). NZESM, downscaled with a different regional model, and SSP5-8.5 were not used.
+
+**Delta change on observed weather.** The GCMs were used only for their change signal, applied to observed weather (the delta-change method). This keeps the real weather sequences, storm structure and diurnal cycle that the lake model was calibrated on, and cancels each GCM's own bias; bias-corrected GCM series were not used because the choice of bias correction is itself a leading source of uncertainty in impact studies (Meresa et al. 2022; Mourot et al. 2025). The lake was forced by hourly ERA5-Land bias-corrected to the lake buoy, with daily VCSN rain from the cells within 6.5 km of the lake spread over the day with ERA5-Land's hourly pattern. For each simulated year, a monthly change factor was computed from each GCM's 30-year window centred on that year (years y−14 to y+15) against the same GCM's 1980–2025 climate, the period of the observed weather it perturbs (Goderniaux et al. 2011). Changes were added for air temperature and shortwave radiation and applied as ratios for rain, wind speed and relative humidity. So that the GCMs' heavier storms are passed on, rain was further scaled by daily intensity: each wet day took the GCM's change at its own quantile, and the factors were renormalised so the monthly mean change equalled the delta (after Yuan et al. 2014). The scenarios end on 30 June 2084, the last year with a complete 30-year window.
+
+**Weather sequence.** After 2026, each simulated hydrological year (July–June) took the weather, and in the lake model the inflows, of one observed year from 1979/80 to 2025/26 (47 years), resampled as whole years (Wood et al. 2004; Prudhomme and Davies 2009) so that weather and stream flow stay paired; leap years were drawn only from leap years. The resampling was balanced: every 20-year reporting period, and the whole of 2027–2084, holds the observed share of El Niño, La Niña and neutral years (within one year) and a mean catchment rainfall within 1.5% of the observed mean. This removes rainfall artefacts of ±6–8% per period that plain random resampling produces, comparable to the GCMs' projected rain changes. The first year (2026/27) was set to the observed 1982/83, a strong El Niño year, matching the El Niño under way in 2026. The same year sequence drives the catchment and lake models.
+
+**Historical run, branch point and controls.** Both models first ran once on observed data to 30 June 2026: the lake from July 1979 (spin-up to mid-1989, skill assessed from 1989/90) with the PC10 no-alum inflows and the recorded alum dose, and the catchment model from about 1900 to carry the history of land use and groundwater nitrogen. Every scenario started from the models' saved state on 1 July 2026 and ran continuously to 2084, so the lake's memory (sediment P, benthic alum, heat) and the catchment's groundwater lag carry through the century. A control run used the same weather, inflows and dosing with the change factors held at the ensemble-median 2011 level, whose 30-year window is 1997–2026. Results are reported as scenario minus control, which reads as change from the climate of the last 30 years; weather sampling and model drift are identical in both and cancel. A second control held the 2026 level, to show how much of each change had already occurred by 2026, and a third used no change factors. Changes are summarised as means over 2027–2046, 2041–2060 and 2065–2084, annually and by season, following the periods of the national projections as far as the runs allow.
+
+**Catchment model, delivery and stream temperature.** The catchment model was forced in the same way, cell by cell over the 21 VCSN cells of the catchment: VCSN rain with the GCM's rain ratio and intensity factors, and VCSN Penman potential evapotranspiration (PET) scaled by the change in NIWA's downscaled PET for the same GCM. Its change in daily flow and nutrient load (scenario ÷ the run with no change factors on the same years) was applied to the PC10 no-alum inflows of each resampled year, so the lake receives the inputs it was calibrated on, changed only by the simulated climate effect. The continuing trend in nitrogen from past land use (legacy N) was added separately from the catchment model's no-change run. Stream temperature was shifted by a fixed share of the air-temperature change for each stream, from 0.1 for the spring-fed Hamurana and Awahou to 0.6 for the storm-fed Puarenga, taken from the slope of measured stream temperature against air temperature (BOPRC monitoring, 1992–2025); these slopes match the air–water relationships behind the PC10 stream temperatures. Inflow oxygen (at saturation; Benson and Krause 1984) and dissolved inorganic carbon (carbonate equilibrium; Plummer and Busenberg 1982) were recomputed at the new temperature. Runs with the observed inflows changed only in temperature isolate the in-lake climate effect.
+
+**Alum dosing.** Alum dosing was applied as a separate step between the catchment and lake models: the scenario's daily dose was added to the delivered Puarenga and Utuhina inflows and reacted with stream P (see [Alum module]), so every climate branch is paired with every dosing scenario on identical water and nutrient inputs. Doses were held as loads, so each scenario uses the same tonnes of aluminium in every climate. The reference (D1) continues current operation (75.1 t Al/yr, the 2021/22–2024/25 mean), and cost is reported relative to it. The scenarios (D0–D9) cover stopping, reducing, single-stream, phased-out, intermittent, seasonal and increased dosing, and a rule that doses only in years after the modelled TLI4 exceeds 4.2.
+
+**Climate uncertainty.** The spread was assessed across GCMs and SSPs, about five calibrated parameter sets, a range of alum behaviour (floc settling, binding efficiency, resuspension), and five balanced weather sequences on the control and two branches, which measure natural variability; variance was partitioned among these sources (Meresa et al. 2022). The physics calibration passed a differential split-sample test (Klemeš 1986): it transferred between El Niño and La Niña, warm and cool, and wet and dry years no worse than between random sets of years. Future changes in ENSO and a second lake model were not sampled.
+
+The model experiments are summarised in @tbl-scenarios.
 
 | Experiment | Forcing | Loads | Alum | Ensemble | Status |
 |---|---|---|---|---|---|
 | Calibration / validation | ERA5 1976–2022 | PC10 noalum_storm_central | As dosed | 96 members | Done |
 | Alum counterfactual | ERA5 2005–2022 | As above | As dosed vs none | Best 24–50 members | Done [TBC final] |
 | Load scenarios | ERA5 baseline, ≥ 20 years | Scaled N and P (incl. 435/37 and the ERI 128 matrix); sediment release scaled with load | As dosed / none | Calibrated ensemble | Planned |
-| Climate (transient) | Historical run to Jun 2026, then 27 GCM × SSP branches + control + no-change run to Jun 2084 | Catchment-model change applied to PC10 no-alum inflows | D0–D9 | Best member, then ~5 screened members | Planned (example suite only) [TBC] |
+| Climate (transient) | Historical run to Jun 2026, then 18 GCM × SSP branches, control (1997–2026 climate), 2026 control and no-change run to Jun 2084; 5 weather sequences on a subset | Catchment-model change applied to PC10 no-alum inflows; stream temperature by stream | D0–D9 | Best member, then ~5 screened members | Planned (example suite only) [TBC] |
 | Climate × loads × alum | Selected GCM/SSPs | Scaled | D0–D9 | Best members | Planned |
 
 : Summary of model experiments. {#tbl-scenarios}
@@ -554,7 +559,7 @@ Once the scenarios have been run, add (i) the transient climate results (scenari
 ## Climate interaction
 
 - [TBC from the climate runs.] Warming lengthens and intensifies stratification, increasing anoxic days and internal P and N release. A warmer climate may therefore require lower external loads to reach the same TLI. Earlier modelling estimated a climate effect of about +0.13 TLI units (Hamilton et al. 2012), enough for the target not to be met even under the largest load reductions of ERI 128.
-- Climate change also alters load delivery (seasonal rainfall, extreme events, ENSO), not only in-lake processes. ERI 128 recommended modelling both; here the catchment side is limited to the planned T3 tier (climate-driven flow changes).
+- Climate change also alters load delivery (seasonal rainfall, extreme events, ENSO), not only in-lake processes. ERI 128 recommended modelling both; here the catchment side comes from the catchment model, applied as change factors to the PC10 inflows (@sec-climate-scenarios).
 - Summer 2021/22 (record stratification, heatwave, internal P release) can be read as an analogue of future conditions.
 
 ## Uncertainty and next steps
@@ -563,9 +568,9 @@ Once the scenarios have been run, add (i) the transient climate results (scenari
   - parameter uncertainty (the ensemble range);
   - catchment load uncertainty (the lower and upper PC10 sets, the storm component, the flood-day particulate-P adjustment);
   - model structure (fixed sediment fluxes, no pH);
-  - climate projection spread.
+  - climate projection spread (GCM and SSP) and natural variability (weather sequence).
 - **Progress against the ERI 128 recommendations.** McBride et al. (2019) set five priorities for the next round of Rotorua modelling:
-  - *climate change effects*: addressed for in-lake processes (CMIP6 transient runs); load delivery only through the planned T3 tier;
+  - *climate change effects*: addressed for in-lake processes (CMIP6 transient runs); load delivery through the catchment model's change factors (@sec-climate-scenarios);
   - *ensemble of models with different internal-load representations*: partly addressed. This work uses a parameter ensemble of one model (GLM-AED), not several models. They singled out dynamic sediment models and called Rotorua an ideal test case, and the dosing-pause misfit found here supports that;
   - *food web*: zooplankton is included, but macrophytes and higher trophic levels are not. Macrophytes may matter in Rotorua, where much of the bed lies in the euphotic zone;
   - *uncertainty analysis*: addressed through ensemble calibration (ES-MDA, PEST++) and Morris screening, and to be carried through to the scenarios as TLI distributions;

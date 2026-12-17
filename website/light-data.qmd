@@ -67,22 +67,22 @@ IF (bioshade_feedback) extc(i) = Kw + localext
 `localext` is the sum of whatever AED modules contribute a light-extinction diagnostic — in this setup that includes:
 
 -   **`aed_phytoplankton`** — self-shading from simulated chlorophyll.
--   **`aed_noncohesive`** — extinction from simulated suspended sediment, `Ke_ss(i) * SS_conc(i)` summed across size classes. The active configuration:
+-   **`aed_noncohesive`** — extinction from simulated suspended sediment, `Ke_ss(i) * SS_conc(i)` summed across size classes. The calibrated configuration (stage 2 base `s2d_log142`, `calibration/rebuild_m29`):
 
 ``` fortran
 &aed_noncohesive
    num_ss = 2
    ss_initial = 3, 1
-   Ke_ss = 0.06, 0.06
+   Ke_ss = 0.0602, 0.0359
    settling = 1
-   w_ss = 0.5, 0.03
+   w_ss = -2.166, -0.2231
    rho_ss = 1800, 1200
    d_ss = 2e-05, 4e-06
    resuspension = 1
-   epsilon = 0.02
-   tau_0 = 0.04, 0.03
+   epsilon = 0.000212
+   tau_0 = 0.0679, 0.1312
    tau_r = 1
-   fs = 1, 1
+   fs = 0.6, 0.4
    Fsed = 0, 0
    decay = 0, 0
    simSedimentMass = .false.
@@ -90,6 +90,8 @@ IF (bioshade_feedback) extc(i) = Kw + localext
    diag_level = 10
 /
 ```
+
+The organic-matter extinction terms (`kedom`, `kepom`, `kedomr`, `kecpom`) are all 0 in this set-up, so phytoplankton (`KePHY`) and suspended sediment (`Ke_ss`) are the only dynamic contributions.
 
 **Practical consequence:** the prescribed `Kw`/`Kw_file` should represent only the *background* (non-biotic, non-suspended-sediment) extinction — water + CDOM + anything not reproduced by AED's own state. If a Kw derived from field-measured Kd (which already contains the biotic + SS signal at the time of sampling) is combined with `bioshade_feedback` and an active `aed_noncohesive`, the biotic/SS contribution is **double-counted**, over-attenuating light and biasing production, DO, and thermal structure.
 
@@ -259,28 +261,31 @@ For a **climate scenario** parameterisation (not a historical hindcast):
 
 1.  **Do not use observed Kd.** `bioshade_feedback` and `aed_noncohesive` are both active, so a Kw already containing today's biotic/SS signal would be double-counted against AED's own dynamic contribution.
 2.  **Do not use a dated time-varying background.** There is no calendar correspondence between a historical sampling date and a future scenario year — the "use the actual dated observations" option only applies to hindcast-style runs over the sampled period.
-3.  **Do not build a monthly background climatology.** After chl-a and turbidity are removed there is little seasonal signal left (the detrended seasonal ratio of total Kd is only \~1.3x, and most of that is the biotic part AED reproduces itself). A monthly background would mostly encode residual noise.
+3.  **Do not build a monthly background climatology.** After chl-a and turbidity are removed there is little seasonal signal left (the detrended seasonal ratio of total Kd is only \~1.3x, and most of that is the biotic part). A monthly background would mostly encode residual noise. The biotic part has to come from AED; the current model does not reproduce it yet (see [Check against the current model](#sec-model-check)).
 4.  **Use a static background Kw**, set from the regression intercept (\~0.36–0.37 m⁻¹, 95% CI 0.32–0.40). PAR, VLEC and Secchi all give the same value. Let `bioshade_feedback` (phytoplankton) and `aed_noncohesive` (suspended sediment) supply the dynamic, climate-responsive part of the light environment, rather than freezing it to the historical record. This is also the conceptually correct setup for a scenario run: it lets the lake's optical response evolve mechanistically under whatever the scenario does to nutrients, temperature, and hydrology, instead of repeating today's bloom/turbidity patterns indefinitely.
+
+The current set-up (`s2d_log142`) already does this:
 
 ``` fortran
 &light
    light_mode       = 0
-   Kw               = 0.37   ! static background Kw (regression intercept)
-   n_bands          = 2
-   light_extc       = 1.0, 0.5
-   energy_frac      = 0.5, 0.5
+   Kw               = 0.350   ! static background Kw (inside the 0.32-0.40 CI of the regression intercept)
+   n_bands          = 4       ! bands are not used by light_mode = 0
+   light_extc       = 1, 0.5, 2, 4
+   energy_frac      = 0.51, 0.45, 0.035, 0.005
    Benthic_Imin     = 10
-   albedo_mode      = 1
    albedo_mean      = 0.08
-   albedo_amplitude = 0.02
+   albedo_amplitude = -0.02
 /
 ```
+
+with `bioshade_feedback = .true.` in `&glm_setup`.
 
 ## Sensitivity check
 
 Before committing to this, a direct sensitivity comparison is worth running: static background Kw (0.37 m⁻¹) with `bioshade_feedback` on, vs. the static *observed* mean Kd (0.72 m⁻¹) with `bioshade_feedback` off. If key scenario outputs (surface temperature, stratification onset/breakdown, chlorophyll, hypolimnetic DO) are not materially different between the two, the choice matters less than the analysis above might suggest; if they diverge substantially, it's worth investing more in constraining the background estimate (e.g. more Chla/TSS sampling, a better SS-turbidity calibration for `aed_noncohesive`) before running the full scenario suite.
 
-The chunks below are scaffolding only (`eval: false`) — wire in your own nml paths, `glm.exe` invocation, and output-reading (e.g. `glmtools`/`ncdf4`) to run them.
+The chunks below are evaluated (`eval: true`): rendering the page builds the base set-up (`setup_base_aeme()`, which reads the `targets` store) and runs GLM twice with `run_model_test()`. They use the base build (`aeme_base`), not the calibrated `rebuild_m29` set-up.
 
 ```{r}
 #| label: sensitivity-setup
@@ -367,13 +372,37 @@ plot_list$HYD_temp
 plot_list$LKE_photic
 ```
 
+## Check against the current model {#sec-model-check}
+
+Checked on 2026-12-18 against the stage 2 base (`s2d_log142` parameters on the `2026-12-18_zoop-fix` GLM build, run `calibration/rebuild_m29/runs/p_base`). Values are 0-6 m means for HY 1997-2006. Observed values are INT samples over the same years.
+
+| Assumption on this page | Holds? | Evidence |
+|---|---|---|
+| Static `Kw`, `light_mode = 0`, `bioshade_feedback` on | Yes | `Kw` 0.350, inside the 0.32-0.40 CI of the intercept |
+| GLM extinction = `Kw` + AED terms, added together | Yes | Model `extc` 0.612 against `Kw` + `KePHY` × phyto C + `Ke_ss` × SS = 0.621 |
+| AED reproduces the chl-a part of Kd | **Not with the calibrated `KePHY`** | The model gives 0.0030 m⁻¹ per mg/m³ chl-a (phyto part 0.05 m⁻¹); the data give 0.010 (0.19 m⁻¹ at mean chl-a 19.3). `KePHY` 0.0009 per mmol C is about 3.3× too low; about 0.003 matches the data at Xcc 40 |
+| AED reproduces the turbidity part | **Partly** | Model SS 5.6 g/m³ against about 4.9 g/m³ observed (3.3 NTU × 1.5 g/NTU): similar mass. But `Ke_ss2` 0.036 is below the 0.062 m⁻¹ per g/m³ implied by 0.093 per NTU, so the SS part is 0.22 m⁻¹ against 0.31 |
+| Total Kd | Too low | Model 0.61 m⁻¹ against 0.80 (1.94 / Secchi) and 0.86 (decomposition); model Secchi 3.2 m against 2.6 observed |
+| The dynamic part supplies the seasonality | **No** | Observed Kd (1.94 / Secchi) is 0.88-0.95 in Jan-Apr and 0.66-0.74 in Jul-Oct; model `extc` is flat (0.58-0.63). Model SS is slightly higher in winter, while observed turbidity peaks in summer (3.4-3.9 against 2.7-2.9 NTU) |
+| Kd ≈ 1.94 / Secchi | Yes | 0.80 from Secchi against 0.86 from the decomposition, HY 1997-2006 |
+| Interannual clearing after 2011 | Yes, in the data | 1.94 / Secchi is 0.75-1.02 in 2003-2010 and 0.58-0.74 from 2011. With a static `Kw`, the model can only produce this through chl-a and SS |
+
+Caveat: summer turbidity is partly algal, so the chl-a / turbidity split may assign some algal attenuation to the turbidity term. That would make the true chl-a slope somewhat higher and the SS slope somewhat lower than fitted.
+
+**Consequences for calibration** (`calibration/rebuild_m29/PHYTO_LEVERS_dec18.md`):
+
+- **KePHY:** stage 2e starts at the data value of 0.003 per mmol C, free within a factor of 2 (0.0015-0.006). With KePHY at 0.003, model Kd is 0.72 and Secchi 2.8 m (2.6 m observed).
+- **Fixed terms:** `Kw` (0.35) and `Ke_ss` stay fixed, so the Secchi terms constrain `KePHY` only.
+- **Secchi terms:** `secchi_mean` and `secchi_seas` (the Jan-Apr / Jul-Oct ratio) are in the stage 2e objective (`lib/lib_staged2e.R`). Secchi is scored in the biogeochemistry stage rather than a separate light stage, because `KePHY` feeds back on phytoplankton growth, DRP and bloom size.
+- **Still open:** the low `Ke_ss2` and the missing turbidity seasonality belong to the suspended-sediment (light) stage.
+
 ## Summary
 
 | Question | Answer |
 |------------------------------------|------------------------------------|
-| Static vs. time-varying Kw (general)? | Time-varying is better *if* the seasonal signal is real and well-sampled; here, interannual variability (47% of variance) dominates over seasonality, so a pooled monthly climatology would misrepresent most years. |
+| Static vs. time-varying Kw (general)? | Time-varying is better *if* the seasonal signal is real and well-sampled; here, interannual variability (year explains \~34% of the variance of Kd, month \~10%) dominates over seasonality, so a pooled monthly climatology would misrepresent most years. |
 | Does AED feedback interact with Kw? | Yes — `bioshade_feedback` (phytoplankton) and `aed_noncohesive` (suspended sediment) both add their own simulated extinction on top of the prescribed `Kw`, additively. |
 | Should prescribed Kw include the biotic signal? | No, not when both feedbacks are active — it double-counts. |
-| Can the biotic component be estimated from data? | Weakly. `Kd ~ Chla + Turbidity` gives R² = 0.067; only the intercept (background Kw ≈ 0.37 m⁻¹) is well-constrained. |
-| Is calibrating AED's biotic light coefficients a good idea? | Not as a first move — risks equifinality/circularity with growth and mortality parameters; better to fix it from the empirical estimate and reserve calibration for parameters not otherwise measurable. |
+| Can the biotic component be estimated from data? | Yes, with the corrected Kd. `Kd ~ Chla + Turbidity` gives R² = 0.64 (n = 244): 0.010 m⁻¹ per mg/m³ chl-a (95 % CI 0.008-0.012), 0.093 m⁻¹ per NTU (0.078-0.108), and background `Kw` 0.363 m⁻¹ (0.32-0.40). |
+| Is calibrating AED's biotic light coefficients a good idea? | Not freely: that risks equifinality with growth and mortality parameters. Start from the empirical estimate (`KePHY` ≈ 0.003 per mmol C at Xcc 40; the calibrated 0.0009 is about 3.3× too low), allow a narrow range (a factor of 2), and constrain it with Secchi in the biogeochemistry stage. `Kw` and `Ke_ss` stay fixed. |
 | What should the climate scenario runs use? | A **static background Kw** (\~0.37 m⁻¹), with `bioshade_feedback` and `aed_noncohesive` supplying the dynamic, climate-responsive part of light extinction. |
