@@ -12,14 +12,14 @@
 #   1. Quantile change curve, per GCM x SSP, season and target year y:
 #        f_y,s(tau) = Q_window(tau) / Q_ref(tau)
 #      on the GCM's wet days, in the same 30-yr window as the SW delta
-#      (y-14 .. y+15) against 1985-2014. GCM wet days are frequency-matched:
-#      the GCM threshold is set so its 1985-2014 wet-day share equals ERA5's
+#      (y-14 .. y+15) against the reference (pool years 1980-2025). GCM wet days are frequency-matched:
+#      the GCM threshold is set so its reference wet-day share equals ERA5's
 #      (>= 1 mm), which removes the GCMs' drizzle bias.
-#   2. Each ERA5 wet day gets tau from the ERA5 1985-2014 wet-day distribution
+#   2. Each ERA5 wet day gets tau from the ERA5 reference wet-day distribution
 #      of its season, and the factor f_y,s(tau).
 #   3. A normalising constant per year and month makes the expected monthly
 #      change equal the SW monthly ratio r_SW(y, m), evaluated on the ERA5
-#      1985-2014 days of that month:
+#      reference days of that month:
 #        multiplier = r_SW(y, m) * f(tau) / g(y, m),
 #        g(y, m)    = sum(rain * f(tau)) / sum(rain)   over ERA5 ref days of month m
 #      Days below the wet threshold get f = 1.
@@ -36,7 +36,7 @@ RAIN_SEASON <- c("DJF", "DJF", "MAM", "MAM", "MAM", "JJA", "JJA", "JJA", "SON", 
 #' ERA5 reference for the rain factor: wet-day distributions and the reference days
 #'
 #' @param date,rain_mm daily ERA5 (bias-corrected) rain, mm/day
-#' @param ref_years reference years (as the deltas: 1985-2014)
+#' @param ref_years reference years (as the deltas: the pool years 1980-2025)
 #' @param wet_mm wet-day threshold, mm
 rain_obs_reference <- function(date, rain_mm, ref_years, wet_mm = 1) {
   date <- as.Date(date)

@@ -5,7 +5,7 @@
 #' (data/processed/rotorua_lakes_cmip6) are on the same 5 km grid, so every
 #' VCSN cell has a GCM cell at the same centre and no regridding is needed.
 #' The change for each cell is computed exactly as for the lake point:
-#' monthly sliding-window deltas (30 years, against 1985-2014,
+#' monthly sliding-window deltas (30 years, against the pool years 1980-2025,
 #' [transient_deltas_from_point()]) and the heavy-rain intensity factors
 #' ([compute_rain_quantile_factors()]), with the cell's VCSN rain as the
 #' observed reference.
@@ -108,7 +108,7 @@ fao56_pet_monthly <- function(tas, hurs, rsds, wind10, lat, month, elev = 280) {
 }
 
 #' Monthly PET factor per cell: FAO-56 PET of the GCM's future window over its
-#' 1985-2014 climatology, all four variables changing
+#' reference (pool years 1980-2025) climatology, all four variables changing
 #'
 #' The factor multiplies VCSN Penman PET. Computed from the hist_value and
 #' fut_value of the per-cell deltas, so no new GCM extraction is needed.
@@ -284,17 +284,17 @@ write_catchment_climate_handoff <- function(deltas, control, rain_factors, cells
     "- `cells.csv`: VCSN agents inside the catchment; GCM cells share the same centres (NIWA NZ5km grid).",
     "- `year_map.csv`: target_year -> source_year, in **hydrological years** (July-June, labelled by the year they end in; `start_month` = 7). Simulated HY2027 (1 Jul 2026 - 30 Jun 2027) takes the VCSN weather of 1 Jul 1982 - 30 Jun 1983, same month and day. The lake model uses the same map.",
     "- `cell_monthly_deltas.parquet` / `cell_monthly_deltas_wide.csv`: per agent, GCM, scenario, year and month,",
-    "  the 30-year sliding-window change against 1985-2014. `tas` and `rsds` are added (degC, W/m2);",
+    "  the 30-year sliding-window change against the pool years 1980-2025 (the weather-pool period; each SSP supplies 2015-25). `tas` and `rsds` are added (degC, W/m2);",
     "  `pr`, `sfcWind` and `hurs` are ratios (multiply). Scenario `control` = each cell's ensemble-median",
     "  2011 delta (30-year window 1997-2026: the climate of the last 30 years) held for every year;",
     "  results are reported as scenario minus control, i.e. change from 1997-2026. `control2026` holds",
     "  the 2026 delta instead (today's climate). The no-delta run uses no deltas.",
     "- `cell_rain_factors.parquet`: heavy-rain intensity factors (agent, gcm, scenario, year, season, tau, factor).",
     "  A wet day's rain is multiplied by the month's `pr` ratio x the factor at the day's quantile (tau) in the",
-    "  cell's 1985-2014 VCSN wet-day distribution for its season, then renormalised so each month's mean change",
+    "  cell's 1980-2025 VCSN wet-day distribution for its season, then renormalised so each month's mean change",
     "  equals the `pr` ratio (see R/rain_intensity.R, rain_intensity_multiplier()).",
     "- **The catchment model uses two of these:** `pr` (with the rain factors) for VCSN rain and `pet` for VCSN",
-    "  Penman PET (multiply). `pet` = NIWA's downscaled daily PET (PETsrad) in the window over its 1985-2014",
+    "  Penman PET (multiply). `pet` = NIWA's downscaled daily PET (PETsrad) in the window over its 1980-2025",
     "  mean, same sliding window (R/catchment_climate.R, catchment_pet_factor_niwa()).",
     "  `pet_sources.csv` lists the PET source of each GCM x SSP (if SSP585 returns, three of its GCMs are",
     "  filled from the FAO-56 factor rescaled to NIWA's, fill_pet_factor_ssp585(), until NIWA re-supplies them).",

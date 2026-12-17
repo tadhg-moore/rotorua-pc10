@@ -216,7 +216,7 @@ apply_gcm_delta_to_baseline <- function(baseline, deltas, lat, lon, elev, tz) {
 #' @param cmip6_files all cropped CMIP6 netCDF paths (filtered to `gcm`)
 #' @param lon,lat lake point
 #' @param scenarios SSP codes
-#' @param ref_years historical reference window (as for the slice deltas)
+#' @param ref_years reference years: calendar years of the joined historical + SSP series (the pool years 1980-2025 for the scenario runs)
 #' @param target_years years to produce deltas for
 #' @param window_length sliding-window length, years
 #' @param vars AEME `MET_*` names (must be in [GCM_DELTA_KIND])
@@ -269,11 +269,6 @@ transient_deltas_from_point <- function(pt, gcm, scenarios, ref_years, target_ye
     dplyr::group_by(experiment, variable, year, month) |>
     dplyr::summarise(value = mean(value, na.rm = TRUE), .groups = "drop")
 
-  ref <- ym |>
-    dplyr::filter(experiment == "historical", year %in% ref_years) |>
-    dplyr::group_by(variable, month) |>
-    dplyr::summarise(hist_value = mean(value, na.rm = TRUE), .groups = "drop")
-
   win_tbl <- lapply(target_years, function(y) {
     start <- y - window_length %/% 2 + 1
     data.frame(year_target = y, year = start:min(start + window_length - 1, end_year))
@@ -283,6 +278,13 @@ transient_deltas_from_point <- function(pt, gcm, scenarios, ref_years, target_ye
     combo <- ym |>
       dplyr::filter((experiment == "historical" & year <= hist_end) |
                       (experiment == scn & year > hist_end))
+    # Reference climatology from the same joined series, so a reference that runs
+    # past hist_end (the pool years, 1980-2025; decision Dec 17 2026) takes this
+    # SSP's years. A reference inside the historical experiment is unchanged.
+    ref <- combo |>
+      dplyr::filter(year %in% ref_years) |>
+      dplyr::group_by(variable, month) |>
+      dplyr::summarise(hist_value = mean(value, na.rm = TRUE), .groups = "drop")
 
     win_tbl |>
       dplyr::inner_join(combo, by = "year", relationship = "many-to-many") |>

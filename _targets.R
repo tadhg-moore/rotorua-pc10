@@ -53,6 +53,7 @@ tar_source(
     here::here("R", "calc_alum_inflow.R"),
     here::here("R", "sync_aeme_onedrive.R"),
     here::here("R", "scenario_climate_workflow.R"),
+    here::here("R", "join_checks.R"),
     here::here("R", "rain_intensity.R"),
     here::here("R", "catchment_climate.R"),
     here::here("R", "climate_portal_summary.R"),
@@ -1913,6 +1914,16 @@ list(
   tar_target(
     scenario_ref_years, 1985:2014
   ),
+  # Reference for the transient (scenario) deltas and rain factors: the weather-pool
+  # years (decision Dec 17 2026). Standard delta change applies a change to observed
+  # weather from the same period the change is measured from (e.g. Goderniaux et al.
+  # 2011); the pool is HY1980-2026 (centred 1 Jan 2003), so the reference is calendar
+  # 1980-2025 (same centre), with each SSP's 2015-25 years. 1985-2014 (centred 2000)
+  # left every branch ~0.07 degC warm. scenario_ref_years stays for the time slices,
+  # extremes and the tracking plot.
+  tar_target(
+    transient_ref_years, 1980:2025
+  ),
   tar_target(
     scenario_tz, "Etc/GMT-12"
   ),
@@ -2429,7 +2440,7 @@ list(
     compute_gcm_transient_deltas(
       gcm = cmip_gcm, cmip6_files = cmip6_files, lon = lake_meta$longitude,
       lat = lake_meta$latitude, scenarios = cmip_scenarios,
-      ref_years = scenario_ref_years, target_years = transient_years,
+      ref_years = transient_ref_years, target_years = transient_years,
       window_length = transient_window_length),
     pattern = map(cmip_gcm),
     iteration = "list"
@@ -2444,7 +2455,7 @@ list(
   tar_target(
     era5_rain_reference,
     rain_obs_reference(era5_corrected_daily_baseline$Date,
-                       era5_corrected_daily_baseline$MET_pprain * 1000, scenario_ref_years)
+                       era5_corrected_daily_baseline$MET_pprain * 1000, transient_ref_years)
   ),
   tar_target(
     gcm_rain_factors_df,
@@ -2454,7 +2465,7 @@ list(
   ),
 
   #* Catchment model forcing: per-cell deltas and rain factors ----
-  # Same method as the lake (sliding window, 1985-2014, full windows only, rain
+  # Same method as the lake (sliding window, against the pool years 1980-2025, full windows only, rain
   # intensity factors) for every VCSN cell in the catchment; the GCM cells share
   # the VCSN centres (R/catchment_climate.R). One branch per GCM x cell
   # (~80 s each, 147 branches). The catchment model takes rain and VCSN Penman
@@ -2467,7 +2478,7 @@ list(
     catchment_gcm_climate,
     compute_catchment_gcm_climate(
       cmip_gcm, cmip6_files, catchment_cells_df[catchment_cells_df$agent == catchment_cell_id, ],
-      vcsn_daily, scenarios = cmip_scenarios, ref_years = scenario_ref_years,
+      vcsn_daily, scenarios = cmip_scenarios, ref_years = transient_ref_years,
       target_years = transient_years, window_length = transient_window_length),
     pattern = cross(cmip_gcm, catchment_cell_id),
     iteration = "list"
@@ -2503,7 +2514,7 @@ list(
   tar_target(
     catchment_pet_niwa,
     catchment_pet_factor_niwa(cmip_gcm, niwa_pet_files, catchment_cells_df,
-                              scenarios = cmip_scenarios, ref_years = scenario_ref_years,
+                              scenarios = cmip_scenarios, ref_years = transient_ref_years,
                               target_years = transient_years,
                               window_length = transient_window_length),
     pattern = map(cmip_gcm),
@@ -2581,7 +2592,7 @@ list(
   ),
   tar_target(
     climate_tracking_controls,
-    control_tracking_levels(gcm_transient_deltas_df)
+    control_tracking_levels(climate_tracking_annual)
   ),
   tar_target(
     portal_climate_summary_csv, {
@@ -2644,6 +2655,15 @@ list(
       rain_factors_df = gcm_rain_factors_df, rain_ref = era5_rain_reference),
     pattern = map(transient_delta_grid),
     iteration = "list"
+  ),
+  # Check 1 at the join (climate-impact-strategy.qmd, #sec-timeline),
+  # R/join_checks.R: control2026 vs the real level fitted at HY2027 (trend),
+  # and control vs the real HY1997-2026 mean (window); pass if every row does.
+  tar_target(
+    join_check_forcing,
+    join_check_forcing_all(scenario_transient_daily_met, transient_delta_grid,
+                           era5_corrected_daily_baseline, transient_pool_years,
+                           start_month = transient_map_start_month)
   ),
   # 80 years x 21 branches (18 + 2 controls + nodelta) disaggregated to hourly. Build explicitly with
   # tar_make(names = "scenario_transient_hourly_met"); after any change to the
