@@ -87,8 +87,11 @@ jobs:
       # stamp saved in .onedrive_stamps and only downloads what changed; this cache lets the
       # previous downloads (and their stamps) survive between runs. A stale or partial restore is
       # safe: a missing file or stamp mismatch simply triggers a fresh download. Only untracked
-      # paths go here (restoring over git-tracked files would clobber the checkout), and the
-      # CMIP6 folders in data/processed are left out to stay within the 10 GB cache limit.
+      # paths go here (restoring over git-tracked files would clobber the checkout), so the
+      # downloads in data/processed are listed one by one (that folder also holds tracked files).
+      # Keep both lists in step with the sync_onedrive_*() destinations in _targets.R: a stamp
+      # without its file is a cache miss. The CMIP6 folders (~3 GB) are left out to stay within
+      # the 10 GB cache limit.
       - name: Restore OneDrive data
         uses: actions/cache/restore@v4
         with:
@@ -101,6 +104,15 @@ jobs:
             website/images
             website/data
             website/R
+            website/downloads/glm_aed_setup.zip
+            data/processed/ltapi
+            data/processed/lernzmp_stash
+            data/processed/bop_stash
+            data/processed/gcm_ts_df.rds
+            data/processed/rotorua_lakes_area.rds
+            data/processed/rotorua_era5_hourly.csv
+            data/processed/rotorua_era5_hourly_1950-2026.csv
+            data/processed/rotorua_era5_hourly_1988-2024.csv
           key: ${{ runner.os }}-onedrive-${{ github.run_id }}
           restore-keys: |
             ${{ runner.os }}-onedrive-
@@ -131,6 +143,15 @@ jobs:
             website/images
             website/data
             website/R
+            website/downloads/glm_aed_setup.zip
+            data/processed/ltapi
+            data/processed/lernzmp_stash
+            data/processed/bop_stash
+            data/processed/gcm_ts_df.rds
+            data/processed/rotorua_lakes_area.rds
+            data/processed/rotorua_era5_hourly.csv
+            data/processed/rotorua_era5_hourly_1950-2026.csv
+            data/processed/rotorua_era5_hourly_1988-2024.csv
           key: ${{ runner.os }}-onedrive-${{ github.run_id }}
 
       # Quarto freeze (rendered output of unchanged pages). Small, so saved every run; the

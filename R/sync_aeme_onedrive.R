@@ -1,8 +1,54 @@
+# One OneDrive session per R process. Building a session loads the token and,
+# once it has expired, refreshes it against login.microsoftonline.com; doing that
+# for every target made one login request per target in CI, and one of them
+# stalled for curl's full 600 s.
+.od_state <- new.env(parent = emptyenv())
+
+# Network limits for AzureAuth/AzureGraph (both use httr; set per process). A
+# stalled connection (< 1 byte/s for 60 s) or a connection that takes > 30 s to
+# open fails fast and is retried by od_retry(), instead of hanging for 600 s.
+# Large downloads are unaffected: there is no limit on total time.
+od_set_http_limits <- function() {
+  httr::set_config(httr::config(connecttimeout = 30, low_speed_limit = 1,
+                                low_speed_time = 60))
+}
+
+#' Run `expr` up to `tries` times, waiting 5, 15, 45 s between attempts. Each
+#' retry drops the cached session so a broken connection or token is rebuilt.
+od_retry <- function(expr, what, tries = 3) {
+  expr <- substitute(expr)
+  env <- parent.frame()
+  for (i in seq_len(tries)) {
+    res <- tryCatch(eval(expr, env), error = function(e) e)
+    if (!inherits(res, "error")) return(res)
+    if (i == tries) stop(res)
+    wait <- 5 * 3^(i - 1)
+    od_log("OneDrive retry ", i, "/", tries - 1, " in ", wait, " s (", what, "): ",
+           conditionMessage(res))
+    reset_onedrive_session()
+    Sys.sleep(wait)
+  }
+}
+
+#' Forget the cached session; the next get_onedrive_session() builds a new one.
+reset_onedrive_session <- function() {
+  rm(list = ls(.od_state), envir = .od_state)
+  invisible(NULL)
+}
+
 #' Open a Microsoft365R business OneDrive session using the encrypted
 #' Azure token stored in ONEDRIVE_TOKEN_ENCRYPTED / ONEDRIVE_TOKEN_PASSWORD /
 #' ONEDRIVE_TOKEN_HASH env vars (see create_onedrive_token.R for how the
-#' token is produced).
+#' token is produced). The session is cached for the rest of the R process;
+#' AzureGraph refreshes its token by itself when it expires.
 get_onedrive_session <- function() {
+  if (!is.null(.od_state$od)) return(.od_state$od)
+  od_set_http_limits()
+  .od_state$od <- od_new_session()
+  .od_state$od
+}
+
+od_new_session <- function() {
   # Local sessions (no ONEDRIVE_TOKEN_ENCRYPTED): use the cached Microsoft365R login in the AzureR token
   # cache (created once with Microsoft365R::get_business_onedrive(); see create_onedrive_token.R).
   # ONEDRIVE_TOKEN_HASH picks the cached token if several exist.
@@ -21,9 +67,14 @@ get_onedrive_session <- function() {
   key       <- openssl::sha256(charToRaw(Sys.getenv("ONEDRIVE_TOKEN_PASSWORD")))
   token_raw <- openssl::aes_cbc_decrypt(encrypted, key = key, iv = iv)
 
+  # Write the secret's token only when there is no cached copy yet. Once it has
+  # been refreshed, AzureAuth saves the new one under the same hash; overwriting
+  # it with the (expired) secret again would force another refresh in every new
+  # process.
   cache_dir <- AzureAuth::AzureR_dir()
   dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
-  writeBin(token_raw, file.path(cache_dir, Sys.getenv("ONEDRIVE_TOKEN_HASH")))
+  cache_file <- file.path(cache_dir, Sys.getenv("ONEDRIVE_TOKEN_HASH"))
+  if (!file.exists(cache_file)) writeBin(token_raw, cache_file)
 
   token <- AzureAuth::load_azure_token(hash = Sys.getenv("ONEDRIVE_TOKEN_HASH"))
   Microsoft365R::get_business_onedrive(token = token)
@@ -124,15 +175,15 @@ od_write_stamp <- function(src, dest, key) {
 #' the remote content hash matches the last download and `dest` still exists.
 #' Returns `dest`.
 sync_onedrive_file <- function(src, dest) {
-  od <- get_onedrive_session()
-  key <- onedrive_manifest_key(onedrive_manifest(src, od))
+  key <- od_retry(onedrive_manifest_key(onedrive_manifest(src)), paste("check", src))
   if (od_is_current(src, dest, key)) {
     od_log("OneDrive unchanged, skipping download: ", src)
     return(dest)
   }
   od_log("OneDrive downloading: ", src)
   dir.create(dirname(dest), recursive = TRUE, showWarnings = FALSE)
-  od$download_file(src = src, dest = dest, overwrite = TRUE)
+  od_retry(get_onedrive_session()$download_file(src = src, dest = dest, overwrite = TRUE),
+           paste("download", src))
   od_write_stamp(src, dest, key)
   dest
 }
@@ -141,16 +192,16 @@ sync_onedrive_file <- function(src, dest) {
 #' download when the remote manifest hash matches the last download and `dest`
 #' still exists. Returns `dest`.
 sync_onedrive_folder <- function(src, dest) {
-  od <- get_onedrive_session()
-  key <- onedrive_manifest_key(onedrive_manifest(src, od))
+  key <- od_retry(onedrive_manifest_key(onedrive_manifest(src)), paste("check", src))
   if (od_is_current(src, dest, key)) {
     od_log("OneDrive unchanged, skipping download: ", src)
     return(dest)
   }
   od_log("OneDrive downloading: ", src)
   dir.create(dest, recursive = TRUE, showWarnings = FALSE)
-  od$download_folder(src = src, dest = dest, overwrite = TRUE,
-                      recursive = TRUE, parallel = FALSE)
+  od_retry(get_onedrive_session()$download_folder(src = src, dest = dest, overwrite = TRUE,
+                                                  recursive = TRUE, parallel = FALSE),
+           paste("download", src))
   od_write_stamp(src, dest, key)
   dest
 }
