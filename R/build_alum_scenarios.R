@@ -56,7 +56,7 @@ scale_alum_inflows <- function(inflows, scale = 1,
 # daily liquid-alum volume by day of year over hydrological years 2022-2025
 # (2021-07-01 to 2025-06-30, zero-dose days included, so plant downtime is
 # kept). The dose is held as a LOAD (L/day), so the annual tonnes of Al, and so
-# the cost index, do not depend on the climate branch's flow.
+# the dose multiple, do not depend on the climate branch's flow.
 
 #' kg Al per litre of liquid alum (density 1.323 kg/L x 4.263 % Al), as in calc_alum_inflow().
 ALUM_KG_AL_PER_L <- 1.323 * 4.263 / 100
