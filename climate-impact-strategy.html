@@ -84,7 +84,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-302464d6b05a1f56a2e7e5a3c603ecd4.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-497586e0d2c03a13d3eeeb5726b27947.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script src="site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -401,7 +401,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><strong>Weather sequence.</strong> After 2026, each simulated hydrological year (July–June) took the weather, and in the lake model the inflows, of one observed year from 1979–80 to 2025–26 (47 years), resampled as whole years (Wood et al., 2004; Prudhomme and Davies, 2009) so that weather and stream flow stay paired. The resampling was balanced: every 20-year reporting period, and the whole of 2027–2084, holds the observed share of El Niño, La Niña and neutral years (within one year) and a mean catchment rainfall within 1.5 % of the observed mean. This removes rainfall artefacts of ±6–8 % per period that plain random resampling produces, comparable to the GCMs’ projected rain changes. The first year (2026–27) was set to the observed 1982–83, a strong El Niño year, matching the El Niño under way in 2026. The same year sequence drives both the catchment and lake models.</p>
 <p><strong>Historical run, branch point and controls.</strong> Both models first ran once on observed data to 30 June 2026: the lake from July 1979 (spin-up to mid-1989, skill assessed from 1989–90) with observed inflows and the recorded alum dose, and the catchment model from about 1900 to carry the history of land use and groundwater nitrogen. Every scenario started from the models’ saved state on 1 July 2026 and ran continuously to 2084, so the lake’s memory (sediment P, benthic alum, heat) and the catchment’s groundwater lag carry through the century. A control run used the same weather, inflows and dosing with the change factors held at the ensemble-median 2011 level, whose 30-year window is 1997–2026. Results are reported as scenario minus control, which reads as change from the climate of the last 30 years; weather sampling and model drift are identical in both and cancel. A second control held the 2026 level, to show how much of each change had already occurred by 2026. Changes are summarised as means over 2027–2046, 2041–2060 and 2065–2084, annually and by season, following the periods of the national climate projections as far as the runs allow.</p>
 <p><strong>Catchment model and delivery to the lake.</strong> The catchment model was forced in the same way, cell by cell over the 21 VCSN cells of the catchment: VCSN rain with the GCM’s rain ratio and intensity factors, and VCSN Penman potential evapotranspiration (PET) scaled by the change in NIWA’s downscaled PET for the same GCM. Its change in daily flow and nutrient load (scenario ÷ a run with no climate change on the same years) was applied to the observed inflows of each resampled year, so the lake receives the inputs it was calibrated on, changed only by the simulated climate effect. The continuing trend in nitrogen from past land use (legacy N) was added separately from the catchment model’s no-change run. Stream temperature was shifted by a fixed share of the air-temperature change for each stream, from 0.1 for the spring-fed streams to 0.6 for the storm-fed Puarenga, taken from the slope of measured stream temperature against air temperature (BOPRC monitoring, 1992–2025); inflow oxygen (at saturation; Benson and Krause, 1984) and dissolved inorganic carbon (carbonate equilibrium; Plummer and Busenberg, 1982) were recomputed at the new temperature.</p>
-<p><strong>Alum dosing scenarios.</strong> Alum dosing was applied as a separate step between the catchment and lake models: the scenario’s daily dose was added to the delivered Puarenga and Utuhina inflows and reacted with stream P. Every climate branch was therefore paired with every dosing scenario on identical water and nutrient inputs. Doses were held as loads, so each scenario uses the same tonnes of aluminium in every climate; the reference (D1) continues current operation (75.1 t Al a year, the 2021–22 to 2024–25 mean), and cost is reported relative to it. The scenarios cover stopping, reducing, single-stream, phased-out, intermittent, seasonal and increased dosing, and a rule that doses only in years after the lake exceeds the TLI4 target of 4.2.</p>
+<p><strong>Alum dosing scenarios.</strong> Alum dosing was applied as a separate step between the catchment and lake models: the scenario’s daily dose was added to the delivered Puarenga and Utuhina inflows and reacted with stream P. Every climate branch was therefore paired with every dosing scenario on identical water and nutrient inputs. Doses were held as loads, so each scenario uses the same tonnes of aluminium in every climate; the reference (D1) continues current operation (75.1 t Al a year, the 2021–22 to 2024–25 mean), and doses are expressed as multiples of it. Three scenarios were run: no dosing (D0), current dosing (D1) and half the current dose on both streams (D2). Because they differ only in the amount of alum, they define a dose–response curve for each climate branch, from which the benefit of dosing, its curvature and the extra dose each climate needs were read.</p>
 <p><strong>Uncertainty.</strong> The spread was assessed across GCMs and SSPs, about five lake-model parameter sets spanning the calibrated range, a range of alum behaviour (floc settling, binding efficiency, resuspension), and five balanced weather sequences on the control and two branches, which measure natural variability. Variance was partitioned among these sources (Meresa et al., 2022). The physics calibration passed a differential split-sample test (Klemeš, 1986): it transfers between El Niño and La Niña, warm and cool, and wet and dry years no worse than between random sets of years. Future changes in ENSO and a second lake model were not sampled.</p>
 </section>
 <section id="sec-appendix" class="level1" data-number="2">
@@ -913,90 +913,96 @@ Figure&nbsp;2: Delivery tiers: (a) the chain steps each tier includes; (b) an il
 </section>
 <section id="sec-alum" class="level2" data-number="2.6">
 <h2 data-number="2.6" class="anchored" data-anchor-id="sec-alum"><span class="header-section-number">2.6</span> Alum scenarios</h2>
-<p>The alum step (<code>alum_scenario_dose()</code>, then <code>calc_alum_inflow()</code> on the delivered flow and P) writes the lake inflow files. The catchment model runs once per branch, not per branch × dose. The only feedback is D8, whose dose depends on the lake’s TLI4 the year before; it runs in two passes (<code>run_trigger_transient.R</code>). In the historical run the step applies the recorded dose to February 2026 and BAU to June 2026. Detail: <a href="./alum-future-scenarios.html">Future alum dosing scenarios</a>.</p>
+<p>The alum step (<code>alum_scenario_dose()</code>, then <code>calc_alum_inflow()</code> on the delivered flow and P) writes the lake inflow files. The catchment model runs once per branch, not per branch × dose. There is no feedback in the initial scenarios; only the future option D8, whose dose depends on the lake’s TLI4 the year before, would need two passes (<code>run_trigger_transient.R</code>). In the historical run the step applies the recorded dose to February 2026 and BAU to June 2026. Detail: <a href="./alum-future-scenarios.html">Future alum dosing scenarios</a>.</p>
+<p><strong>Initial runs (decided 18 Dec): a three-point dose response.</strong></p>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 15%">
-<col style="width: 15%">
-<col style="width: 20%">
-<col style="width: 20%">
-<col style="width: 15%">
-<col style="width: 15%">
+<col style="width: 17%">
+<col style="width: 17%">
+<col style="width: 23%">
+<col style="width: 23%">
+<col style="width: 17%">
 </colgroup>
 <thead>
 <tr class="header">
 <th>Code</th>
 <th>From 1 Jul 2026</th>
 <th style="text-align: right;">t Al/yr 2027–50</th>
-<th style="text-align: right;">Cost index</th>
+<th style="text-align: right;">Dose (× current)</th>
 <th>Question</th>
-<th>Phase</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>D1</td>
-<td>BAU, both streams as in HY2022–25</td>
-<td style="text-align: right;">75.1</td>
-<td style="text-align: right;">1.00</td>
-<td>Reference</td>
-<td>1</td>
+<td>D0</td>
+<td>No dosing</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td>Size and duration of the legacy response; bottom of the curve</td>
 </tr>
 <tr class="even">
-<td>D0</td>
-<td>Stop</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0</td>
-<td>Size and duration of the legacy response</td>
-<td>1</td>
-</tr>
-<tr class="odd">
 <td>D2</td>
-<td>Half dose</td>
+<td>0.5 × current dosing, both streams</td>
 <td style="text-align: right;">37.5</td>
 <td style="text-align: right;">0.50</td>
-<td>Shape of the dose–response</td>
-<td>1</td>
+<td>Curvature: is the first or the second half of the dose worth more?</td>
 </tr>
-<tr class="even">
+<tr class="odd">
+<td>D1</td>
+<td>Current dosing (BAU, both streams as in HY2022–25)</td>
+<td style="text-align: right;">75.1</td>
+<td style="text-align: right;">1.00</td>
+<td>Reference; top of the curve</td>
+</tr>
+</tbody>
+</table>
+<p>The dose–response is presented to the managers before any other scenario is run. Three points fit a simple curve and test whether it bends, but cannot separate shapes that agree at 0, 0.5 and 1 × or constrain the response above 1 × (<a href="./alum-future-scenarios.html#sec-three-points">detail</a>). If D2 departs strongly from the straight line, one more uniform-scaling run (0.25 × or 0.75 ×) on a few branches is the smallest addition.</p>
+<p><strong>Potential future work (defined and coded, not scheduled).</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 17%">
+<col style="width: 17%">
+<col style="width: 23%">
+<col style="width: 23%">
+<col style="width: 17%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Code</th>
+<th>From 1 Jul 2026</th>
+<th style="text-align: right;">t Al/yr 2027–50</th>
+<th style="text-align: right;">Dose (× current)</th>
+<th>Question</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
 <td>D3</td>
 <td>Utuhina only (Puarenga off, as now)</td>
 <td style="text-align: right;">27.8</td>
 <td style="text-align: right;">0.37</td>
 <td>What the Puarenga plant buys</td>
-<td>1</td>
-</tr>
-<tr class="odd">
-<td>D6</td>
-<td>Linear phase-out by Jun 2032</td>
-<td style="text-align: right;">9.3</td>
-<td style="text-align: right;">0.12</td>
-<td>Can catchment cuts replace alum?</td>
-<td>1</td>
 </tr>
 <tr class="even">
-<td>D8</td>
-<td>BAU in a year after model TLI4 &gt; 4.2, else off</td>
-<td style="text-align: right;">output</td>
-<td style="text-align: right;">output</td>
-<td>Least-cost dosing that holds the target</td>
-<td>1</td>
-</tr>
-<tr class="odd">
 <td>D4</td>
 <td>Puarenga only</td>
 <td style="text-align: right;">47.3</td>
 <td style="text-align: right;">0.63</td>
 <td>What the Utuhina plant buys</td>
-<td>2</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>D5</td>
 <td>Seasonal, Sep–Mar</td>
 <td style="text-align: right;">45.6</td>
 <td style="text-align: right;">0.61</td>
 <td>Does dosing around stratification keep the benefit?</td>
-<td>2</td>
+</tr>
+<tr class="even">
+<td>D6</td>
+<td>Linear phase-out by Jun 2032</td>
+<td style="text-align: right;">9.3</td>
+<td style="text-align: right;">0.12</td>
+<td>Can catchment cuts replace alum?</td>
 </tr>
 <tr class="odd">
 <td>D7</td>
@@ -1004,19 +1010,24 @@ Figure&nbsp;2: Delivery tiers: (a) the chain steps each tier includes; (b) an il
 <td style="text-align: right;">37.6</td>
 <td style="text-align: right;">0.50</td>
 <td>Does the sediment alum pool bridge off years?</td>
-<td>2</td>
 </tr>
 <tr class="even">
+<td>D8</td>
+<td>BAU in a year after model TLI4 &gt; 4.2, else off</td>
+<td style="text-align: right;">output</td>
+<td style="text-align: right;">output</td>
+<td>Lowest dose that holds the target</td>
+</tr>
+<tr class="odd">
 <td>D9</td>
 <td>× 1.5 BAU from Jul 2040</td>
 <td style="text-align: right;">90.7</td>
 <td style="text-align: right;">1.21</td>
-<td>Can more alum offset warming?</td>
-<td>2</td>
+<td>Can more alum offset warming? (extends the curve above 1 ×)</td>
 </tr>
 </tbody>
 </table>
-<p>Doses are loads because the record shows no flow or DRP pacing since about 2014. <strong>D0, D3, D6, D7 and D8 are lower bounds on the harm of reducing alum:</strong> the model misses the 2018–20 Puarenga pause response (simulated TP fell where the lake rose about 14 mg/m³), has no legacy sediment P pool, and recovers benthic alum capacity in about one year where the lake took two.</p>
+<p>Doses are loads because the record shows no flow or DRP pacing since about 2014. <strong>D0 and D2 (and any reduced future option) are lower bounds on the harm of reducing alum, so the dose–response curve is likely too flat at the low end:</strong> the model misses the 2018–20 Puarenga pause response (simulated TP fell where the lake rose about 14 mg/m³), has no legacy sediment P pool, and recovers benthic alum capacity in about one year where the lake took two.</p>
 </section>
 <section id="sec-uncertainty" class="level2" data-number="2.7">
 <h2 data-number="2.7" class="anchored" data-anchor-id="sec-uncertainty"><span class="header-section-number">2.7</span> Uncertainty</h2>
@@ -1131,18 +1142,18 @@ Figure&nbsp;3: Physics skill per hydrological year: accepted m0 (points; orange 
 <td>Annual means and extremes</td>
 </tr>
 <tr class="odd">
-<td>Dose and efficiency</td>
-<td>t Al/yr, cumulative t Al, cost index</td>
-<td>ΔTLI3 and ΔTP per 10 t Al vs D0 along D0 → D3 → D2 → D1 → D9</td>
+<td>Dose response</td>
+<td>t Al/yr, cumulative t Al, dose (× current)</td>
+<td>ΔTLI4, ΔTP, Δchl-a vs D0 at 0.5 × and 1 ×; midpoint departure from linear; benefit per 10 t Al for each half of the dose; extra dose to hold the control’s TLI4</td>
 </tr>
 <tr class="even">
-<td>Timing (D0, D6, D7, D8)</td>
-<td>Years to TLI4 &gt; 4.2 after a stop; time for TP to reach 90 % of its no-alum level</td>
+<td>Timing (D0)</td>
+<td>Years to TLI4 &gt; 4.2 after the stop; time for TP to reach 90 % of its no-alum level</td>
 <td>Per run</td>
 </tr>
 </tbody>
 </table>
-<p>Analysis: (1) historical skill and bias for TLI4 and its terms; (2) scenario − control per period and season: ensemble median, GCM range, sign agreement; (3) signal against the control’s year-to-year spread and the seed spread; (4) variance partitioning (GCM, SSP, alum scenario, member, weather); (5) alum response curves per climate and the extra dose climate demands, with D8 as least-cost reference; (6) attribution by factorial contrasts (lake forcing only, catchment delivery only, both, each under D0 and D1); (7) links from extreme-event indices (<a href="./climate-extreme-events.html">extreme events</a>) to bloom and anoxia days.</p>
+<p>Analysis: (1) historical skill and bias for TLI4 and its terms; (2) scenario − control per period and season: ensemble median, GCM range, sign agreement; (3) signal against the control’s year-to-year spread and the seed spread; (4) variance partitioning (GCM, SSP, alum scenario, member, weather); (5) three-point alum dose–response curves (D0, D2, D1) per climate and the extra dose climate demands; (6) attribution by factorial contrasts (lake forcing only, catchment delivery only, both, each under D0 and D1); (7) links from extreme-event indices (<a href="./climate-extreme-events.html">extreme events</a>) to bloom and anoxia days.</p>
 </section>
 <section id="sec-basis" class="level2" data-number="2.9">
 <h2 data-number="2.9" class="anchored" data-anchor-id="sec-basis"><span class="header-section-number">2.9</span> Published basis</h2>
@@ -1240,22 +1251,22 @@ Figure&nbsp;3: Physics skill per hydrological year: accepted m0 (points; orange 
 </tr>
 <tr class="even">
 <td>P3 Core</td>
-<td>D0, D1, D2, D3, D6, D8 × (control + NorESM2-MM, ACCESS-CM2, one mid-range GCM × SSP245, 370) = 30–42 runs</td>
-<td>The core climate × alum result</td>
+<td>D0, D1, D2 × (control + NorESM2-MM, ACCESS-CM2, one mid-range GCM × SSP245, 370) = 15–21 runs</td>
+<td>Dose–response curve per climate, for the managers</td>
 </tr>
 <tr class="odd">
 <td>P4 Breadth</td>
-<td>D0 and D1 on the remaining branches + <code>nodelta</code></td>
-<td>Full GCM and SSP spread</td>
+<td>D0, D1 and D2 on the remaining branches + <code>nodelta</code></td>
+<td>Full GCM and SSP spread; a dose–response curve for every branch</td>
 </tr>
 <tr class="even">
-<td>P5 Phase-2 alum</td>
-<td>D4, D5, D7, D9 on the P3 branches, if needed</td>
-<td></td>
+<td>P5 Future alum options</td>
+<td>Any of D3–D9 (or an extra 0.25 × / 0.75 × point) on the P3 branches, only if the managers ask after seeing P3</td>
+<td>Not scheduled</td>
 </tr>
 <tr class="odd">
 <td>P6 Uncertainty</td>
-<td>~5 members × D0, D1, D3 on a subset; alum range; FAO-56 PET; structural checks; 5 seeds on control + 2 branches × D0, D1</td>
+<td>~5 members × D0, D1, D2 on a subset; alum range; FAO-56 PET; structural checks; 5 seeds on control + 2 branches × D0, D1</td>
 <td>Robustness and variance partitioning</td>
 </tr>
 </tbody>
@@ -1369,7 +1380,7 @@ Figure&nbsp;3: Physics skill per hydrological year: accepted m0 (points; orange 
 </tr>
 <tr class="even">
 <td>Model understates harm of stopping alum</td>
-<td>D0, D3, D6–D8 reported as lower bounds</td>
+<td>D0 and D2 reported as lower bounds; low end of the dose–response read as too flat</td>
 </tr>
 <tr class="odd">
 <td>Catchment model late</td>
@@ -1418,32 +1429,36 @@ Figure&nbsp;3: Physics skill per hydrological year: accepted m0 (points; orange 
 </thead>
 <tbody>
 <tr class="odd">
+<td>18 Dec</td>
+<td>Alum: initial runs only D0 (none), D1 (current) and D2 (0.5 ×) for a dose–response curve to present to managers, on every branch (P3 and P4); D3–D9 kept as future options</td>
+</tr>
+<tr class="even">
 <td>17 Dec</td>
 <td>Delta reference aligned to 1980–2025; 5 balanced seeds (42, 101, 202, 303, 505); warm pool years left as they are; pool stays at 1979; QDM dropped from production; no extension past 2084; T3 optional</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>16 Dec</td>
 <td>NIWA PETsrad factor (FAO-56 as sensitivity); NZESM dropped, SSP585 set aside (18 branches); control = 2011 delta (1997–2026 climate), <code>control2026</code> on D0/D1, <code>nodelta</code> kept; year map on hydrological years; 20-year portal-style periods</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>18 Dec</td>
 <td>Stream temperature by stream: k × air delta from measured stream temperatures (0.1–0.6), oxygen and DIC recomputed; T1 keeps observed flows and loads</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>15 Dec</td>
 <td>Catchment takes rain and VCSN Penman PET only</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>12 Dec</td>
 <td>HY2027 fixed to HY1983; rain deltas at the lake point; legacy N via T2L</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>11 Dec</td>
 <td>Balanced year map shared by both models</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>8 Dec</td>
-<td>VCSN rain for both models; 30-year sliding window; scenarios end 2084; rain-intensity factor; time slices dropped as runs; relative cost index</td>
+<td>VCSN rain for both models; 30-year sliding window; scenarios end 2084; rain-intensity factor; time slices dropped as runs; dose as a multiple of current dosing</td>
 </tr>
 </tbody>
 </table>
@@ -1472,7 +1487,7 @@ Figure&nbsp;3: Physics skill per hydrological year: accepted m0 (points; orange 
 </tr>
 <tr class="even">
 <td><a href="./alum-future-scenarios.html">Future alum dosing scenarios</a></td>
-<td>Dose record, pacing analysis, D0–D9, D8 method</td>
+<td>Dose record, pacing analysis, the D0–D2 dose response, future options D3–D9 and the D8 method</td>
 </tr>
 <tr class="odd">
 <td><a href="./cmip-impact-modelling-approaches.html">Literature review</a></td>
@@ -2062,7 +2077,7 @@ Figure&nbsp;3: Physics skill per hydrological year: accepted m0 (points; orange 
 <span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>**Catchment model and delivery to the lake.** The catchment model was forced in the same way, cell by cell over the 21 VCSN cells of the catchment: VCSN rain with the GCM's rain ratio and intensity factors, and VCSN Penman potential evapotranspiration (PET) scaled by the change in NIWA's downscaled PET for the same GCM. Its change in daily flow and nutrient load (scenario ÷ a run with no climate change on the same years) was applied to the observed inflows of each resampled year, so the lake receives the inputs it was calibrated on, changed only by the simulated climate effect. The continuing trend in nitrogen from past land use (legacy N) was added separately from the catchment model's no-change run. Stream temperature was shifted by a fixed share of the air-temperature change for each stream, from 0.1 for the spring-fed streams to 0.6 for the storm-fed Puarenga, taken from the slope of measured stream temperature against air temperature (BOPRC monitoring, 1992–2025); inflow oxygen (at saturation; Benson and Krause, 1984) and dissolved inorganic carbon (carbonate equilibrium; Plummer and Busenberg, 1982) were recomputed at the new temperature.</span>
 <span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>**Alum dosing scenarios.** Alum dosing was applied as a separate step between the catchment and lake models: the scenario's daily dose was added to the delivered Puarenga and Utuhina inflows and reacted with stream P. Every climate branch was therefore paired with every dosing scenario on identical water and nutrient inputs. Doses were held as loads, so each scenario uses the same tonnes of aluminium in every climate; the reference (D1) continues current operation (75.1 t Al a year, the 2021–22 to 2024–25 mean), and cost is reported relative to it. The scenarios cover stopping, reducing, single-stream, phased-out, intermittent, seasonal and increased dosing, and a rule that doses only in years after the lake exceeds the TLI4 target of 4.2.</span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>**Alum dosing scenarios.** Alum dosing was applied as a separate step between the catchment and lake models: the scenario's daily dose was added to the delivered Puarenga and Utuhina inflows and reacted with stream P. Every climate branch was therefore paired with every dosing scenario on identical water and nutrient inputs. Doses were held as loads, so each scenario uses the same tonnes of aluminium in every climate; the reference (D1) continues current operation (75.1 t Al a year, the 2021–22 to 2024–25 mean), and doses are expressed as multiples of it. Three scenarios were run: no dosing (D0), current dosing (D1) and half the current dose on both streams (D2). Because they differ only in the amount of alum, they define a dose–response curve for each climate branch, from which the benefit of dosing, its curvature and the extra dose each climate needs were read.</span>
 <span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>**Uncertainty.** The spread was assessed across GCMs and SSPs, about five lake-model parameter sets spanning the calibrated range, a range of alum behaviour (floc settling, binding efficiency, resuspension), and five balanced weather sequences on the control and two branches, which measure natural variability. Variance was partitioned among these sources (Meresa et al., 2022). The physics calibration passed a differential split-sample test (Klemeš, 1986): it transfers between El Niño and La Niña, warm and cool, and wet and dry years no worse than between random sets of years. Future changes in ENSO and a second lake model were not sampled.</span>
 <span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a></span>
@@ -2298,154 +2313,164 @@ Figure&nbsp;3: Physics skill per hydrological year: accepted m0 (points; orange 
 <span id="cb1-283"><a href="#cb1-283" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-284"><a href="#cb1-284" aria-hidden="true" tabindex="-1"></a><span class="fu">## Alum scenarios {#sec-alum}</span></span>
 <span id="cb1-285"><a href="#cb1-285" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-286"><a href="#cb1-286" aria-hidden="true" tabindex="-1"></a>The alum step (<span class="in">`alum_scenario_dose()`</span>, then <span class="in">`calc_alum_inflow()`</span> on the delivered flow and P) writes the lake inflow files. The catchment model runs once per branch, not per branch × dose. The only feedback is D8, whose dose depends on the lake's TLI4 the year before; it runs in two passes (<span class="in">`run_trigger_transient.R`</span>). In the historical run the step applies the recorded dose to February 2026 and BAU to June 2026. Detail: <span class="co">[</span><span class="ot">Future alum dosing scenarios</span><span class="co">](alum-future-scenarios.qmd)</span>.</span>
+<span id="cb1-286"><a href="#cb1-286" aria-hidden="true" tabindex="-1"></a>The alum step (<span class="in">`alum_scenario_dose()`</span>, then <span class="in">`calc_alum_inflow()`</span> on the delivered flow and P) writes the lake inflow files. The catchment model runs once per branch, not per branch × dose. There is no feedback in the initial scenarios; only the future option D8, whose dose depends on the lake's TLI4 the year before, would need two passes (<span class="in">`run_trigger_transient.R`</span>). In the historical run the step applies the recorded dose to February 2026 and BAU to June 2026. Detail: <span class="co">[</span><span class="ot">Future alum dosing scenarios</span><span class="co">](alum-future-scenarios.qmd)</span>.</span>
 <span id="cb1-287"><a href="#cb1-287" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-288"><a href="#cb1-288" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Code <span class="pp">|</span> From 1 Jul 2026 <span class="pp">|</span> t Al/yr 2027–50 <span class="pp">|</span> Cost index <span class="pp">|</span> Question <span class="pp">|</span> Phase <span class="pp">|</span></span>
-<span id="cb1-289"><a href="#cb1-289" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---:|---:|---|---|</span></span>
-<span id="cb1-290"><a href="#cb1-290" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D1 <span class="pp">|</span> BAU, both streams as in HY2022–25 <span class="pp">|</span> 75.1 <span class="pp">|</span> 1.00 <span class="pp">|</span> Reference <span class="pp">|</span> 1 <span class="pp">|</span></span>
-<span id="cb1-291"><a href="#cb1-291" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D0 <span class="pp">|</span> Stop <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span> Size and duration of the legacy response <span class="pp">|</span> 1 <span class="pp">|</span></span>
-<span id="cb1-292"><a href="#cb1-292" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D2 <span class="pp">|</span> Half dose <span class="pp">|</span> 37.5 <span class="pp">|</span> 0.50 <span class="pp">|</span> Shape of the dose–response <span class="pp">|</span> 1 <span class="pp">|</span></span>
-<span id="cb1-293"><a href="#cb1-293" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D3 <span class="pp">|</span> Utuhina only (Puarenga off, as now) <span class="pp">|</span> 27.8 <span class="pp">|</span> 0.37 <span class="pp">|</span> What the Puarenga plant buys <span class="pp">|</span> 1 <span class="pp">|</span></span>
-<span id="cb1-294"><a href="#cb1-294" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D6 <span class="pp">|</span> Linear phase-out by Jun 2032 <span class="pp">|</span> 9.3 <span class="pp">|</span> 0.12 <span class="pp">|</span> Can catchment cuts replace alum? <span class="pp">|</span> 1 <span class="pp">|</span></span>
-<span id="cb1-295"><a href="#cb1-295" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D8 <span class="pp">|</span> BAU in a year after model TLI4 &gt; 4.2, else off <span class="pp">|</span> output <span class="pp">|</span> output <span class="pp">|</span> Least-cost dosing that holds the target <span class="pp">|</span> 1 <span class="pp">|</span></span>
-<span id="cb1-296"><a href="#cb1-296" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D4 <span class="pp">|</span> Puarenga only <span class="pp">|</span> 47.3 <span class="pp">|</span> 0.63 <span class="pp">|</span> What the Utuhina plant buys <span class="pp">|</span> 2 <span class="pp">|</span></span>
-<span id="cb1-297"><a href="#cb1-297" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D5 <span class="pp">|</span> Seasonal, Sep–Mar <span class="pp">|</span> 45.6 <span class="pp">|</span> 0.61 <span class="pp">|</span> Does dosing around stratification keep the benefit? <span class="pp">|</span> 2 <span class="pp">|</span></span>
-<span id="cb1-298"><a href="#cb1-298" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D7 <span class="pp">|</span> 2 years on, 2 off <span class="pp">|</span> 37.6 <span class="pp">|</span> 0.50 <span class="pp">|</span> Does the sediment alum pool bridge off years? <span class="pp">|</span> 2 <span class="pp">|</span></span>
-<span id="cb1-299"><a href="#cb1-299" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D9 <span class="pp">|</span> × 1.5 BAU from Jul 2040 <span class="pp">|</span> 90.7 <span class="pp">|</span> 1.21 <span class="pp">|</span> Can more alum offset warming? <span class="pp">|</span> 2 <span class="pp">|</span></span>
-<span id="cb1-300"><a href="#cb1-300" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-301"><a href="#cb1-301" aria-hidden="true" tabindex="-1"></a>Doses are loads because the record shows no flow or DRP pacing since about 2014. **D0, D3, D6, D7 and D8 are lower bounds on the harm of reducing alum:** the model misses the 2018–20 Puarenga pause response (simulated TP fell where the lake rose about 14 mg/m³), has no legacy sediment P pool, and recovers benthic alum capacity in about one year where the lake took two.</span>
-<span id="cb1-302"><a href="#cb1-302" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-303"><a href="#cb1-303" aria-hidden="true" tabindex="-1"></a><span class="fu">## Uncertainty {#sec-uncertainty}</span></span>
-<span id="cb1-304"><a href="#cb1-304" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-305"><a href="#cb1-305" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Parameter members.** Screen posterior members cheaply (historical run + one branch, D0 and D1) and carry about 5 spanning TLI4 change and the D0 − D1 difference. Only about 11 of 138 varying parameters are physical; add a small physics set if a conclusion depends on physical responses.</span>
-<span id="cb1-306"><a href="#cb1-306" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Alum behaviour:** floc settling 0.3–1.5 m/d, binding efficiency 0.15–1.4 (field to jar test), resuspension on or off.</span>
-<span id="cb1-307"><a href="#cb1-307" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Structural:** temperature dependence of sediment release and mineralisation (<span class="in">`theta_*`</span>), phytoplankton <span class="in">`T_opt`</span>; one lake model only (Simstrat out of scope).</span>
-<span id="cb1-308"><a href="#cb1-308" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Catchment:** its own parameter sets, kept few because each multiplies the lake runs; FAO-56 PET as a sensitivity.</span>
-<span id="cb1-309"><a href="#cb1-309" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Spring-fed stream temperature:** groundwater slowly warms towards the mean annual air temperature, so the springs may respond more than k = 0.1 by late century; test k = 0.5 for Hamurana, Awahou and ungauged slow flow on one or two branches.</span>
-<span id="cb1-310"><a href="#cb1-310" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>[]{#uncert-weather}**Weather sequence:** five balanced year maps (seeds 42, 101, 202, 303, 505: the first five of a fixed list that yield a balanced map; 404 does not) on <span class="in">`control`</span> and 2 branches × D0 and D1, about 30 extra lake runs, with the catchment model on the same seeds. Reported as the spread of scenario − control and used as the natural-variability term (Goderniaux et al., 2011, use 30 series; Meresa et al., 2022, for partitioning).</span>
-<span id="cb1-311"><a href="#cb1-311" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Extremes:** six GCMs suffice for mean change (Martel et al., 2022) but fall below the more than ten AR6 guidance suggests for extremes; report heavy-rain and peak-load changes with their GCM range.</span>
-<span id="cb1-312"><a href="#cb1-312" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-313"><a href="#cb1-313" aria-hidden="true" tabindex="-1"></a>**Differential split-sample test** (Klemeš, 1986; recommended by Mourot et al., 2025). Physics only (stage 1: level, temperature at four depths, stratification, thermocline); the biogeochemistry is still being fitted. 65 parameter sets (m0 plus a Latin hypercube over 11 mixing, light and surface-flux parameters) were scored per hydrological year 2004–2026; picking the best set on one regime and validating on the other was compared with 2000 random splits (<span class="in">`calibration/dsst/`</span>).</span>
-<span id="cb1-314"><a href="#cb1-314" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-315"><a href="#cb1-315" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Split (years) <span class="pp">|</span> Transfer loss, both directions <span class="pp">|</span> Random-split median <span class="pp">|</span> p <span class="pp">|</span></span>
-<span id="cb1-316"><a href="#cb1-316" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
-<span id="cb1-317"><a href="#cb1-317" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> SOI &lt; 0 (10) vs &gt; 0 (13) <span class="pp">|</span> 0.61, 0.28 <span class="pp">|</span> 0.35–0.36 <span class="pp">|</span> 0.14, 0.63 <span class="pp">|</span></span>
-<span id="cb1-318"><a href="#cb1-318" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> La Niña (8) vs rest (15) <span class="pp">|</span> 0.19, 0.48 <span class="pp">|</span> 0.35–0.36 <span class="pp">|</span> 0.70, 0.39 <span class="pp">|</span></span>
-<span id="cb1-319"><a href="#cb1-319" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Warm vs cool half <span class="pp">|</span> 0.35, 0.25 <span class="pp">|</span> 0.34–0.38 <span class="pp">|</span> 0.53, 0.64 <span class="pp">|</span></span>
-<span id="cb1-320"><a href="#cb1-320" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Wet vs dry half <span class="pp">|</span> 0.62, 0.44 <span class="pp">|</span> 0.35 <span class="pp">|</span> 0.18, 0.45 <span class="pp">|</span></span>
+<span id="cb1-288"><a href="#cb1-288" aria-hidden="true" tabindex="-1"></a>**Initial runs (decided 18 Dec): a three-point dose response.**</span>
+<span id="cb1-289"><a href="#cb1-289" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-290"><a href="#cb1-290" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Code <span class="pp">|</span> From 1 Jul 2026 <span class="pp">|</span> t Al/yr 2027–50 <span class="pp">|</span> Dose (× current) <span class="pp">|</span> Question <span class="pp">|</span></span>
+<span id="cb1-291"><a href="#cb1-291" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---:|---:|---|</span></span>
+<span id="cb1-292"><a href="#cb1-292" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D0 <span class="pp">|</span> No dosing <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span> Size and duration of the legacy response; bottom of the curve <span class="pp">|</span></span>
+<span id="cb1-293"><a href="#cb1-293" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D2 <span class="pp">|</span> 0.5 × current dosing, both streams <span class="pp">|</span> 37.5 <span class="pp">|</span> 0.50 <span class="pp">|</span> Curvature: is the first or the second half of the dose worth more? <span class="pp">|</span></span>
+<span id="cb1-294"><a href="#cb1-294" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D1 <span class="pp">|</span> Current dosing (BAU, both streams as in HY2022–25) <span class="pp">|</span> 75.1 <span class="pp">|</span> 1.00 <span class="pp">|</span> Reference; top of the curve <span class="pp">|</span></span>
+<span id="cb1-295"><a href="#cb1-295" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-296"><a href="#cb1-296" aria-hidden="true" tabindex="-1"></a>The dose–response is presented to the managers before any other scenario is run. Three points fit a simple curve and test whether it bends, but cannot separate shapes that agree at 0, 0.5 and 1 × or constrain the response above 1 × (<span class="co">[</span><span class="ot">detail</span><span class="co">](alum-future-scenarios.qmd#sec-three-points)</span>). If D2 departs strongly from the straight line, one more uniform-scaling run (0.25 × or 0.75 ×) on a few branches is the smallest addition.</span>
+<span id="cb1-297"><a href="#cb1-297" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-298"><a href="#cb1-298" aria-hidden="true" tabindex="-1"></a>**Potential future work (defined and coded, not scheduled).**</span>
+<span id="cb1-299"><a href="#cb1-299" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-300"><a href="#cb1-300" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Code <span class="pp">|</span> From 1 Jul 2026 <span class="pp">|</span> t Al/yr 2027–50 <span class="pp">|</span> Dose (× current) <span class="pp">|</span> Question <span class="pp">|</span></span>
+<span id="cb1-301"><a href="#cb1-301" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---:|---:|---|</span></span>
+<span id="cb1-302"><a href="#cb1-302" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D3 <span class="pp">|</span> Utuhina only (Puarenga off, as now) <span class="pp">|</span> 27.8 <span class="pp">|</span> 0.37 <span class="pp">|</span> What the Puarenga plant buys <span class="pp">|</span></span>
+<span id="cb1-303"><a href="#cb1-303" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D4 <span class="pp">|</span> Puarenga only <span class="pp">|</span> 47.3 <span class="pp">|</span> 0.63 <span class="pp">|</span> What the Utuhina plant buys <span class="pp">|</span></span>
+<span id="cb1-304"><a href="#cb1-304" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D5 <span class="pp">|</span> Seasonal, Sep–Mar <span class="pp">|</span> 45.6 <span class="pp">|</span> 0.61 <span class="pp">|</span> Does dosing around stratification keep the benefit? <span class="pp">|</span></span>
+<span id="cb1-305"><a href="#cb1-305" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D6 <span class="pp">|</span> Linear phase-out by Jun 2032 <span class="pp">|</span> 9.3 <span class="pp">|</span> 0.12 <span class="pp">|</span> Can catchment cuts replace alum? <span class="pp">|</span></span>
+<span id="cb1-306"><a href="#cb1-306" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D7 <span class="pp">|</span> 2 years on, 2 off <span class="pp">|</span> 37.6 <span class="pp">|</span> 0.50 <span class="pp">|</span> Does the sediment alum pool bridge off years? <span class="pp">|</span></span>
+<span id="cb1-307"><a href="#cb1-307" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D8 <span class="pp">|</span> BAU in a year after model TLI4 &gt; 4.2, else off <span class="pp">|</span> output <span class="pp">|</span> output <span class="pp">|</span> Lowest dose that holds the target <span class="pp">|</span></span>
+<span id="cb1-308"><a href="#cb1-308" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D9 <span class="pp">|</span> × 1.5 BAU from Jul 2040 <span class="pp">|</span> 90.7 <span class="pp">|</span> 1.21 <span class="pp">|</span> Can more alum offset warming? (extends the curve above 1 ×) <span class="pp">|</span></span>
+<span id="cb1-309"><a href="#cb1-309" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-310"><a href="#cb1-310" aria-hidden="true" tabindex="-1"></a>Doses are loads because the record shows no flow or DRP pacing since about 2014. **D0 and D2 (and any reduced future option) are lower bounds on the harm of reducing alum, so the dose–response curve is likely too flat at the low end:** the model misses the 2018–20 Puarenga pause response (simulated TP fell where the lake rose about 14 mg/m³), has no legacy sediment P pool, and recovers benthic alum capacity in about one year where the lake took two.</span>
+<span id="cb1-311"><a href="#cb1-311" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-312"><a href="#cb1-312" aria-hidden="true" tabindex="-1"></a><span class="fu">## Uncertainty {#sec-uncertainty}</span></span>
+<span id="cb1-313"><a href="#cb1-313" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-314"><a href="#cb1-314" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Parameter members.** Screen posterior members cheaply (historical run + one branch, D0 and D1) and carry about 5 spanning TLI4 change and the D0 − D1 difference. Only about 11 of 138 varying parameters are physical; add a small physics set if a conclusion depends on physical responses.</span>
+<span id="cb1-315"><a href="#cb1-315" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Alum behaviour:** floc settling 0.3–1.5 m/d, binding efficiency 0.15–1.4 (field to jar test), resuspension on or off.</span>
+<span id="cb1-316"><a href="#cb1-316" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Structural:** temperature dependence of sediment release and mineralisation (<span class="in">`theta_*`</span>), phytoplankton <span class="in">`T_opt`</span>; one lake model only (Simstrat out of scope).</span>
+<span id="cb1-317"><a href="#cb1-317" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Catchment:** its own parameter sets, kept few because each multiplies the lake runs; FAO-56 PET as a sensitivity.</span>
+<span id="cb1-318"><a href="#cb1-318" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Spring-fed stream temperature:** groundwater slowly warms towards the mean annual air temperature, so the springs may respond more than k = 0.1 by late century; test k = 0.5 for Hamurana, Awahou and ungauged slow flow on one or two branches.</span>
+<span id="cb1-319"><a href="#cb1-319" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>[]{#uncert-weather}**Weather sequence:** five balanced year maps (seeds 42, 101, 202, 303, 505: the first five of a fixed list that yield a balanced map; 404 does not) on <span class="in">`control`</span> and 2 branches × D0 and D1, about 30 extra lake runs, with the catchment model on the same seeds. Reported as the spread of scenario − control and used as the natural-variability term (Goderniaux et al., 2011, use 30 series; Meresa et al., 2022, for partitioning).</span>
+<span id="cb1-320"><a href="#cb1-320" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Extremes:** six GCMs suffice for mean change (Martel et al., 2022) but fall below the more than ten AR6 guidance suggests for extremes; report heavy-rain and peak-load changes with their GCM range.</span>
 <span id="cb1-321"><a href="#cb1-321" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-322"><a href="#cb1-322" aria-hidden="true" tabindex="-1"></a>No regime split loses more than a random split. The accepted m0 fits warm years at least as well as cool ones (phi 0.73 vs 1.11) and shows no ENSO difference; it fits wet years worse (1.28 vs 0.61, p 0.02), from thermocline bias in 2004, 2011, 2012 and 2017 and too large a level swing. Limits: 23 years, only 2 strong El Niño years, warm years mostly the recent better-observed ones, and selection from a fixed ensemble rather than full recalibration.</span>
+<span id="cb1-322"><a href="#cb1-322" aria-hidden="true" tabindex="-1"></a>**Differential split-sample test** (Klemeš, 1986; recommended by Mourot et al., 2025). Physics only (stage 1: level, temperature at four depths, stratification, thermocline); the biogeochemistry is still being fitted. 65 parameter sets (m0 plus a Latin hypercube over 11 mixing, light and surface-flux parameters) were scored per hydrological year 2004–2026; picking the best set on one regime and validating on the other was compared with 2000 random splits (<span class="in">`calibration/dsst/`</span>).</span>
 <span id="cb1-323"><a href="#cb1-323" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-324"><a href="#cb1-324" aria-hidden="true" tabindex="-1"></a><span class="al">![Physics skill per hydrological year: accepted m0 (points; orange SOI &lt; 0, blue SOI &gt; 0; triangles warm half) and the 10–90 % band of the 65 parameter sets. phi = mean z² of the stage 1 terms.](figures/dsst_physics.png)</span>{#fig-dsst width=100%}</span>
-<span id="cb1-325"><a href="#cb1-325" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-326"><a href="#cb1-326" aria-hidden="true" tabindex="-1"></a><span class="fu">## Metrics and analysis {#sec-metrics}</span></span>
-<span id="cb1-327"><a href="#cb1-327" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-328"><a href="#cb1-328" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Group <span class="pp">|</span> Variables <span class="pp">|</span> Reported as <span class="pp">|</span></span>
-<span id="cb1-329"><a href="#cb1-329" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
-<span id="cb1-330"><a href="#cb1-330" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Trophic state <span class="pp">|</span> <span class="in">`LKE_tli4`</span> (headline), TLI3, the four TLI terms <span class="pp">|</span> Annual (HY) mean, scenario − control, share of years &gt; 4.2 <span class="pp">|</span></span>
-<span id="cb1-331"><a href="#cb1-331" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Nutrients <span class="pp">|</span> TP, TN, FRP, NH4, NO3, surface and bottom <span class="pp">|</span> Annual and seasonal means, TN:TP <span class="pp">|</span></span>
-<span id="cb1-332"><a href="#cb1-332" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Phytoplankton <span class="pp">|</span> Chl-a, cyanobacteria <span class="pp">|</span> Annual mean, days above bloom threshold, timing <span class="pp">|</span></span>
-<span id="cb1-333"><a href="#cb1-333" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Oxygen and stratification <span class="pp">|</span> Bottom O2, anoxic days (&lt; 2 mg/L), stratified days (Δρ &gt; 0.2 kg/m³), Schmidt stability <span class="pp">|</span> Days per year, onset, duration, longest spell <span class="pp">|</span></span>
-<span id="cb1-334"><a href="#cb1-334" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Internal loading <span class="pp">|</span> Benthic P fluxes, alum pools, P budget, Ōhau Channel P export <span class="pp">|</span> t P/yr, internal vs external share <span class="pp">|</span></span>
-<span id="cb1-335"><a href="#cb1-335" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Hydrology <span class="pp">|</span> Level, outflow, evaporation, residence time <span class="pp">|</span> Annual means and extremes <span class="pp">|</span></span>
-<span id="cb1-336"><a href="#cb1-336" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Dose and efficiency <span class="pp">|</span> t Al/yr, cumulative t Al, cost index <span class="pp">|</span> ΔTLI3 and ΔTP per 10 t Al vs D0 along D0 → D3 → D2 → D1 → D9 <span class="pp">|</span></span>
-<span id="cb1-337"><a href="#cb1-337" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Timing (D0, D6, D7, D8) <span class="pp">|</span> Years to TLI4 &gt; 4.2 after a stop; time for TP to reach 90 % of its no-alum level <span class="pp">|</span> Per run <span class="pp">|</span></span>
-<span id="cb1-338"><a href="#cb1-338" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-339"><a href="#cb1-339" aria-hidden="true" tabindex="-1"></a>Analysis: (1) historical skill and bias for TLI4 and its terms; (2) scenario − control per period and season: ensemble median, GCM range, sign agreement; (3) signal against the control's year-to-year spread and the seed spread; (4) variance partitioning (GCM, SSP, alum scenario, member, weather); (5) alum response curves per climate and the extra dose climate demands, with D8 as least-cost reference; (6) attribution by factorial contrasts (lake forcing only, catchment delivery only, both, each under D0 and D1); (7) links from extreme-event indices (<span class="co">[</span><span class="ot">extreme events</span><span class="co">](climate-extreme-events.qmd)</span>) to bloom and anoxia days.</span>
-<span id="cb1-340"><a href="#cb1-340" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-341"><a href="#cb1-341" aria-hidden="true" tabindex="-1"></a><span class="fu">## Published basis {#sec-basis}</span></span>
-<span id="cb1-342"><a href="#cb1-342" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-343"><a href="#cb1-343" aria-hidden="true" tabindex="-1"></a>The design follows published practice; our two additions were kept only after testing against the published alternative. Full comparison on the <span class="co">[</span><span class="ot">review page</span><span class="co">](cmip-impact-modelling-approaches.qmd#sec-support)</span>.</span>
-<span id="cb1-344"><a href="#cb1-344" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-345"><a href="#cb1-345" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Element <span class="pp">|</span> Basis <span class="pp">|</span> Where we differ <span class="pp">|</span></span>
-<span id="cb1-346"><a href="#cb1-346" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
-<span id="cb1-347"><a href="#cb1-347" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Transient change factors on observed weather, with a no-change control <span class="pp">|</span> Goderniaux et al. (2011) <span class="pp">|</span> 30-year sliding window follows each GCM's trajectory instead of pattern scaling; whole real years resampled (Wood et al., 2004; Prudhomme and Davies, 2009) instead of a weather generator, keeping weather and inflows paired <span class="pp">|</span></span>
-<span id="cb1-348"><a href="#cb1-348" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Delta change rather than bias-corrected GCM series <span class="pp">|</span> Bias correction is a leading uncertainty (Meresa et al., 2022; Mourot et al., 2025) <span class="pp">|</span> Recent CMIP6 catchment studies (Jiménez-Navarro et al., 2021; Martel et al., 2022; Meresa et al., 2022; Anand et al., 2024) use bias-corrected time slices, which suit gauged-flow hydrology but not a buoy-calibrated lake with sediment and groundwater memory <span class="pp">|</span></span>
-<span id="cb1-349"><a href="#cb1-349" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Six GCMs from separate centres <span class="pp">|</span> Martel et al. (2022) <span class="pp">|</span> Fewer than AR6 suggests for extremes <span class="pp">|</span></span>
-<span id="cb1-350"><a href="#cb1-350" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Recent baseline, 20-year periods <span class="pp">|</span> Anand et al. (2024); IPCC AR6 <span class="pp">|</span> — <span class="pp">|</span></span>
-<span id="cb1-351"><a href="#cb1-351" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Paired controls on the same weather <span class="pp">|</span> ISIMIP3a counterfactual (Reinecke et al., 2026) <span class="pp">|</span> — <span class="pp">|</span></span>
-<span id="cb1-352"><a href="#cb1-352" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Balanced year map <span class="pp">|</span> Tested against random resampling (@sec-enso) <span class="pp">|</span> Our addition <span class="pp">|</span></span>
-<span id="cb1-353"><a href="#cb1-353" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Rain-intensity factor <span class="pp">|</span> Tested against Yuan et al. (2014) and KNMI (@sec-delta) <span class="pp">|</span> Our addition <span class="pp">|</span></span>
-<span id="cb1-354"><a href="#cb1-354" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Transfer to a changed climate <span class="pp">|</span> Differential split-sample test (Klemeš, 1986) <span class="pp">|</span> Physics only so far <span class="pp">|</span></span>
-<span id="cb1-355"><a href="#cb1-355" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-356"><a href="#cb1-356" aria-hidden="true" tabindex="-1"></a><span class="fu"># Working notes (not for the report) {#sec-working}</span></span>
-<span id="cb1-357"><a href="#cb1-357" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-358"><a href="#cb1-358" aria-hidden="true" tabindex="-1"></a><span class="fu">## Run design</span></span>
-<span id="cb1-359"><a href="#cb1-359" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-360"><a href="#cb1-360" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Phase <span class="pp">|</span> Runs <span class="pp">|</span> Purpose <span class="pp">|</span></span>
-<span id="cb1-361"><a href="#cb1-361" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
-<span id="cb1-362"><a href="#cb1-362" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> P0 Rebuild <span class="pp">|</span> No lake runs <span class="pp">|</span> Close the checklist (@sec-ready); catchment model runs control and branches <span class="pp">|</span></span>
-<span id="cb1-363"><a href="#cb1-363" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> P1 Historical <span class="pp">|</span> Lake 1979–2026 (best member, then screened members); catchment from about 1900 <span class="pp">|</span> Skill from HY1990; saves the 2026 states. **Go / no-go on skill** <span class="pp">|</span></span>
-<span id="cb1-364"><a href="#cb1-364" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> P2 Pilot <span class="pp">|</span> <span class="in">`control`</span>, <span class="in">`control2026`</span> + ACCESS-CM2 SSP370, D1 and D0, catchment-delivered <span class="pp">|</span> End-to-end handover; join checks; time and disk <span class="pp">|</span></span>
-<span id="cb1-365"><a href="#cb1-365" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> P3 Core <span class="pp">|</span> D0, D1, D2, D3, D6, D8 × (control + NorESM2-MM, ACCESS-CM2, one mid-range GCM × SSP245, 370) = 30–42 runs <span class="pp">|</span> The core climate × alum result <span class="pp">|</span></span>
-<span id="cb1-366"><a href="#cb1-366" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> P4 Breadth <span class="pp">|</span> D0 and D1 on the remaining branches + <span class="in">`nodelta`</span> <span class="pp">|</span> Full GCM and SSP spread <span class="pp">|</span></span>
-<span id="cb1-367"><a href="#cb1-367" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> P5 Phase-2 alum <span class="pp">|</span> D4, D5, D7, D9 on the P3 branches, if needed <span class="pp">|</span> <span class="pp">|</span></span>
-<span id="cb1-368"><a href="#cb1-368" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> P6 Uncertainty <span class="pp">|</span> ~5 members × D0, D1, D3 on a subset; alum range; FAO-56 PET; structural checks; 5 seeds on control + 2 branches × D0, D1 <span class="pp">|</span> Robustness and variance partitioning <span class="pp">|</span></span>
-<span id="cb1-369"><a href="#cb1-369" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-370"><a href="#cb1-370" aria-hidden="true" tabindex="-1"></a>Run with <span class="in">`calibration/transient/run_ensemble.ps1`</span> (resumable, capped concurrency; a branch must never run twice at once). About 11.6 GB of temporary <span class="in">`output.nc`</span> per run makes **disk the limit**; write full output with <span class="in">`AEME::write_aeme_parquet()`</span> before cleanup. Run time not yet recorded: time P1 and P2 before sizing P3.</span>
-<span id="cb1-371"><a href="#cb1-371" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-372"><a href="#cb1-372" aria-hidden="true" tabindex="-1"></a>Pilot runs on the old setup (step-3 model, rain-scaled inflows, no-delta control) showed robust warming and deoxygenation (ACCESS-CM2 SSP585 2070–99: +3.8 °C surface, +15 anoxic days a year) and a chl-a increase of uncertain size; numbers will change. See <span class="co">[</span><span class="ot">Pilot transient runs</span><span class="co">](transient-lake-runs.qmd)</span>.</span>
-<span id="cb1-373"><a href="#cb1-373" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-374"><a href="#cb1-374" aria-hidden="true" tabindex="-1"></a><span class="fu">## Before production runs {#sec-ready}</span></span>
-<span id="cb1-375"><a href="#cb1-375" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-376"><a href="#cb1-376" aria-hidden="true" tabindex="-1"></a>State on 17 December 2026. The forcing side is built and tested: VCSN rain, deltas on the 1980–2025 reference, rain-intensity factors, balanced year map, all controls and the hourly lake met for 21 branches, catchment hand-off with the PETsrad factor; <span class="in">`tests/test_transient_deltas.R`</span> and <span class="in">`tests/test_join_checks.R`</span> pass. Lake-runner rows keep their 7 December state.</span>
-<span id="cb1-377"><a href="#cb1-377" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-378"><a href="#cb1-378" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> # <span class="pp">|</span> To do <span class="pp">|</span> Waits on <span class="pp">|</span></span>
-<span id="cb1-379"><a href="#cb1-379" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
-<span id="cb1-380"><a href="#cb1-380" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 1 <span class="pp">|</span> **Calibrated model.** Finish staged28 (stage 3), point <span class="in">`transient_base()`</span> / <span class="in">`transient_params()`</span> at it, rebuild posterior members; confirm TP, TN and Secchi/Kd fit for TLI4 <span class="pp">|</span> Stage 3 go-ahead <span class="pp">|</span></span>
-<span id="cb1-381"><a href="#cb1-381" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2 <span class="pp">|</span> **Inflows.** Runner to PC10 no-alum inflows (to June 2026); <span class="in">`build_transient_inflows()`</span> must fail rather than substitute a random year <span class="pp">|</span> — <span class="pp">|</span></span>
-<span id="cb1-382"><a href="#cb1-382" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 3 <span class="pp">|</span> **Historical runner and branch point.** 1979–2026 on observed data, save GLM restart, start scenarios from it; drop <span class="in">`SPIN_DAYS`</span>; add an annual-rain check (×1000 at the AEME boundary) <span class="pp">|</span> 2 <span class="pp">|</span></span>
-<span id="cb1-383"><a href="#cb1-383" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 4 <span class="pp">|</span> **Join checks 2–4** scripted and run on P1–P2 <span class="pp">|</span> 3 <span class="pp">|</span></span>
-<span id="cb1-384"><a href="#cb1-384" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2b <span class="pp">|</span> **T1 options in the runner.** Source <span class="in">`R/stream_temperature.R`</span> and call <span class="in">`build_transient_inflows()`</span> with <span class="in">`stream_k = stream_temp_k()`</span> and <span class="in">`scale_flow = FALSE`</span> (built and tested 18 Dec; the runner scripts are not on this machine) <span class="pp">|</span> 2 <span class="pp">|</span></span>
-<span id="cb1-385"><a href="#cb1-385" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 5 <span class="pp">|</span> **Alum step** as a separate function after delivery, replacing the dose inside <span class="in">`build_transient_inflows()`</span> <span class="pp">|</span> — <span class="pp">|</span></span>
-<span id="cb1-386"><a href="#cb1-386" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 6 <span class="pp">|</span> **Metrics.** <span class="in">`is_stratified()`</span> in <span class="in">`R/transient_metrics.R`</span>; TLI4 inputs, P budget, benthic fluxes, Ōhau P export <span class="pp">|</span> — <span class="pp">|</span></span>
-<span id="cb1-387"><a href="#cb1-387" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 7 <span class="pp">|</span> **Catchment hand-off format** (<span class="in">`data/processed/catchment_climate/`</span>, target <span class="in">`catchment_climate_handoff`</span>) <span class="pp">|</span> Catchment modellers <span class="pp">|</span></span>
-<span id="cb1-388"><a href="#cb1-388" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 8 <span class="pp">|</span> **Catchment historical run** from about 1900 to 30 June 2026, state saved <span class="pp">|</span> Catchment modellers <span class="pp">|</span></span>
-<span id="cb1-389"><a href="#cb1-389" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 9 <span class="pp">|</span> **Delivery** from catchment ratios in <span class="in">`build_transient_inflows()`</span> <span class="pp">|</span> 7, 8 <span class="pp">|</span></span>
-<span id="cb1-390"><a href="#cb1-390" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 10 <span class="pp">|</span> **Ratio vs direct delivery test:** keep ratios on PC10 inflows only if the catchment historical run is biased against PC10 enough to matter (flow, TP, TN by season and in storms) <span class="pp">|</span> 8 <span class="pp">|</span></span>
-<span id="cb1-391"><a href="#cb1-391" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 11 <span class="pp">|</span> **DSST for the biogeochemistry** once stage 2 is accepted <span class="pp">|</span> 1 <span class="pp">|</span></span>
-<span id="cb1-392"><a href="#cb1-392" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 12 <span class="pp">|</span> Recompute the PET-by-2084 figures on the 1980–2025 reference <span class="pp">|</span> — <span class="pp">|</span></span>
-<span id="cb1-393"><a href="#cb1-393" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-394"><a href="#cb1-394" aria-hidden="true" tabindex="-1"></a>**To ask the catchment modellers:** when control and branch runs will be ready; which inflows are covered and how ungauged inflow is scaled; start date, land-use and N-loss history, and whether the pre-VCSN reconstruction suits; gauge timing per source year; whether annual AET follows the PET factor or is held at calibrated land-use amounts (if held, scale them by the annual PET factor).</span>
-<span id="cb1-395"><a href="#cb1-395" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-396"><a href="#cb1-396" aria-hidden="true" tabindex="-1"></a><span class="fu">## Risks</span></span>
-<span id="cb1-397"><a href="#cb1-397" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-398"><a href="#cb1-398" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Risk <span class="pp">|</span> Handling <span class="pp">|</span></span>
-<span id="cb1-399"><a href="#cb1-399" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
-<span id="cb1-400"><a href="#cb1-400" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Weak calibration of chl-a seasonality, TP, TN <span class="pp">|</span> Report scenario − control and historical skill; never absolute TLI4 as a forecast <span class="pp">|</span></span>
-<span id="cb1-401"><a href="#cb1-401" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Model understates harm of stopping alum <span class="pp">|</span> D0, D3, D6–D8 reported as lower bounds <span class="pp">|</span></span>
-<span id="cb1-402"><a href="#cb1-402" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Catchment model late <span class="pp">|</span> Run on T1 inflows and label as in-lake effect only; never use pilot rain-ratio inflows for results <span class="pp">|</span></span>
-<span id="cb1-403"><a href="#cb1-403" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Catchment and lake forcing drift apart <span class="pp">|</span> One source for year map and deltas; check day-matched rain before every batch <span class="pp">|</span></span>
-<span id="cb1-404"><a href="#cb1-404" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Catchment AET ignores PET change <span class="pp">|</span> Confirm with the modellers; scale land-use AET by the PET factor if needed <span class="pp">|</span></span>
-<span id="cb1-405"><a href="#cb1-405" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Ratios unstable at low flow <span class="pp">|</span> Floor or smooth; report how often it binds <span class="pp">|</span></span>
-<span id="cb1-406"><a href="#cb1-406" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Groundwater response unfinished by 2084 <span class="pp">|</span> Report 2065–84 as still lagging <span class="pp">|</span></span>
-<span id="cb1-407"><a href="#cb1-407" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Unsampled: future ENSO, second lake model <span class="pp">|</span> State in the report <span class="pp">|</span></span>
-<span id="cb1-408"><a href="#cb1-408" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Disk and run time <span class="pp">|</span> Time the pilot; limit concurrency by disk; skip finished runs on restart <span class="pp">|</span></span>
-<span id="cb1-409"><a href="#cb1-409" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-410"><a href="#cb1-410" aria-hidden="true" tabindex="-1"></a><span class="fu">## Decisions</span></span>
-<span id="cb1-411"><a href="#cb1-411" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-412"><a href="#cb1-412" aria-hidden="true" tabindex="-1"></a>**Open:** headline TLI4 metric: annual TLI4 against 4.2, or the 3-year rolling mean BOPRC reports (D8 supports <span class="in">`TRIGGER_WINDOW=3`</span>)?</span>
-<span id="cb1-413"><a href="#cb1-413" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-414"><a href="#cb1-414" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Date <span class="pp">|</span> Settled <span class="pp">|</span></span>
-<span id="cb1-415"><a href="#cb1-415" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
-<span id="cb1-416"><a href="#cb1-416" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 17 Dec <span class="pp">|</span> Delta reference aligned to 1980–2025; 5 balanced seeds (42, 101, 202, 303, 505); warm pool years left as they are; pool stays at 1979; QDM dropped from production; no extension past 2084; T3 optional <span class="pp">|</span></span>
-<span id="cb1-417"><a href="#cb1-417" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 16 Dec <span class="pp">|</span> NIWA PETsrad factor (FAO-56 as sensitivity); NZESM dropped, SSP585 set aside (18 branches); control = 2011 delta (1997–2026 climate), <span class="in">`control2026`</span> on D0/D1, <span class="in">`nodelta`</span> kept; year map on hydrological years; 20-year portal-style periods <span class="pp">|</span></span>
-<span id="cb1-418"><a href="#cb1-418" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 18 Dec <span class="pp">|</span> Stream temperature by stream: k × air delta from measured stream temperatures (0.1–0.6), oxygen and DIC recomputed; T1 keeps observed flows and loads <span class="pp">|</span></span>
-<span id="cb1-419"><a href="#cb1-419" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 15 Dec <span class="pp">|</span> Catchment takes rain and VCSN Penman PET only <span class="pp">|</span></span>
-<span id="cb1-420"><a href="#cb1-420" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 12 Dec <span class="pp">|</span> HY2027 fixed to HY1983; rain deltas at the lake point; legacy N via T2L <span class="pp">|</span></span>
-<span id="cb1-421"><a href="#cb1-421" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 11 Dec <span class="pp">|</span> Balanced year map shared by both models <span class="pp">|</span></span>
-<span id="cb1-422"><a href="#cb1-422" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 8 Dec <span class="pp">|</span> VCSN rain for both models; 30-year sliding window; scenarios end 2084; rain-intensity factor; time slices dropped as runs; relative cost index <span class="pp">|</span></span>
-<span id="cb1-423"><a href="#cb1-423" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-424"><a href="#cb1-424" aria-hidden="true" tabindex="-1"></a><span class="fu">## Supporting pages {#sec-pages}</span></span>
-<span id="cb1-425"><a href="#cb1-425" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-426"><a href="#cb1-426" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Page <span class="pp">|</span> Holds <span class="pp">|</span></span>
-<span id="cb1-427"><a href="#cb1-427" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
-<span id="cb1-428"><a href="#cb1-428" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="co">[</span><span class="ot">Method: scenario meteorology</span><span class="co">](climate-scenario-workflow.qmd)</span> <span class="pp">|</span> ERA5 bias correction, delta factors, disaggregation, forcing targets <span class="pp">|</span></span>
-<span id="cb1-429"><a href="#cb1-429" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="co">[</span><span class="ot">Forcing method comparison</span><span class="co">](forcing-method-comparison.qmd)</span> <span class="pp">|</span> Delta change vs QDM, year × month deltas <span class="pp">|</span></span>
-<span id="cb1-430"><a href="#cb1-430" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="co">[</span><span class="ot">Pilot transient runs</span><span class="co">](transient-lake-runs.qmd)</span> <span class="pp">|</span> Run driver, inflow builder, pilot results on the old setup <span class="pp">|</span></span>
-<span id="cb1-431"><a href="#cb1-431" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="co">[</span><span class="ot">Future alum dosing scenarios</span><span class="co">](alum-future-scenarios.qmd)</span> <span class="pp">|</span> Dose record, pacing analysis, D0–D9, D8 method <span class="pp">|</span></span>
-<span id="cb1-432"><a href="#cb1-432" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="co">[</span><span class="ot">Literature review</span><span class="co">](cmip-impact-modelling-approaches.qmd)</span> <span class="pp">|</span> CMIP impact methods and how this design answers them <span class="pp">|</span></span>
-<span id="cb1-433"><a href="#cb1-433" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="co">[</span><span class="ot">Extreme events</span><span class="co">](climate-extreme-events.qmd)</span> <span class="pp">|</span> Storm and heatwave indices <span class="pp">|</span></span>
+<span id="cb1-324"><a href="#cb1-324" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Split (years) <span class="pp">|</span> Transfer loss, both directions <span class="pp">|</span> Random-split median <span class="pp">|</span> p <span class="pp">|</span></span>
+<span id="cb1-325"><a href="#cb1-325" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
+<span id="cb1-326"><a href="#cb1-326" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> SOI &lt; 0 (10) vs &gt; 0 (13) <span class="pp">|</span> 0.61, 0.28 <span class="pp">|</span> 0.35–0.36 <span class="pp">|</span> 0.14, 0.63 <span class="pp">|</span></span>
+<span id="cb1-327"><a href="#cb1-327" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> La Niña (8) vs rest (15) <span class="pp">|</span> 0.19, 0.48 <span class="pp">|</span> 0.35–0.36 <span class="pp">|</span> 0.70, 0.39 <span class="pp">|</span></span>
+<span id="cb1-328"><a href="#cb1-328" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Warm vs cool half <span class="pp">|</span> 0.35, 0.25 <span class="pp">|</span> 0.34–0.38 <span class="pp">|</span> 0.53, 0.64 <span class="pp">|</span></span>
+<span id="cb1-329"><a href="#cb1-329" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Wet vs dry half <span class="pp">|</span> 0.62, 0.44 <span class="pp">|</span> 0.35 <span class="pp">|</span> 0.18, 0.45 <span class="pp">|</span></span>
+<span id="cb1-330"><a href="#cb1-330" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-331"><a href="#cb1-331" aria-hidden="true" tabindex="-1"></a>No regime split loses more than a random split. The accepted m0 fits warm years at least as well as cool ones (phi 0.73 vs 1.11) and shows no ENSO difference; it fits wet years worse (1.28 vs 0.61, p 0.02), from thermocline bias in 2004, 2011, 2012 and 2017 and too large a level swing. Limits: 23 years, only 2 strong El Niño years, warm years mostly the recent better-observed ones, and selection from a fixed ensemble rather than full recalibration.</span>
+<span id="cb1-332"><a href="#cb1-332" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-333"><a href="#cb1-333" aria-hidden="true" tabindex="-1"></a><span class="al">![Physics skill per hydrological year: accepted m0 (points; orange SOI &lt; 0, blue SOI &gt; 0; triangles warm half) and the 10–90 % band of the 65 parameter sets. phi = mean z² of the stage 1 terms.](figures/dsst_physics.png)</span>{#fig-dsst width=100%}</span>
+<span id="cb1-334"><a href="#cb1-334" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-335"><a href="#cb1-335" aria-hidden="true" tabindex="-1"></a><span class="fu">## Metrics and analysis {#sec-metrics}</span></span>
+<span id="cb1-336"><a href="#cb1-336" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-337"><a href="#cb1-337" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Group <span class="pp">|</span> Variables <span class="pp">|</span> Reported as <span class="pp">|</span></span>
+<span id="cb1-338"><a href="#cb1-338" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb1-339"><a href="#cb1-339" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Trophic state <span class="pp">|</span> <span class="in">`LKE_tli4`</span> (headline), TLI3, the four TLI terms <span class="pp">|</span> Annual (HY) mean, scenario − control, share of years &gt; 4.2 <span class="pp">|</span></span>
+<span id="cb1-340"><a href="#cb1-340" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Nutrients <span class="pp">|</span> TP, TN, FRP, NH4, NO3, surface and bottom <span class="pp">|</span> Annual and seasonal means, TN:TP <span class="pp">|</span></span>
+<span id="cb1-341"><a href="#cb1-341" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Phytoplankton <span class="pp">|</span> Chl-a, cyanobacteria <span class="pp">|</span> Annual mean, days above bloom threshold, timing <span class="pp">|</span></span>
+<span id="cb1-342"><a href="#cb1-342" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Oxygen and stratification <span class="pp">|</span> Bottom O2, anoxic days (&lt; 2 mg/L), stratified days (Δρ &gt; 0.2 kg/m³), Schmidt stability <span class="pp">|</span> Days per year, onset, duration, longest spell <span class="pp">|</span></span>
+<span id="cb1-343"><a href="#cb1-343" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Internal loading <span class="pp">|</span> Benthic P fluxes, alum pools, P budget, Ōhau Channel P export <span class="pp">|</span> t P/yr, internal vs external share <span class="pp">|</span></span>
+<span id="cb1-344"><a href="#cb1-344" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Hydrology <span class="pp">|</span> Level, outflow, evaporation, residence time <span class="pp">|</span> Annual means and extremes <span class="pp">|</span></span>
+<span id="cb1-345"><a href="#cb1-345" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Dose response <span class="pp">|</span> t Al/yr, cumulative t Al, dose (× current) <span class="pp">|</span> ΔTLI4, ΔTP, Δchl-a vs D0 at 0.5 × and 1 ×; midpoint departure from linear; benefit per 10 t Al for each half of the dose; extra dose to hold the control's TLI4 <span class="pp">|</span></span>
+<span id="cb1-346"><a href="#cb1-346" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Timing (D0) <span class="pp">|</span> Years to TLI4 &gt; 4.2 after the stop; time for TP to reach 90 % of its no-alum level <span class="pp">|</span> Per run <span class="pp">|</span></span>
+<span id="cb1-347"><a href="#cb1-347" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-348"><a href="#cb1-348" aria-hidden="true" tabindex="-1"></a>Analysis: (1) historical skill and bias for TLI4 and its terms; (2) scenario − control per period and season: ensemble median, GCM range, sign agreement; (3) signal against the control's year-to-year spread and the seed spread; (4) variance partitioning (GCM, SSP, alum scenario, member, weather); (5) three-point alum dose–response curves (D0, D2, D1) per climate and the extra dose climate demands; (6) attribution by factorial contrasts (lake forcing only, catchment delivery only, both, each under D0 and D1); (7) links from extreme-event indices (<span class="co">[</span><span class="ot">extreme events</span><span class="co">](climate-extreme-events.qmd)</span>) to bloom and anoxia days.</span>
+<span id="cb1-349"><a href="#cb1-349" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-350"><a href="#cb1-350" aria-hidden="true" tabindex="-1"></a><span class="fu">## Published basis {#sec-basis}</span></span>
+<span id="cb1-351"><a href="#cb1-351" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-352"><a href="#cb1-352" aria-hidden="true" tabindex="-1"></a>The design follows published practice; our two additions were kept only after testing against the published alternative. Full comparison on the <span class="co">[</span><span class="ot">review page</span><span class="co">](cmip-impact-modelling-approaches.qmd#sec-support)</span>.</span>
+<span id="cb1-353"><a href="#cb1-353" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-354"><a href="#cb1-354" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Element <span class="pp">|</span> Basis <span class="pp">|</span> Where we differ <span class="pp">|</span></span>
+<span id="cb1-355"><a href="#cb1-355" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb1-356"><a href="#cb1-356" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Transient change factors on observed weather, with a no-change control <span class="pp">|</span> Goderniaux et al. (2011) <span class="pp">|</span> 30-year sliding window follows each GCM's trajectory instead of pattern scaling; whole real years resampled (Wood et al., 2004; Prudhomme and Davies, 2009) instead of a weather generator, keeping weather and inflows paired <span class="pp">|</span></span>
+<span id="cb1-357"><a href="#cb1-357" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Delta change rather than bias-corrected GCM series <span class="pp">|</span> Bias correction is a leading uncertainty (Meresa et al., 2022; Mourot et al., 2025) <span class="pp">|</span> Recent CMIP6 catchment studies (Jiménez-Navarro et al., 2021; Martel et al., 2022; Meresa et al., 2022; Anand et al., 2024) use bias-corrected time slices, which suit gauged-flow hydrology but not a buoy-calibrated lake with sediment and groundwater memory <span class="pp">|</span></span>
+<span id="cb1-358"><a href="#cb1-358" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Six GCMs from separate centres <span class="pp">|</span> Martel et al. (2022) <span class="pp">|</span> Fewer than AR6 suggests for extremes <span class="pp">|</span></span>
+<span id="cb1-359"><a href="#cb1-359" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Recent baseline, 20-year periods <span class="pp">|</span> Anand et al. (2024); IPCC AR6 <span class="pp">|</span> — <span class="pp">|</span></span>
+<span id="cb1-360"><a href="#cb1-360" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Paired controls on the same weather <span class="pp">|</span> ISIMIP3a counterfactual (Reinecke et al., 2026) <span class="pp">|</span> — <span class="pp">|</span></span>
+<span id="cb1-361"><a href="#cb1-361" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Balanced year map <span class="pp">|</span> Tested against random resampling (@sec-enso) <span class="pp">|</span> Our addition <span class="pp">|</span></span>
+<span id="cb1-362"><a href="#cb1-362" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Rain-intensity factor <span class="pp">|</span> Tested against Yuan et al. (2014) and KNMI (@sec-delta) <span class="pp">|</span> Our addition <span class="pp">|</span></span>
+<span id="cb1-363"><a href="#cb1-363" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Transfer to a changed climate <span class="pp">|</span> Differential split-sample test (Klemeš, 1986) <span class="pp">|</span> Physics only so far <span class="pp">|</span></span>
+<span id="cb1-364"><a href="#cb1-364" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-365"><a href="#cb1-365" aria-hidden="true" tabindex="-1"></a><span class="fu"># Working notes (not for the report) {#sec-working}</span></span>
+<span id="cb1-366"><a href="#cb1-366" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-367"><a href="#cb1-367" aria-hidden="true" tabindex="-1"></a><span class="fu">## Run design</span></span>
+<span id="cb1-368"><a href="#cb1-368" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-369"><a href="#cb1-369" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Phase <span class="pp">|</span> Runs <span class="pp">|</span> Purpose <span class="pp">|</span></span>
+<span id="cb1-370"><a href="#cb1-370" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb1-371"><a href="#cb1-371" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> P0 Rebuild <span class="pp">|</span> No lake runs <span class="pp">|</span> Close the checklist (@sec-ready); catchment model runs control and branches <span class="pp">|</span></span>
+<span id="cb1-372"><a href="#cb1-372" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> P1 Historical <span class="pp">|</span> Lake 1979–2026 (best member, then screened members); catchment from about 1900 <span class="pp">|</span> Skill from HY1990; saves the 2026 states. **Go / no-go on skill** <span class="pp">|</span></span>
+<span id="cb1-373"><a href="#cb1-373" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> P2 Pilot <span class="pp">|</span> <span class="in">`control`</span>, <span class="in">`control2026`</span> + ACCESS-CM2 SSP370, D1 and D0, catchment-delivered <span class="pp">|</span> End-to-end handover; join checks; time and disk <span class="pp">|</span></span>
+<span id="cb1-374"><a href="#cb1-374" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> P3 Core <span class="pp">|</span> D0, D1, D2 × (control + NorESM2-MM, ACCESS-CM2, one mid-range GCM × SSP245, 370) = 15–21 runs <span class="pp">|</span> Dose–response curve per climate, for the managers <span class="pp">|</span></span>
+<span id="cb1-375"><a href="#cb1-375" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> P4 Breadth <span class="pp">|</span> D0, D1 and D2 on the remaining branches + <span class="in">`nodelta`</span> <span class="pp">|</span> Full GCM and SSP spread; a dose–response curve for every branch <span class="pp">|</span></span>
+<span id="cb1-376"><a href="#cb1-376" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> P5 Future alum options <span class="pp">|</span> Any of D3–D9 (or an extra 0.25 × / 0.75 × point) on the P3 branches, only if the managers ask after seeing P3 <span class="pp">|</span> Not scheduled <span class="pp">|</span></span>
+<span id="cb1-377"><a href="#cb1-377" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> P6 Uncertainty <span class="pp">|</span> ~5 members × D0, D1, D2 on a subset; alum range; FAO-56 PET; structural checks; 5 seeds on control + 2 branches × D0, D1 <span class="pp">|</span> Robustness and variance partitioning <span class="pp">|</span></span>
+<span id="cb1-378"><a href="#cb1-378" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-379"><a href="#cb1-379" aria-hidden="true" tabindex="-1"></a>Run with <span class="in">`calibration/transient/run_ensemble.ps1`</span> (resumable, capped concurrency; a branch must never run twice at once). About 11.6 GB of temporary <span class="in">`output.nc`</span> per run makes **disk the limit**; write full output with <span class="in">`AEME::write_aeme_parquet()`</span> before cleanup. Run time not yet recorded: time P1 and P2 before sizing P3.</span>
+<span id="cb1-380"><a href="#cb1-380" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-381"><a href="#cb1-381" aria-hidden="true" tabindex="-1"></a>Pilot runs on the old setup (step-3 model, rain-scaled inflows, no-delta control) showed robust warming and deoxygenation (ACCESS-CM2 SSP585 2070–99: +3.8 °C surface, +15 anoxic days a year) and a chl-a increase of uncertain size; numbers will change. See <span class="co">[</span><span class="ot">Pilot transient runs</span><span class="co">](transient-lake-runs.qmd)</span>.</span>
+<span id="cb1-382"><a href="#cb1-382" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-383"><a href="#cb1-383" aria-hidden="true" tabindex="-1"></a><span class="fu">## Before production runs {#sec-ready}</span></span>
+<span id="cb1-384"><a href="#cb1-384" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-385"><a href="#cb1-385" aria-hidden="true" tabindex="-1"></a>State on 17 December 2026. The forcing side is built and tested: VCSN rain, deltas on the 1980–2025 reference, rain-intensity factors, balanced year map, all controls and the hourly lake met for 21 branches, catchment hand-off with the PETsrad factor; <span class="in">`tests/test_transient_deltas.R`</span> and <span class="in">`tests/test_join_checks.R`</span> pass. Lake-runner rows keep their 7 December state.</span>
+<span id="cb1-386"><a href="#cb1-386" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-387"><a href="#cb1-387" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> # <span class="pp">|</span> To do <span class="pp">|</span> Waits on <span class="pp">|</span></span>
+<span id="cb1-388"><a href="#cb1-388" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb1-389"><a href="#cb1-389" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 1 <span class="pp">|</span> **Calibrated model.** Finish staged28 (stage 3), point <span class="in">`transient_base()`</span> / <span class="in">`transient_params()`</span> at it, rebuild posterior members; confirm TP, TN and Secchi/Kd fit for TLI4 <span class="pp">|</span> Stage 3 go-ahead <span class="pp">|</span></span>
+<span id="cb1-390"><a href="#cb1-390" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2 <span class="pp">|</span> **Inflows.** Runner to PC10 no-alum inflows (to June 2026); <span class="in">`build_transient_inflows()`</span> must fail rather than substitute a random year <span class="pp">|</span> — <span class="pp">|</span></span>
+<span id="cb1-391"><a href="#cb1-391" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 3 <span class="pp">|</span> **Historical runner and branch point.** 1979–2026 on observed data, save GLM restart, start scenarios from it; drop <span class="in">`SPIN_DAYS`</span>; add an annual-rain check (×1000 at the AEME boundary) <span class="pp">|</span> 2 <span class="pp">|</span></span>
+<span id="cb1-392"><a href="#cb1-392" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 4 <span class="pp">|</span> **Join checks 2–4** scripted and run on P1–P2 <span class="pp">|</span> 3 <span class="pp">|</span></span>
+<span id="cb1-393"><a href="#cb1-393" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2b <span class="pp">|</span> **T1 options in the runner.** Source <span class="in">`R/stream_temperature.R`</span> and call <span class="in">`build_transient_inflows()`</span> with <span class="in">`stream_k = stream_temp_k()`</span> and <span class="in">`scale_flow = FALSE`</span> (built and tested 18 Dec; the runner scripts are not on this machine) <span class="pp">|</span> 2 <span class="pp">|</span></span>
+<span id="cb1-394"><a href="#cb1-394" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 5 <span class="pp">|</span> **Alum step** as a separate function after delivery, replacing the dose inside <span class="in">`build_transient_inflows()`</span> <span class="pp">|</span> — <span class="pp">|</span></span>
+<span id="cb1-395"><a href="#cb1-395" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 6 <span class="pp">|</span> **Metrics.** <span class="in">`is_stratified()`</span> in <span class="in">`R/transient_metrics.R`</span>; TLI4 inputs, P budget, benthic fluxes, Ōhau P export <span class="pp">|</span> — <span class="pp">|</span></span>
+<span id="cb1-396"><a href="#cb1-396" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 7 <span class="pp">|</span> **Catchment hand-off format** (<span class="in">`data/processed/catchment_climate/`</span>, target <span class="in">`catchment_climate_handoff`</span>) <span class="pp">|</span> Catchment modellers <span class="pp">|</span></span>
+<span id="cb1-397"><a href="#cb1-397" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 8 <span class="pp">|</span> **Catchment historical run** from about 1900 to 30 June 2026, state saved <span class="pp">|</span> Catchment modellers <span class="pp">|</span></span>
+<span id="cb1-398"><a href="#cb1-398" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 9 <span class="pp">|</span> **Delivery** from catchment ratios in <span class="in">`build_transient_inflows()`</span> <span class="pp">|</span> 7, 8 <span class="pp">|</span></span>
+<span id="cb1-399"><a href="#cb1-399" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 10 <span class="pp">|</span> **Ratio vs direct delivery test:** keep ratios on PC10 inflows only if the catchment historical run is biased against PC10 enough to matter (flow, TP, TN by season and in storms) <span class="pp">|</span> 8 <span class="pp">|</span></span>
+<span id="cb1-400"><a href="#cb1-400" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 11 <span class="pp">|</span> **DSST for the biogeochemistry** once stage 2 is accepted <span class="pp">|</span> 1 <span class="pp">|</span></span>
+<span id="cb1-401"><a href="#cb1-401" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 12 <span class="pp">|</span> Recompute the PET-by-2084 figures on the 1980–2025 reference <span class="pp">|</span> — <span class="pp">|</span></span>
+<span id="cb1-402"><a href="#cb1-402" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-403"><a href="#cb1-403" aria-hidden="true" tabindex="-1"></a>**To ask the catchment modellers:** when control and branch runs will be ready; which inflows are covered and how ungauged inflow is scaled; start date, land-use and N-loss history, and whether the pre-VCSN reconstruction suits; gauge timing per source year; whether annual AET follows the PET factor or is held at calibrated land-use amounts (if held, scale them by the annual PET factor).</span>
+<span id="cb1-404"><a href="#cb1-404" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-405"><a href="#cb1-405" aria-hidden="true" tabindex="-1"></a><span class="fu">## Risks</span></span>
+<span id="cb1-406"><a href="#cb1-406" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-407"><a href="#cb1-407" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Risk <span class="pp">|</span> Handling <span class="pp">|</span></span>
+<span id="cb1-408"><a href="#cb1-408" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb1-409"><a href="#cb1-409" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Weak calibration of chl-a seasonality, TP, TN <span class="pp">|</span> Report scenario − control and historical skill; never absolute TLI4 as a forecast <span class="pp">|</span></span>
+<span id="cb1-410"><a href="#cb1-410" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Model understates harm of stopping alum <span class="pp">|</span> D0 and D2 reported as lower bounds; low end of the dose–response read as too flat <span class="pp">|</span></span>
+<span id="cb1-411"><a href="#cb1-411" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Catchment model late <span class="pp">|</span> Run on T1 inflows and label as in-lake effect only; never use pilot rain-ratio inflows for results <span class="pp">|</span></span>
+<span id="cb1-412"><a href="#cb1-412" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Catchment and lake forcing drift apart <span class="pp">|</span> One source for year map and deltas; check day-matched rain before every batch <span class="pp">|</span></span>
+<span id="cb1-413"><a href="#cb1-413" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Catchment AET ignores PET change <span class="pp">|</span> Confirm with the modellers; scale land-use AET by the PET factor if needed <span class="pp">|</span></span>
+<span id="cb1-414"><a href="#cb1-414" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Ratios unstable at low flow <span class="pp">|</span> Floor or smooth; report how often it binds <span class="pp">|</span></span>
+<span id="cb1-415"><a href="#cb1-415" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Groundwater response unfinished by 2084 <span class="pp">|</span> Report 2065–84 as still lagging <span class="pp">|</span></span>
+<span id="cb1-416"><a href="#cb1-416" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Unsampled: future ENSO, second lake model <span class="pp">|</span> State in the report <span class="pp">|</span></span>
+<span id="cb1-417"><a href="#cb1-417" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Disk and run time <span class="pp">|</span> Time the pilot; limit concurrency by disk; skip finished runs on restart <span class="pp">|</span></span>
+<span id="cb1-418"><a href="#cb1-418" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-419"><a href="#cb1-419" aria-hidden="true" tabindex="-1"></a><span class="fu">## Decisions</span></span>
+<span id="cb1-420"><a href="#cb1-420" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-421"><a href="#cb1-421" aria-hidden="true" tabindex="-1"></a>**Open:** headline TLI4 metric: annual TLI4 against 4.2, or the 3-year rolling mean BOPRC reports (D8 supports <span class="in">`TRIGGER_WINDOW=3`</span>)?</span>
+<span id="cb1-422"><a href="#cb1-422" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-423"><a href="#cb1-423" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Date <span class="pp">|</span> Settled <span class="pp">|</span></span>
+<span id="cb1-424"><a href="#cb1-424" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb1-425"><a href="#cb1-425" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 18 Dec <span class="pp">|</span> Alum: initial runs only D0 (none), D1 (current) and D2 (0.5 ×) for a dose–response curve to present to managers, on every branch (P3 and P4); D3–D9 kept as future options <span class="pp">|</span></span>
+<span id="cb1-426"><a href="#cb1-426" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 17 Dec <span class="pp">|</span> Delta reference aligned to 1980–2025; 5 balanced seeds (42, 101, 202, 303, 505); warm pool years left as they are; pool stays at 1979; QDM dropped from production; no extension past 2084; T3 optional <span class="pp">|</span></span>
+<span id="cb1-427"><a href="#cb1-427" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 16 Dec <span class="pp">|</span> NIWA PETsrad factor (FAO-56 as sensitivity); NZESM dropped, SSP585 set aside (18 branches); control = 2011 delta (1997–2026 climate), <span class="in">`control2026`</span> on D0/D1, <span class="in">`nodelta`</span> kept; year map on hydrological years; 20-year portal-style periods <span class="pp">|</span></span>
+<span id="cb1-428"><a href="#cb1-428" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 18 Dec <span class="pp">|</span> Stream temperature by stream: k × air delta from measured stream temperatures (0.1–0.6), oxygen and DIC recomputed; T1 keeps observed flows and loads <span class="pp">|</span></span>
+<span id="cb1-429"><a href="#cb1-429" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 15 Dec <span class="pp">|</span> Catchment takes rain and VCSN Penman PET only <span class="pp">|</span></span>
+<span id="cb1-430"><a href="#cb1-430" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 12 Dec <span class="pp">|</span> HY2027 fixed to HY1983; rain deltas at the lake point; legacy N via T2L <span class="pp">|</span></span>
+<span id="cb1-431"><a href="#cb1-431" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 11 Dec <span class="pp">|</span> Balanced year map shared by both models <span class="pp">|</span></span>
+<span id="cb1-432"><a href="#cb1-432" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 8 Dec <span class="pp">|</span> VCSN rain for both models; 30-year sliding window; scenarios end 2084; rain-intensity factor; time slices dropped as runs; dose as a multiple of current dosing <span class="pp">|</span></span>
+<span id="cb1-433"><a href="#cb1-433" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-434"><a href="#cb1-434" aria-hidden="true" tabindex="-1"></a><span class="fu">## Supporting pages {#sec-pages}</span></span>
+<span id="cb1-435"><a href="#cb1-435" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-436"><a href="#cb1-436" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Page <span class="pp">|</span> Holds <span class="pp">|</span></span>
+<span id="cb1-437"><a href="#cb1-437" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb1-438"><a href="#cb1-438" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="co">[</span><span class="ot">Method: scenario meteorology</span><span class="co">](climate-scenario-workflow.qmd)</span> <span class="pp">|</span> ERA5 bias correction, delta factors, disaggregation, forcing targets <span class="pp">|</span></span>
+<span id="cb1-439"><a href="#cb1-439" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="co">[</span><span class="ot">Forcing method comparison</span><span class="co">](forcing-method-comparison.qmd)</span> <span class="pp">|</span> Delta change vs QDM, year × month deltas <span class="pp">|</span></span>
+<span id="cb1-440"><a href="#cb1-440" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="co">[</span><span class="ot">Pilot transient runs</span><span class="co">](transient-lake-runs.qmd)</span> <span class="pp">|</span> Run driver, inflow builder, pilot results on the old setup <span class="pp">|</span></span>
+<span id="cb1-441"><a href="#cb1-441" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="co">[</span><span class="ot">Future alum dosing scenarios</span><span class="co">](alum-future-scenarios.qmd)</span> <span class="pp">|</span> Dose record, pacing analysis, the D0–D2 dose response, future options D3–D9 and the D8 method <span class="pp">|</span></span>
+<span id="cb1-442"><a href="#cb1-442" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="co">[</span><span class="ot">Literature review</span><span class="co">](cmip-impact-modelling-approaches.qmd)</span> <span class="pp">|</span> CMIP impact methods and how this design answers them <span class="pp">|</span></span>
+<span id="cb1-443"><a href="#cb1-443" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="co">[</span><span class="ot">Extreme events</span><span class="co">](climate-extreme-events.qmd)</span> <span class="pp">|</span> Storm and heatwave indices <span class="pp">|</span></span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
