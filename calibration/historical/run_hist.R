@@ -9,7 +9,7 @@ args <- commandArgs(TRUE); wk <- as.integer(args[1]); nw <- as.integer(args[2])
 src <- Sys.getenv("HIST_SRC", "calibration/step2s/runs"); basef <- Sys.getenv("HIST_BASE", "calibration/alum/stream/base_Q50.rds"); nmem <- as.integer(Sys.getenv("HIST_N", "20")); tg <- Sys.getenv("HIST_TAG", "s")
 outdir <- file.path("calibration", "historical", paste0("out_", tg)); dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
 suppressPackageStartupMessages({library(AEME); library(dplyr)})
-if (nzchar(Sys.getenv("HIST_GLM_EXEC"))) options(AEME.glm_exec = Sys.getenv("HIST_GLM_EXEC"))   # optional: run with a specific GLM executable
+if (nzchar(Sys.getenv("HIST_GLM_EXEC"))) options(AEME.glm_exec = Sys.getenv("HIST_GLM_EXEC")) else if (nzchar(Sys.getenv("GLM_EXE_VERSION"))) { source("R/glm_exe.R"); glm_exe() }   # optional: a specific GLM executable (path, or a logged build via GLM_EXE_VERSION)
 cat("GLM exe:", AEME::glm_exe_path(), "\n")
 x <- readRDS(file.path(src, "step2_ies.rds")); h <- x$hist[[length(x$hist)]]; tab <- x$tab; vary <- x$vary
 val <- function(u, r) if (identical(r$scale, "log") && r$min * r$max > 0) { lo <- log(min(abs(r$min), abs(r$max))); hi <- log(max(abs(r$min), abs(r$max))); sign(r$min) * exp(lo + u * (hi - lo)) } else r$min + u * (r$max - r$min)   # as in step2_ies.R

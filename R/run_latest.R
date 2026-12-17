@@ -1,13 +1,16 @@
 # Run the latest baseline locally from a "latest" folder (the OneDrive layout in R/latest_helpers.R) and write the parquet output back into it.
 #   Rscript R/run_latest.R [latest_dir]      default: onedrive_mirror/rotorua-pc10/latest   (a folder synced from OneDrive works the same way)
-# Steps: copy setup/ into a run folder, apply parameters.csv, run GLM with latest/exe/glm.exe, write output/ (parquet) and drop output.nc (about 7 GB).
+# Steps: copy setup/ into a run folder, apply parameters.csv, run GLM (build from metadata.json glm_exe_version, else latest/exe/glm.exe), write output/ (parquet) and drop output.nc (about 7 GB).
 # Env: RUN_KEEP_NC=1 keeps output.nc in the run folder. RUN_REUSE_NC=1 (with RUN_MINUTES, the original model run time) skips the model run and writes the output from the run folder's
 #   existing output.nc (e.g. after a failure while writing the parquet).
 .libPaths(c(.libPaths(), "C:/Users/mooret/AppData/Local/R/win-library/4.5"))
 suppressPackageStartupMessages(library(AEME)); source("R/latest_helpers.R")
 args <- commandArgs(TRUE); latest <- normalizePath(if (length(args)) args[1] else "onedrive_mirror/rotorua-pc10/latest", mustWork = TRUE)
 work <- normalizePath(Sys.getenv("RUN_WORK", "calibration/all_stage/work_latest"), mustWork = FALSE); lake_dir <- file.path(work, "LID11133_rotorua", "glm_aed")
-exe <- file.path(latest, "exe", "glm.exe"); stopifnot(file.exists(exe), dir.exists(file.path(latest, "setup")))
+# GLM build: the logged build named in metadata.json (glm_exe_version, see R/glm_exe.R; GLM_EXE_VERSION overrides), else the folder's own exe/
+meta <- jsonlite::read_json(file.path(latest, "metadata.json"))
+exe <- if (!is.null(meta$glm_exe_version) || nzchar(Sys.getenv("GLM_EXE_VERSION"))) { source("R/glm_exe.R"); as.character(glm_exe(meta$glm_exe_version)) } else file.path(latest, "exe", "glm.exe")
+stopifnot(file.exists(exe), dir.exists(file.path(latest, "setup")))
 options(AEME.glm_exec = exe)
 
 REUSE <- Sys.getenv("RUN_REUSE_NC") == "1"

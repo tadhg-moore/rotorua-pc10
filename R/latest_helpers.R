@@ -4,7 +4,8 @@
 #   setup/            GLM-AED namelist directory of the calibrated baseline (glm4.nml, plots.nml, aed/, bcs/)
 #   aeme.rds          Aeme object with the inputs and all observations (baseline, no scenarios)
 #   parameters.csv    calibrated parameters in AEME format (applied on top of setup/ by run_latest.R)
-#   exe/              GLM-AED executable and DLLs (+ BUILD_INFO.txt)
+#   exe/              GLM-AED executable and DLLs (+ BUILD_INFO.txt); superseded by the build log in rotorua-pc10/exe (R/glm_exe.R):
+#                     metadata.json glm_exe_version names the logged build, and run_latest.R uses it when present
 #   metadata.json     what the setup is (parameter source, exporter, git commit, period, executable)
 #   output/           parquet output of the last run (written by run_latest.R)
 
