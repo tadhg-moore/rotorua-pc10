@@ -188,6 +188,15 @@ list(
     cue = if (identical(Sys.getenv("CI"), "true")) tar_cue(mode = "always") else tar_cue(mode = "never"),
     deployment = "main"
   ),
+  # Lake viewer data (website/lake-viewer/data/bundle.js, ~1 MB, rebuilt often from the local climate x alum
+  # runs by R/export_lake_viewer.R): never committed; export_lake_viewer(push = TRUE) or push_assets.R uploads it.
+  tar_target(
+    website_assets_lake_viewer_dir,
+    sync_onedrive_folder("rotorua-pc10/website_assets/lake-viewer", here::here("website", "lake-viewer", "data")),
+    format = "file",
+    cue = if (identical(Sys.getenv("CI"), "true")) tar_cue(mode = "always") else tar_cue(mode = "never"),
+    deployment = "main"
+  ),
   # NZFSS 2026 deck figures and the pptx download (website/figures/nzfss-*.png etc., listed in website/.gitignore): same idea, pushed by push_assets.R
   tar_target(
     website_assets_figures_dir,

@@ -103,6 +103,7 @@ jobs:
             website/bin
             website/images
             website/data
+            website/lake-viewer/data
             website/R
             website/downloads/glm_aed_setup.zip
             data/processed/ltapi
@@ -142,6 +143,7 @@ jobs:
             website/bin
             website/images
             website/data
+            website/lake-viewer/data
             website/R
             website/downloads/glm_aed_setup.zip
             data/processed/ltapi
@@ -175,6 +177,15 @@ jobs:
           mkdir -p website/_site/climate-viewer
           cp -r website/climate-viewer/. website/_site/climate-viewer/
           ls -R website/_site/climate-viewer | head -30
+
+      # Same for the lake viewer. Its data/bundle.js is not in git: the website_assets_lake_viewer_dir
+      # target downloaded it from OneDrive in the targets step. A missing bundle warns rather than blocking the deploy.
+      - name: Copy lake viewer into the site
+        run: |
+          test -s website/lake-viewer/data/bundle.js || echo "::warning::lake viewer data/bundle.js missing (OneDrive sync); the page will show a load message"
+          mkdir -p website/_site/lake-viewer
+          cp -r website/lake-viewer/. website/_site/lake-viewer/
+          ls -lR website/_site/lake-viewer | head -20
 
       - name: Save Quarto freeze
         if: ${{ !cancelled() }}

@@ -1,4 +1,4 @@
-# Push website/images, website/data and website/figures to OneDrive (rotorua-pc10/website_assets) so the
+# Push website/images, website/data, website/figures and website/lake-viewer/data to OneDrive (rotorua-pc10/website_assets) so the
 # {targets} pipeline can sync them for the site build. Run after regenerating report
 # outputs (e.g. calibration/07_export_report_data.R), from the repository root:
 #   Rscript website/scripts/push_assets.R
@@ -17,8 +17,9 @@ if (!use_local) {
   odb <- get_onedrive_session()
 }
 
-for (d in c("images", "data", "figures")) {
-  from <- file.path("website", d)
+for (d in c("images", "data", "figures", "lake-viewer")) {
+  # lake-viewer: website/lake-viewer/data/bundle.js (R/export_lake_viewer.R) -> website_assets/lake-viewer
+  from <- if (d == "lake-viewer") file.path("website", "lake-viewer", "data") else file.path("website", d)
   # data/processed is produced by the pipeline itself, not an asset
   files <- list.files(from, recursive = TRUE, all.files = FALSE)
   if (d == "data") files <- files[!startsWith(files, "processed/")]
