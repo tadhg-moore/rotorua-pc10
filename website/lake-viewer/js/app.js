@@ -105,7 +105,7 @@
   const nice = (lo, hi, n = 5) => { if (!(hi > lo)) { hi = lo + 1; lo = lo - 1; } const st = Math.pow(10, Math.floor(Math.log10((hi - lo) / n))), e = [1, 2, 2.5, 5, 10].map(x => x * st).find(x => (hi - lo) / x <= n);
     const out = []; for (let v = Math.ceil(lo / e) * e; v <= hi + e * 1e-9; v += e) out.push(+v.toFixed(10)); return out; };
   function chart(box, o) {
-    const W = o.w || 360, H = o.h || 200, ml = 40, mr = 10, mt = 8, mb = 22;
+    const W = o.w || 360, H = o.h || 200, ml = o.ylab ? 54 : 40, mr = 10, mt = 8, mb = o.xlab ? 40 : 22;
     const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": o.label || "" });
     const X = x => ml + (x - o.x[0]) / (o.x[1] - o.x[0]) * (W - ml - mr), Y = y => mt + (1 - (y - o.y[0]) / (o.y[1] - o.y[0])) * (H - mt - mb);
     for (const b of o.bands || []) svg.append(sv("rect", { x: X(b[0]), y: mt, width: X(b[1]) - X(b[0]), height: H - mt - mb, class: "band" + (b[2] ? " on" : "") }));
@@ -121,7 +121,8 @@
       if (s.dash) path.setAttribute("stroke-dasharray", s.dash); if (s.tip) path.dataset.tip = s.tip; svg.append(path);
       if (s.ends) for (const p of pts) { const c = sv("circle", { cx: X(p[0]), cy: Y(p[1]), r: s.ends, fill: s.color, "fill-opacity": s.op ?? 1 }); if (s.tip) c.dataset.tip = s.tip; svg.append(c); }
     }
-    if (o.ylab) { const t = sv("text", { x: 2, y: mt - 0, "text-anchor": "start" }); t.textContent = ""; svg.append(t); }
+    if (o.ylab) { const cy = mt + (H - mt - mb) / 2, t = sv("text", { x: 11, y: cy, "text-anchor": "middle", transform: `rotate(-90 11 ${cy})`, class: "axlab" }); t.textContent = o.ylab; svg.append(t); }
+    if (o.xlab) { const t = sv("text", { x: ml + (W - ml - mr) / 2, y: H - 4, "text-anchor": "middle", class: "axlab" }); t.textContent = o.xlab; svg.append(t); }
     box.innerHTML = ""; box.append(svg);
   }
   const extent = (arrs, pad = 0.06) => { const v = arrs.flat().filter(ok); let lo = Math.min(...v), hi = Math.max(...v); const d = (hi - lo) || Math.abs(hi) * 0.1 || 1; return [lo - d * pad, hi + d * pad]; };
@@ -278,41 +279,45 @@
     const xs = [["D0", 0], ["D2", 0.5], ["D1", 1]];
     const branches = [...meta.ssps.flatMap(s => meta.gcms.map(g => [`${g}_${s}`, s, g]))];
     const ser = [], allv = [];
-    for (const [b, s, g] of branches) { const pts = xs.map(([d, x]) => [x, runVal(rid(b, d), m, p, se)]); allv.push(pts.map(q => q[1]));
-      ser.push({ pts, color: SSP[s][2], w: 1.2, op: .55, ends: 2.5, tip: `${g} ${SSP[s][0]}: ${pts.map(q => fmt(q[1], m, false)).join(" → ")} ${u}` }); }
-    const cpts = xs.map(([d, x]) => [x, runVal(rid("control", d), m, p, se)]); allv.push(cpts.map(q => q[1]));
-    const target = cpts[2][1];
-    ser.push({ pts: [[0, target], [1, target]], color: "#000", w: 1.2, dash: "5 4", tip: `Current dosing, no further warming: ${fmt(target, m, false)} ${u}` });
-    ser.push({ pts: cpts, color: "#000", w: 3, ends: 4, tip: `Control: ${cpts.map(q => fmt(q[1], m, false)).join(" → ")} ${u}` });
-    for (const s of meta.ssps) { const pts = xs.map(([d, x]) => [x, median(meta.gcms.map(g => runVal(rid(`${g}_${s}`, d), m, p, se)))]);
-      ser.push({ pts, color: SSP[s][2], w: 3.2, ends: 4, tip: `Median ${SSP[s][0]}: ${pts.map(q => fmt(q[1], m, false)).join(" → ")} ${u}` }); }
-    const [a, b] = extent(allv); const yt = nice(a, b, 5);
-    chart($("#dose-chart"), { w: 460, h: 300, x: [-0.06, 1.06], y: [Math.min(a, yt[0]), Math.max(b, yt.at(-1))], yt,
-      xt: [[0, "None"], [0.5, "Half"], [1, "Current"]], series: ser, label: "Dose-response" });
-    $("#dose-note").innerHTML = `${MK[m].label} (${u}), ${SEA[se][0].toLowerCase()}, ${p.replace("-", "–")}. Thick lines: median of six models for ${meta.ssps.map(s => `<span style="color:${SSP[s][2]};font-weight:600">${SSP[s][0]}</span>`).join(", ")}; black: control. Dose on the x axis is a multiple of current (HY2022–25) dosing. Only three doses were run, so the lines between them are straight by construction.`;
+    // everything is an anomaly from the control run at current dosing (no further warming), so zero = today's level
+    const target = runVal(rid("control", "D1"), m, p, se), an = v => ok(v) ? v - target : v;
+    for (const [b, s, g] of branches) { const pts = xs.map(([d, x]) => [x, an(runVal(rid(b, d), m, p, se))]); allv.push(pts.map(q => q[1]));
+      ser.push({ pts, color: SSP[s][2], w: 1.2, op: .55, ends: 2.5, tip: `${g} ${SSP[s][0]}: ${pts.map(q => fmt(q[1], m, true)).join(" → ")} ${u}` }); }
+    const cpts = xs.map(([d, x]) => [x, an(runVal(rid("control", d), m, p, se))]); allv.push(cpts.map(q => q[1]));
+    ser.push({ pts: [[0, 0], [1, 0]], color: "#000", w: 1.2, dash: "5 4", tip: `Current dosing, no further warming (reference): 0` });
+    ser.push({ pts: cpts, color: "#000", w: 3, ends: 4, tip: `Control: ${cpts.map(q => fmt(q[1], m, true)).join(" → ")} ${u}` });
+    for (const s of meta.ssps) { const pts = xs.map(([d, x]) => [x, an(median(meta.gcms.map(g => runVal(rid(`${g}_${s}`, d), m, p, se))))]);
+      ser.push({ pts, color: SSP[s][2], w: 3.2, ends: 4, tip: `Median ${SSP[s][0]}: ${pts.map(q => fmt(q[1], m, true)).join(" → ")} ${u}` }); }
+    $("#dose-note").innerHTML = `Change in ${lc(MK[m].label)} (${u}) from the control run at current dosing, ${SEA[se][0].toLowerCase()}, ${p.replace("-", "–")}. Thick lines: median of six models for ${meta.ssps.map(s => `<span style="color:${SSP[s][2]};font-weight:600">${SSP[s][0]}</span>`).join(", ")}; black: control (so its height is the effect of alum alone). Dose on the x axis is a multiple of current (HY2022–25) dosing. Only three doses were run, so the lines between them are straight by construction.`;
 
-    // benefit vs warming: x = lake surface warming at current dosing; y = D0 - D1 (or D1 - D0 for lower-is-worse)
-    const sgn = LOWER_WORSE.has(m) ? -1 : 1, dots = [];
+    // second chart: x = lake surface warming at current dosing; y = change when alum is stopped (no dosing minus current), same branch
+    const sgn = LOWER_WORSE.has(m) ? -1 : 1;
     const warm = b => runVal(rid(b, "D1"), "surf_temp", p, "Annual") - runVal(rid("control", "D1"), "surf_temp", p, "Annual");
-    const ben = b => sgn * (runVal(rid(b, "D0"), m, p, se) - runVal(rid(b, "D1"), m, p, se));
+    const ben = b => runVal(rid(b, "D0"), m, p, se) - runVal(rid(b, "D1"), m, p, se);
     const cb = ben("control");
     const bs = branches.map(([b, s, g]) => [warm(b), ben(b), s, g]);
-    const ss = meta.ssps.map(s => ({ pts: bs.filter(q => q[2] === s).map(q => [q[0], q[1], q[3]]), color: SSP[s][2], dots: true, r: 4.5, tip: q => `${q[2]} ${SSP[s][0]}: +${q[0].toFixed(2)} °C, benefit ${fmt(q[1], m, false)} ${u}` }));
-    ss.push({ pts: [[0, cb, "Control"]], color: "#000", dots: true, r: 5, tip: q => `Control: benefit ${fmt(q[1], m, false)} ${u}` });
+    const ss = meta.ssps.map(s => ({ pts: bs.filter(q => q[2] === s).map(q => [q[0], q[1], q[3]]), color: SSP[s][2], dots: true, r: 4.5, tip: q => `${q[2]} ${SSP[s][0]}: +${q[0].toFixed(2)} °C, change ${fmt(q[1], m, true)} ${u}` }));
+    ss.push({ pts: [[0, cb, "Control"]], color: "#000", dots: true, r: 5, tip: q => `Control: change ${fmt(q[1], m, true)} ${u}` });
     const wx = [0, ...bs.map(q => q[0])], wy = [cb, ...bs.map(q => q[1])];
-    const [xa, xb] = extent([wx]), [ya, yb] = extent([wy]); const yt2 = nice(Math.min(0, ya), yb, 4), xt2 = nice(Math.min(0, xa), xb, 4);
-    chart($("#ben-chart"), { w: 360, h: 260, x: [Math.min(xa, xt2[0], 0), Math.max(xb, xt2.at(-1))], y: [Math.min(0, ya, yt2[0]), Math.max(yb, yt2.at(-1))], yt: yt2, zero: true,
-      xt: xt2.map(t => [t, (t > 0 ? "+" : "") + t + (t === xt2.at(-1) ? " °C" : "")]), series: ss, label: "Alum benefit against warming" });
-    $("#ben-note").textContent = `Benefit of current dosing = ${LOWER_WORSE.has(m) ? "current minus no dosing" : "no dosing minus current dosing"} (${u}; above zero = alum helps), against how much warmer the lake surface is than the control in ${p.replace("-", "–")}. One dot per climate run.`;
+    const [xa, xb] = extent([wx]), xt2 = nice(Math.min(0, xa), xb, 4);
+    // both charts share one y axis (same measure, same units, same range)
+    const [ya, yb] = extent([...allv, wy, [0]]), yt = nice(ya, yb, 5), yr = [Math.min(ya, yt[0]), Math.max(yb, yt.at(-1))];
+    const mshort = MK[m].label.replace(/ \(.*$/, ""), ylab = `Change in ${lc(mshort)} (${u})`;
+    chart($("#dose-chart"), { w: 450, h: 300, x: [-0.06, 1.06], y: yr, yt, zero: true, ylab, xlab: "Alum dose (multiple of current dosing)",
+      xt: [[0, "None"], [0.5, "Half"], [1, "Current"]], series: ser, label: "Dose-response" });
+    chart($("#ben-chart"), { w: 360, h: 300, x: [Math.min(xa, xt2[0], 0), Math.max(xb, xt2.at(-1))], y: yr, yt, zero: true, ylab, xlab: "Lake surface warming vs control (°C)",
+      xt: xt2.map(t => [t, (t > 0 ? "+" : "") + t]), series: ss, label: "Effect of stopping alum against warming" });
+    $("#ben-note").textContent = `Change in ${lc(mshort)} (${u}) when alum is stopped (no dosing minus current dosing, same climate run), against how much warmer the lake surface is than the control in ${p.replace("-", "–")}. ${LOWER_WORSE.has(m) ? "Below zero = stopping alum makes it worse." : "Above zero = stopping alum makes it worse."} One dot per climate run; same y axis as the chart on the left.`;
 
     // plain words
     const share = branches.map(([b]) => { const y0 = runVal(rid(b, "D0"), m, p, se), y5 = runVal(rid(b, "D2"), m, p, se), y1 = runVal(rid(b, "D1"), m, p, se); return (y0 - y5) / (y0 - y1); }).filter(x => ok(x) && isFinite(x));
-    const holds = branches.filter(([b]) => sgn * (runVal(rid(b, "D1"), m, p, se) - target) <= 0).length;
+    const resid = branches.map(([b]) => runVal(rid(b, "D1"), m, p, se) - target).filter(ok);
+    const holds = resid.filter(v => sgn * v <= 0).length;
     const t = $("#dose-text"); t.innerHTML = "";
-    const bm = median(bs.map(q => q[1]));
-    t.append(el("p", {}, `With no further warming, current dosing improves ${lc(MK[m].label)} by <b>${fmt(cb, m, false)} ${u}</b> compared with no dosing. In the climate runs the benefit is <b>${fmt(bm, m, false)} ${u}</b> (median; ${fmt(Math.min(...bs.map(q => q[1])), m, false)} to ${fmt(Math.max(...bs.map(q => q[1])), m, false)}), ${bm > cb ? "larger: alum matters more as the lake warms" : "no larger than today"}.`));
-    if (share.length) t.append(el("p", {}, `Half the current dose gives about <b>${Math.round(100 * median(share))}%</b> of the benefit of the full dose (range ${Math.round(100 * Math.min(...share))}–${Math.round(100 * Math.max(...share))}%). ${median(share) > 0.55 ? "The response flattens at higher doses: the first half of the dose does most of the work." : median(share) < 0.45 ? "The response steepens at higher doses." : "The response is close to a straight line."}`));
-    t.append(el("p", {}, `Current dosing holds ${lc(MK[m].label)} at or better than today’s level (dashed line) in <b>${holds} of ${branches.length}</b> climate runs in ${p.replace("-", "–")}. ${holds < branches.length ? "Where it does not, the dose needed lies above the range modelled, so these runs cannot say how much more would be needed." : ""}`));
+    const bv = bs.map(q => q[1]), bm = median(bv), lab = lc(MK[m].label), pp = p.replace("-", "–");
+    t.append(el("p", {}, `With no further warming, stopping alum changes ${lab} by <b>${fmt(cb, m, true)} ${u}</b> relative to current dosing. In the climate runs the change is <b>${fmt(bm, m, true)} ${u}</b> (median; ${fmt(Math.min(...bv), m, true)} to ${fmt(Math.max(...bv), m, true)}), ${Math.abs(bm) > Math.abs(cb) ? "a larger effect: alum matters more as the lake warms" : "no larger an effect than today"}.`));
+    if (share.length) t.append(el("p", {}, `Going from no dosing to half the current dose removes about <b>${Math.round(100 * median(share))}%</b> of the change between no dosing and current dosing (range ${Math.round(100 * Math.min(...share))}–${Math.round(100 * Math.max(...share))}%). ${median(share) > 0.55 ? "The response flattens at higher doses: the first half of the dose does most of the work." : median(share) < 0.45 ? "The response steepens at higher doses." : "The response is close to a straight line."}`));
+    t.append(el("p", {}, `With current dosing, ${lab} in ${pp} is <b>${fmt(median(resid), m, true)} ${u}</b> from the control run (median; ${fmt(Math.min(...resid), m, true)} to ${fmt(Math.max(...resid), m, true)}). It stays at or better than the control (zero line) in <b>${holds} of ${branches.length}</b> climate runs. ${holds < branches.length ? "Where it does not, the dose needed lies above the range modelled, so these runs cannot say how much more would be needed." : ""}`));
   }
 
   function drawSummary() {
