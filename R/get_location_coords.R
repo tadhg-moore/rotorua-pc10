@@ -8,10 +8,12 @@
 #
 # Packages used (no library() calls; all functions are prefixed): httr2, jsonlite, dplyr
 
-base_url   <- "https://envdata.boprc.govt.nz"
-cookie_jar <- tempfile(fileext = ".txt")
-
 portal_req <- function(path) {
+  # Cookie file worked out here, not stored in a global: a global tempfile() path differs in every
+  # R session, so targets saw this function (and get_location_coords) as changed each time and
+  # rebuilt ohau_site_sf and every bop_site_coords_branch. Same file for the whole session.
+  cookie_jar <- file.path(tempdir(), "boprc_portal_cookies.txt")
+  base_url   <- "https://envdata.boprc.govt.nz"
   httr2::request(base_url) |>
     httr2::req_url_path_append(path) |>
     httr2::req_user_agent("R httr2 script") |>
