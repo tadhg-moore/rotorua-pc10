@@ -28,6 +28,36 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Site-only pushes: when every changed file is under website/ (but not website/scripts/), the
+      # targets pipeline still runs (pages need its plots), but with ONEDRIVE_TRUST_LOCAL=true it keeps the
+      # OneDrive copies restored from the cache instead of checking each one online. Any other change,
+      # a manual run, a new branch or a file list that cannot be read gives a full run.
+      - name: Decide build mode
+        id: mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          files=""
+          if [ "$EVENT" = "push" ] && [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA" --jq '.files[].filename' 2>/dev/null) || files=""
+          elif [ "$EVENT" = "pull_request" ]; then
+            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' 2>/dev/null) || files=""
+          fi
+          n=$(printf '%s\n' "$files" | grep -c . || true)
+          mode=full
+          # The compare API lists at most 300 files: treat a list that long as incomplete.
+          if [ "$n" -gt 0 ] && [ "$n" -lt 300 ] \
+             && ! printf '%s\n' "$files" | grep -qv '^website/' \
+             && ! printf '%s\n' "$files" | grep -q '^website/scripts/'; then
+            mode=site
+          fi
+          echo "Changed files: $n; build mode: $mode"
+          printf '%s\n' "$files" | head -20
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
       - name: Install system dependencies
         run: |
           sudo apt-get update
@@ -73,8 +103,9 @@ jobs:
 
       # Targets store: always restore the newest one (the key never matches exactly, so the
       # restore-keys prefix picks the latest), and save a new copy only when the pipeline
-      # produced new data (see the `changed` output of the next step). The store is ~1.2 GB,
-      # so saving on every run would evict the other caches from the 10 GB limit.
+      # produced new data (see the `changed` output of the pipeline step). It was 4.3 GB until CI
+      # was limited to the targets the site uses (Dec 2026; build_data.R deletes the rest), and
+      # each save is a new copy, so a large store evicts the other caches from the 10 GB limit.
       - name: Restore targets store
         uses: actions/cache/restore@v4
         with:
@@ -90,8 +121,8 @@ jobs:
       # paths go here (restoring over git-tracked files would clobber the checkout), so the
       # downloads in data/processed are listed one by one (that folder also holds tracked files).
       # Keep both lists in step with the sync_onedrive_*() destinations in _targets.R: a stamp
-      # without its file is a cache miss. The CMIP6 folders (~3 GB) are left out to stay within
-      # the 10 GB cache limit.
+      # without its file is a cache miss. CI no longer needs the CMIP6 grids (~3 GB): it reads the
+      # results derived from them (target cmip6_derived), and builds only the targets the site uses.
       - name: Restore OneDrive data
         uses: actions/cache/restore@v4
         with:
@@ -121,6 +152,8 @@ jobs:
       - name: Run targets pipeline
         id: targets
         working-directory: website
+        env:
+          ONEDRIVE_TRUST_LOCAL: ${{ steps.mode.outputs.mode == 'site' }}
         run: Rscript scripts/build_data.R
 
       - name: Save targets store

@@ -905,11 +905,13 @@ list(
       bb
     }
   ),
-  tar_target(
+  # LINZ aerial imagery (~590 MB, ~12 min to download). Nothing in the pipeline or the website uses it,
+  # and its output is not cached in CI, so CI downloaded it again on every run: local only.
+  if (!identical(Sys.getenv("CI"), "true")) tar_target(
     rotorua_catchment_aerial_raster_file, {
       r <- aemetools::get_raster_tile(rotorua_catchment_bbox,
                                  layer_id = 106414,
-                                 zoom = 14, 
+                                 zoom = 14,
                                  key = Sys.getenv("LINZ_KEY"))
       outfile <- here::here("data", "processed", "rotorua_catchment_aerial_raster.tif")
       terra::writeRaster(r, outfile, overwrite = TRUE)
@@ -1528,6 +1530,24 @@ list(
       )
     )
   },
+  # The site needs only a few results derived from the ~3 GB of CMIP6 grids (GCM point series, monthly
+  # and transient deltas, tracking anomalies). CI downloads them as one file instead of the grids;
+  # R/sync_cmip6_onedrive.R writes and pushes it after a local tar_make(). cmip6_files and the
+  # targets that need the grids themselves are then not built in CI (website/scripts/build_data.R
+  # builds only what the site uses).
+  if (identical(Sys.getenv("CI"), "true")) list(
+    tar_target(
+      cmip6_derived,
+      readRDS(sync_onedrive_file("rotorua-pc10/data/processed/cmip6_derived.rds",
+                                 here::here("data", "processed", "cmip6_derived.rds"))),
+      cue = tar_cue(mode = "always"),
+      deployment = "main"
+    ),
+    tar_target(gcm_point_data_df, cmip6_derived$gcm_point_data_df),
+    tar_target(gcm_monthly_deltas, cmip6_derived$gcm_monthly_deltas),
+    tar_target(gcm_transient_deltas, cmip6_derived$gcm_transient_deltas),
+    tar_target(gcm_tracking_annual_list, cmip6_derived$gcm_tracking_annual_list)
+  ),
   
   # Buoy data 
   tar_target(
@@ -1599,7 +1619,8 @@ list(
   ),
   
   # Prepare GCM data for model input
-  tar_target(
+  # Local only; CI reads it from the cmip6_derived target.
+  if (!identical(Sys.getenv("CI"), "true")) tar_target(
     gcm_point_data, {
       get_point_data(lat = lake_meta$latitude,
                      lon = lake_meta$longitude,
@@ -1636,7 +1657,8 @@ list(
     dplyr::bind_rows(Filter(is.data.frame, gcm_point_data_std))
   ),
   
-  tar_target(
+  # Local only; CI reads it from the cmip6_derived target.
+  if (!identical(Sys.getenv("CI"), "true")) tar_target(
     gcm_point_data_df, {
       sub <- lapply(gcm_point_data, \(x) {
         x |> 
@@ -2255,7 +2277,8 @@ list(
   # GCM values), this is the vignette's delta-change quantity: per-month
   # future-vs-historical change factors, additive for temperature/shortwave
   # and multiplicative for the bounded/skewed fields.
-  tar_target(
+  # Local only; CI reads it from the cmip6_derived target.
+  if (!identical(Sys.getenv("CI"), "true")) tar_target(
     gcm_monthly_deltas,
     compute_gcm_monthly_deltas(
       gcm = cmip_gcm, cmip6_files = cmip6_files, lon = lake_meta$longitude,
@@ -2361,7 +2384,10 @@ list(
     iteration = "list",
     cue = tar_cue(mode = "never")
   ),
-  tar_target(
+  # Hourly met (81 branches, ~3.6 GB in the store, ~7 h to build): local only. In CI it made the
+  # cached targets store several GB; the one thing CI needs from it, scenario_extreme_indices_df,
+  # is downloaded from OneDrive instead (see below).
+  if (!identical(Sys.getenv("CI"), "true")) tar_target(
     scenario_hourly_met, {
       # `scenario_daily_met` no longer carries MET_wnduvu/MET_wnduvv/MET_wnddir
       # (see apply_gcm_delta_to_baseline()); strip them from the donor too, so
@@ -2464,7 +2490,8 @@ list(
       windows = transient_report_windows, strata_tol = 1, score_tol = 0.015,
       fixed = transient_fixed_years, start_month = transient_map_start_month)
   ),
-  tar_target(
+  # Local only; CI reads it from the cmip6_derived target.
+  if (!identical(Sys.getenv("CI"), "true")) tar_target(
     gcm_transient_deltas,
     compute_gcm_transient_deltas(
       gcm = cmip_gcm, cmip6_files = cmip6_files, lon = lake_meta$longitude,
@@ -2587,7 +2614,8 @@ list(
   # layout the catchment model reads (R/catchment_export.R; Dec 18 2026:
   # AWI-CM-1-1-MR SSP245, near the ensemble median, from the 1 Jul 2026 branch;
   # the control run is packaged with it so both are run).
-  tar_target(
+  # Local only: the VCSN-format export for the catchment modellers (~590 MB); nothing in CI uses it.
+  if (!identical(Sys.getenv("CI"), "true")) tar_target(
     catchment_vcsn_export,
     write_catchment_scenario_vcsn(
       vcsn_daily, catchment_cells_df, transient_year_map,
@@ -2617,7 +2645,8 @@ list(
   #* Climate tracking: observed vs CMIP6 annual anomalies (from HY1985-2014) ----
   # Which scenario is the recent climate following, and where the two controls
   # sit (R/climate_tracking.R; figure on climate-impact-strategy.qmd, Dec 17 2026).
-  tar_target(
+  # Local only; CI reads it from the cmip6_derived target.
+  if (!identical(Sys.getenv("CI"), "true")) tar_target(
     gcm_tracking_annual_list,
     gcm_tracking_annual(scenario_gcm, cmip6_files, lon = lake_meta$longitude,
                         lat = lake_meta$latitude, scenarios = run_scenarios,
@@ -2652,7 +2681,8 @@ list(
   # Per-cell change (GCM x SSP x portal period x season) for the web viewer in
   # website/climate-viewer/ (R/export_climate_grid.R). Same definitions as the portal
   # summary above; base period 1995-2014.
-  tar_target(
+  # Local only: the climate viewer data, whose bundle.js is committed in git; nothing in CI uses it.
+  if (!identical(Sys.getenv("CI"), "true")) tar_target(
     climate_grid_export,
     export_climate_grid(c(cmip6_files, niwa_pet_files),
                         out_dir = here::here("website", "climate-viewer", "data", "climate"),
@@ -2713,7 +2743,8 @@ list(
   # 80 years x 21 branches (18 + 2 controls + nodelta) disaggregated to hourly. Build explicitly with
   # tar_make(names = "scenario_transient_hourly_met"); after any change to the
   # daily met, tar_invalidate("scenario_transient_hourly_met") first.
-  tar_target(
+  # Local only (~1.4 GB; read by the transient run scripts, nothing in CI uses it).
+  if (!identical(Sys.getenv("CI"), "true")) tar_target(
     scenario_transient_hourly_met,
     disaggregate_scenario_met(
       scenario_transient_daily_met, donor = era5_corrected_hourly,
@@ -2774,6 +2805,17 @@ list(
       as.list(dplyr::summarise(ann, dplyr::across(-year, \(x) mean(x, na.rm = TRUE))))
     }
   ),
+  # CI has no scenario_hourly_met (see above): it downloads the table that the local pipeline wrote
+  # (scenario_extreme_indices_file), which R/sync_cmip6_onedrive.R pushes to OneDrive.
+  if (identical(Sys.getenv("CI"), "true")) tar_target(
+    scenario_extreme_indices_df,
+    readr::read_csv(
+      sync_onedrive_file("rotorua-pc10/data/processed/scenario_extreme_indices.csv",
+                         here::here("data", "processed", "scenario_extreme_indices_onedrive.csv")),
+      show_col_types = FALSE),
+    cue = tar_cue(mode = "always"),
+    deployment = "main"
+  ) else list(
   tar_target(
     scenario_extreme_indices,
     summarise_branch_extremes(
@@ -2785,7 +2827,7 @@ list(
   ),
   tar_target(
     scenario_extreme_indices_df, dplyr::bind_rows(scenario_extreme_indices)
-  ),
+  )),
   tar_target(
     scenario_extreme_indices_file, {
       out_file <- here::here("data", "processed", "scenario_extreme_indices.csv")

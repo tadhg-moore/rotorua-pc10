@@ -158,23 +158,58 @@ od_log <- function(...) {
 
 # TRUE when `dest` is already current for `key`: stamp matches and the local
 # copy exists. ONEDRIVE_FORCE_SYNC=true bypasses the check.
-od_is_current <- function(src, dest, key) {
+od_is_current <- function(src, dest, key, manifest = NULL) {
   if (identical(tolower(Sys.getenv("ONEDRIVE_FORCE_SYNC")), "true")) return(FALSE)
   stamp <- od_stamp_path(src, dest)
-  file.exists(stamp) && file.exists(dest) &&
+  ok <- file.exists(stamp) && file.exists(dest) &&
     identical(trimws(readLines(stamp, warn = FALSE)[1]), key)
+  # For a folder, the folder existing is not enough: it may hold only git-tracked files
+  # (website/figures) or be a partial cache restore. Every remote file must be there with
+  # the same size.
+  if (ok && !is.null(manifest) && nrow(manifest)) {
+    local <- file.path(dest, manifest$path)
+    ok <- all(file.exists(local)) && all(file.size(local) == manifest$size)
+  }
+  ok
 }
 
-od_write_stamp <- function(src, dest, key) {
+od_write_stamp <- function(src, dest, key, manifest = NULL) {
   stamp <- od_stamp_path(src, dest)
   dir.create(dirname(stamp), recursive = TRUE, showWarnings = FALSE)
   writeLines(key, stamp)
+  # For folders, also keep the file list, so od_trust_local() can check the local copy is
+  # complete without asking OneDrive.
+  if (!is.null(manifest)) {
+    utils::write.csv(manifest[, c("path", "size")], od_files_path(src, dest), row.names = FALSE)
+  }
+}
+
+od_files_path <- function(src, dest) sub("\\.sha256$", ".files.csv", od_stamp_path(src, dest))
+
+# ONEDRIVE_TRUST_LOCAL=true (set by CI for pushes that only change website files): skip the OneDrive
+# check altogether when an earlier download is complete on disk. No login, no listing. A folder
+# without a saved file list, or with a file missing or of another size, is checked as usual.
+od_trust_local <- function(src, dest, folder = FALSE) {
+  if (!identical(tolower(Sys.getenv("ONEDRIVE_TRUST_LOCAL")), "true")) return(FALSE)
+  if (identical(tolower(Sys.getenv("ONEDRIVE_FORCE_SYNC")), "true")) return(FALSE)
+  if (!file.exists(od_stamp_path(src, dest)) || !file.exists(dest)) return(FALSE)
+  if (!folder) return(TRUE)
+  fl <- od_files_path(src, dest)
+  if (!file.exists(fl)) return(FALSE)
+  m <- utils::read.csv(fl, stringsAsFactors = FALSE)
+  if (!nrow(m)) return(TRUE)
+  local <- file.path(dest, m$path)
+  all(file.exists(local)) && all(file.size(local) == m$size)
 }
 
 #' Download a single file from OneDrive to `dest`, skipping the download when
 #' the remote content hash matches the last download and `dest` still exists.
 #' Returns `dest`.
 sync_onedrive_file <- function(src, dest) {
+  if (od_trust_local(src, dest)) {
+    od_log("OneDrive not checked (site-only build), local copy assumed unchanged: ", src)
+    return(dest)
+  }
   key <- od_retry(onedrive_manifest_key(onedrive_manifest(src)), paste("check", src))
   if (od_is_current(src, dest, key)) {
     od_log("OneDrive unchanged, skipping download: ", src)
@@ -192,9 +227,15 @@ sync_onedrive_file <- function(src, dest) {
 #' download when the remote manifest hash matches the last download and `dest`
 #' still exists. Returns `dest`.
 sync_onedrive_folder <- function(src, dest) {
-  key <- od_retry(onedrive_manifest_key(onedrive_manifest(src)), paste("check", src))
-  if (od_is_current(src, dest, key)) {
+  if (od_trust_local(src, dest, folder = TRUE)) {
+    od_log("OneDrive not checked (site-only build), local copy assumed unchanged: ", src)
+    return(dest)
+  }
+  manifest <- od_retry(onedrive_manifest(src), paste("check", src))
+  key <- onedrive_manifest_key(manifest)
+  if (od_is_current(src, dest, key, manifest)) {
     od_log("OneDrive unchanged, skipping download: ", src)
+    if (!file.exists(od_files_path(src, dest))) od_write_stamp(src, dest, key, manifest)
     return(dest)
   }
   od_log("OneDrive downloading: ", src)
@@ -202,7 +243,7 @@ sync_onedrive_folder <- function(src, dest) {
   od_retry(get_onedrive_session()$download_folder(src = src, dest = dest, overwrite = TRUE,
                                                   recursive = TRUE, parallel = FALSE),
            paste("download", src))
-  od_write_stamp(src, dest, key)
+  od_write_stamp(src, dest, key, manifest)
   dest
 }
 

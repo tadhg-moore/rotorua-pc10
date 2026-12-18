@@ -32,8 +32,40 @@ message(sprintf("CI diagnostics: restored targets store %s has %d entries",
 # logged too, but as "unchanged"), so we know whether the OneDrive data cache needs re-saving.
 sync_log <- tempfile("onedrive_sync_", fileext = ".log")
 Sys.setenv(ONEDRIVE_SYNC_LOG = sync_log)
+# In CI, build only what the website uses (site_targets.R works it out from the pages) and drop
+# everything else from the store, which keeps the cached store small and the run short. The CI store
+# is CI's own, so nothing local is lost. SITE_TARGETS_ONLY=false builds the whole pipeline instead.
+in_ci <- identical(Sys.getenv("CI"), "true")
+site_only <- in_ci && !identical(tolower(Sys.getenv("SITE_TARGETS_ONLY")), "false")
+site <- NULL
+if (site_only) {
+  source("scripts/site_targets.R")
+  site <- tryCatch(site_targets(script, "."), error = function(e) e)
+  if (inherits(site, "error")) {
+    message("CI diagnostics: could not work out the site's targets, building everything: ",
+            conditionMessage(site))
+    site <- NULL
+  } else {
+    message(sprintf("CI diagnostics: website uses %d targets (%d read or written by pages); %d others are skipped",
+                    length(site$need), length(site$roots), length(site$unneeded)))
+  }
+}
 t0 <- Sys.time()
-res <- tryCatch(targets::tar_make(script = script, store = store), error = function(e) e)
+res <- tryCatch(
+  if (is.null(site)) targets::tar_make(script = script, store = store)
+  else targets::tar_make(names = tidyselect::any_of(site$need), script = script, store = store),
+  error = function(e) e)
+if (in_ci && !inherits(res, "error")) {
+  # Objects of targets no longer in the CI pipeline (e.g. the local-only hourly scenario met) ...
+  pr <- tryCatch(targets::tar_prune(script = script, store = store), error = function(e) e)
+  if (inherits(pr, "error")) message("CI diagnostics: tar_prune failed: ", conditionMessage(pr))
+  # ... and of targets the site does not use.
+  if (!is.null(site) && length(site$unneeded)) {
+    dl <- tryCatch(targets::tar_delete(names = tidyselect::any_of(site$unneeded), store = store),
+                   error = function(e) e)
+    if (inherits(dl, "error")) message("CI diagnostics: tar_delete failed: ", conditionMessage(dl))
+  }
+}
 after <- store_hash()
 changed <- !identical(before[sort(names(before))], after[sort(names(after))])
 prog <- tryCatch(targets::tar_progress(store = store), error = function(e) NULL)
