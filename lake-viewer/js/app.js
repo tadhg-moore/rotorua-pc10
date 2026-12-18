@@ -1,0 +1,332 @@
+// Rotorua lake viewer: GLM-AED climate x alum runs (written by R/export_lake_viewer.R into data/bundle.js).
+// Small multiples (rows = SSP, columns = 20-year period; one dot per climate model), a focus panel with the
+// model spread, a year-by-year series and the seasonal cycle, month x depth change maps, and the alum dose-response.
+(() => {
+  const $ = s => document.querySelector(s);
+  const el = (t, a = {}, h = "") => Object.assign(document.createElement(t), a, h ? { innerHTML: h } : {});
+  const L = window.__LAKE;
+  if (!L) { $("#lede").textContent = "The lake data could not be loaded. Run export_lake_viewer() (R/export_lake_viewer.R) and reload."; return; }
+  const meta = L.meta, MS = meta.measures, MK = Object.fromEntries(MS.map(m => [m.key, m]));
+  const SSP = { ssp126: ["SSP1-2.6", "low emissions", "#0072B2"], ssp245: ["SSP2-4.5", "intermediate", "#E69F00"], ssp370: ["SSP3-7.0", "high", "#D55E00"] };
+  const GROUPS = { temp: "Temperature", strat: "Stratification", oxy: "Bottom oxygen", p: "Phosphorus", n: "Nitrogen", tli: "Trophic level" };
+  const DOSE = { D1: "current dosing", D2: "half current dosing", D0: "no dosing" };
+  const SEA = { Annual: ["Whole year", [1,2,3,4,5,6,7,8,9,10,11,12]], Summer: ["Summer (Dec–Feb)", [12,1,2]], Autumn: ["Autumn (Mar–May)", [3,4,5]],
+                Winter: ["Winter (Jun–Aug)", [6,7,8]], Spring: ["Spring (Sep–Nov)", [9,10,11]] };
+  const MDAYS = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const MON = ["J","F","M","A","M","J","J","A","S","O","N","D"];
+  const MINUS = "−";
+  const lc = s => /^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;   // "Surface TP" -> "surface TP", "TLI4" unchanged
+  const LOWER_WORSE = new Set(["bot_o2", "bot_o2_min", "secchi"]);
+  // which month x depth profile goes with which measure
+  const PROF = { surf_temp: "temp", bot_temp: "temp", vol_temp: "temp", surf_temp_max: "temp", strat_days: "temp", strat_run: "temp", drho: "temp",
+    hypox_days: "OXY_oxy", anox_days: "OXY_oxy", bot_o2: "OXY_oxy", bot_o2_min: "OXY_oxy", surf_tp: "TOT_tp", vol_tp: "TOT_tp", p_export: "TOT_tp",
+    surf_frp: "PHS_frp", bot_frp: "PHS_frp", sed_frp: "PHS_frp", surf_nh4: "NIT_amm", bot_nh4: "NIT_amm" };
+  const PROFLAB = { temp: ["Temperature", "°C"], OXY_oxy: ["Dissolved oxygen", "g/m³"], TOT_tp: ["Total phosphorus", "mg/m³"],
+    PHS_frp: ["FRP (DRP)", "mg/m³"], NIT_amm: ["Ammonium (NH4-N)", "mg/m³"] };
+
+  // ---- state, kept in the URL hash
+  const S = { g: "tli", m: "tli4", dose: "D1", se: "Annual", view: "change", base: "control", gcm: "median", s: "ssp370", p: "2065-84", dm: "" };
+  const readHash = () => { const q = new URLSearchParams(location.hash.slice(1)); for (const k in S) if (q.get(k)) S[k] = q.get(k);
+    if (!MK[S.m]) S.m = "tli4"; S.g = MK[S.m].group; if (!meta.periods.includes(S.p)) S.p = meta.periods.at(-1); if (!SSP[S.s]) S.s = "ssp370"; };
+  const writeHash = () => history.replaceState(null, "", "#" + new URLSearchParams(S));
+  readHash();
+
+  // ---- numbers
+  const ok = x => x !== null && x !== undefined && !isNaN(x);
+  const median = a => { const b = a.filter(ok).sort((x, y) => x - y), n = b.length; return n ? (n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2) : null; };
+  const mean = a => { const b = a.filter(ok); return b.length ? b.reduce((x, y) => x + y, 0) / b.length : null; };
+  const pyears = p => { const [a, b] = p.split("-").map(Number); return [a, 2000 + b]; };
+  const kindOf = m => MK[m].kind;
+  const seasonOK = m => kindOf(m) !== "annual";
+  const effSeason = m => seasonOK(m) ? S.se : "Annual";
+  // a run's value for measure m over period p in season se
+  function runVal(id, m, p, se = effSeason(m)) {
+    if (kindOf(m) === "annual") {
+      const [a, b] = pyears(p), a0 = meta.years[0]; return mean((L.annual[id]?.[m] || []).slice(a - a0, b - a0 + 1)); }
+    return seasonal(L.monthly[id]?.[p]?.[m], m, se);
+  }
+  function seasonal(arr, m, se) {
+    if (!arr) return null; const mons = SEA[se][1];
+    if (kindOf(m) === "days") return mons.reduce((s, k) => s + (arr[k - 1] ?? 0), 0);
+    let s = 0, w = 0; for (const k of mons) if (ok(arr[k - 1])) { s += arr[k - 1] * MDAYS[k - 1]; w += MDAYS[k - 1]; } return w ? s / w : null;
+  }
+  function histVal(m, se = effSeason(m)) {
+    if (kindOf(m) === "annual") { const y = L.hist.years, i0 = y.indexOf(2007); return mean(L.hist.annual[m].slice(i0)); }
+    return seasonal(L.hist.monthly[m], m, se);
+  }
+  const rid = (branch, dose) => `${branch}_${dose}`;
+  const baseVal = (m, p, dose = S.dose) => S.base === "hist" ? histVal(m) : runVal(rid("control", dose), m, p);
+  // value for GCM g, SSP s, period p (change or value according to S.view)
+  const cell = (m, s, p, g, dose = S.dose) => { const v = runVal(rid(`${g}_${s}`, dose), m, p); if (!ok(v)) return null;
+    return S.view === "change" ? v - baseVal(m, p, dose) : v; };
+  const cells = (m, s, p, dose) => meta.gcms.map(g => cell(m, s, p, g, dose));
+  const pick = (vals) => S.gcm === "median" ? median(vals) : S.gcm === "spread" ? (Math.max(...vals.filter(ok)) - Math.min(...vals.filter(ok))) : vals[meta.gcms.indexOf(S.gcm)];
+  const dp = m => MK[m].dp;
+  const fmt = (v, m, sign = S.view === "change") => !ok(v) ? "–" : (sign && v > 0 ? "+" : v < 0 ? MINUS : "") + Math.abs(v).toFixed(dp(m));
+  const unit = m => MK[m].unit;
+  const isDays = m => MK[m].unit === "days";
+
+  // ---- colour (orange = worse, blue = better for change; teal sequential for values)
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * t));
+  const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+  const ramp = stops => { const s = stops.map(hex), n = s.length - 1; return t => { t = Math.max(0, Math.min(1, t)); const k = Math.min(n - 1, Math.floor(t * n)); return rgb(mix(s[k], s[k + 1], t * n - k)); }; };
+  const DIV = ramp(["#0072B2", "#7fb6d8", "#f1ece4", "#eaa36c", "#D55E00"]);
+  const SEQ = ramp(["#e3f5f0", "#8fd0c4", "#2a8f9d", "#0a4650"]);
+  const SPREAD = ramp(["#fbeaf2", "#CC79A7", "#6b2a4d"]);
+  const colourFor = (m, lo, hi) => {
+    if (S.gcm === "spread") return v => SPREAD(v / (hi || 1));
+    if (S.view === "change") { const sgn = LOWER_WORSE.has(m) ? -1 : 1; return v => DIV(0.5 + 0.5 * sgn * v / (hi || 1)); }
+    return v => SEQ((v - lo) / ((hi - lo) || 1));
+  };
+
+  // ---- controls
+  const tabs = $("#groups");
+  for (const [g, lab] of Object.entries(GROUPS)) { const b = el("button", { role: "tab", textContent: lab, type: "button" }); b.dataset.g = g;
+    b.onclick = () => { S.g = g; S.m = MS.find(x => x.group === g).key; draw(); }; tabs.append(b); }
+  const fill = (sel, opts) => { sel.innerHTML = ""; for (const [v, t] of opts) sel.append(el("option", { value: v, textContent: t })); };
+  fill($("#season"), Object.entries(SEA).map(([k, v]) => [k, v[0]]));
+  fill($("#gcm"), [["median", "Median of 6 models"], ...meta.gcms.map(g => [g, g]), ["spread", "Spread (largest − smallest)"]]);
+  fill($("#dperiod"), meta.periods.map(p => [p, p.replace("-", "–")]));
+  fill($("#dmeasure"), [["", "Same as above"], ...MS.map(m => [m.key, m.label])]);
+  for (const [id, k] of [["#dose", "dose"], ["#season", "se"], ["#view", "view"], ["#base", "base"], ["#gcm", "gcm"], ["#measure", "m"], ["#dperiod", "p"], ["#dmeasure", "dm"]])
+    $(id).onchange = e => { S[k] = e.target.value; draw(); };
+  const about = $("#about"); $("#about-btn").onclick = () => about.showModal(); $("#about-x").onclick = () => about.close();
+  $("#about-cav").onclick = () => { about.showModal(); $("#cav").scrollIntoView({ block: "center" }); };
+  about.addEventListener("click", e => { if (e.target === about) about.close(); });
+  $("#phi").textContent = `phi ${meta.model_phi}`;
+  const tip = $("#tip");
+  document.addEventListener("mousemove", e => { const t = e.target.closest?.("[data-tip]"); if (!t) { tip.hidden = true; return; }
+    tip.hidden = false; tip.style.left = e.clientX + "px"; tip.style.top = e.clientY + "px"; tip.textContent = t.dataset.tip; });
+
+  // ---- small SVG chart helper
+  const NS = "http://www.w3.org/2000/svg";
+  const sv = (t, a = {}) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const nice = (lo, hi, n = 5) => { if (!(hi > lo)) { hi = lo + 1; lo = lo - 1; } const st = Math.pow(10, Math.floor(Math.log10((hi - lo) / n))), e = [1, 2, 2.5, 5, 10].map(x => x * st).find(x => (hi - lo) / x <= n);
+    const out = []; for (let v = Math.ceil(lo / e) * e; v <= hi + e * 1e-9; v += e) out.push(+v.toFixed(10)); return out; };
+  function chart(box, o) {
+    const W = o.w || 360, H = o.h || 200, ml = 40, mr = 10, mt = 8, mb = 22;
+    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": o.label || "" });
+    const X = x => ml + (x - o.x[0]) / (o.x[1] - o.x[0]) * (W - ml - mr), Y = y => mt + (1 - (y - o.y[0]) / (o.y[1] - o.y[0])) * (H - mt - mb);
+    for (const b of o.bands || []) svg.append(sv("rect", { x: X(b[0]), y: mt, width: X(b[1]) - X(b[0]), height: H - mt - mb, class: "band" + (b[2] ? " on" : "") }));
+    for (const t of o.yt) { svg.append(sv("line", { x1: ml, x2: W - mr, y1: Y(t), y2: Y(t), class: "gl" })); const tx = sv("text", { x: ml - 4, y: Y(t) + 3.5, "text-anchor": "end" }); tx.textContent = o.yf ? o.yf(t) : t; svg.append(tx); }
+    if (o.zero && o.y[0] < 0 && o.y[1] > 0) svg.append(sv("line", { x1: ml, x2: W - mr, y1: Y(0), y2: Y(0), class: "ax" }));
+    svg.append(sv("line", { x1: ml, x2: W - mr, y1: H - mb, y2: H - mb, class: "ax" }));
+    for (const t of o.xt) { const tx = sv("text", { x: X(t[0]), y: H - mb + 14, "text-anchor": "middle" }); tx.textContent = t[1]; svg.append(tx); }
+    for (const s of o.series) {
+      const pts = s.pts.filter(p => ok(p[1])); if (!pts.length) continue;
+      if (s.dots) { for (const p of pts) { const c = sv("circle", { cx: X(p[0]), cy: Y(p[1]), r: s.r || 3, fill: s.color, "fill-opacity": s.op ?? 1 }); if (s.tip) c.dataset.tip = s.tip(p); svg.append(c); } continue; }
+      let d = "", pen = false; for (const p of s.pts) { if (!ok(p[1])) { pen = false; continue; } d += (pen ? "L" : "M") + X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1); pen = true; }
+      const path = sv("path", { d, class: "l", stroke: s.color, "stroke-width": s.w || 1.5, "stroke-opacity": s.op ?? 1 });
+      if (s.dash) path.setAttribute("stroke-dasharray", s.dash); if (s.tip) path.dataset.tip = s.tip; svg.append(path);
+      if (s.ends) for (const p of pts) { const c = sv("circle", { cx: X(p[0]), cy: Y(p[1]), r: s.ends, fill: s.color, "fill-opacity": s.op ?? 1 }); if (s.tip) c.dataset.tip = s.tip; svg.append(c); }
+    }
+    if (o.ylab) { const t = sv("text", { x: 2, y: mt - 0, "text-anchor": "start" }); t.textContent = ""; svg.append(t); }
+    box.innerHTML = ""; box.append(svg);
+  }
+  const extent = (arrs, pad = 0.06) => { const v = arrs.flat().filter(ok); let lo = Math.min(...v), hi = Math.max(...v); const d = (hi - lo) || Math.abs(hi) * 0.1 || 1; return [lo - d * pad, hi + d * pad]; };
+
+  // ---- draw
+  function draw() {
+    if (!seasonOK(S.m) && S.se !== "Annual") S.se = "Annual";
+    if (S.view === "value" && S.gcm === "spread") S.gcm = "median";
+    S.g = MK[S.m].group;
+    writeHash();
+    for (const b of tabs.children) b.setAttribute("aria-selected", b.dataset.g === S.g);
+    fill($("#measure"), MS.filter(m => m.group === S.g).map(m => [m.key, m.label]));
+    for (const [id, k] of [["#dose", "dose"], ["#season", "se"], ["#view", "view"], ["#base", "base"], ["#gcm", "gcm"], ["#measure", "m"], ["#dperiod", "p"], ["#dmeasure", "dm"]]) $(id).value = S[k];
+    $("#season").disabled = !seasonOK(S.m); $("#season").title = seasonOK(S.m) ? "" : "This measure is a whole-year statistic";
+    $("#base").disabled = S.view !== "change";
+    $("#base-lab").textContent = S.base === "hist" ? "the historical model run (2007–26)" : "a control run with no further warming";
+    const m = S.m, u = unit(m);
+
+    // grid values and scale
+    const V = {}; let all = [];
+    for (const s of meta.ssps) for (const p of meta.periods) { const v = cells(m, s, p); V[s + p] = v; all.push(...v); }
+    all = all.filter(ok);
+    const shown = meta.ssps.flatMap(s => meta.periods.map(p => pick(V[s + p]))).filter(ok);
+    let lo, hi;
+    if (S.gcm === "spread") { lo = 0; hi = Math.max(...shown); }
+    else if (S.view === "change") { hi = Math.max(...all.map(Math.abs)) || 1; lo = -hi; }
+    else { [lo, hi] = [Math.min(...all), Math.max(...all)]; }
+    const col = colourFor(m, lo, hi);
+    const stops = S.gcm === "spread" ? [0, .5, 1].map(t => SPREAD(t)) : S.view === "change" ? (LOWER_WORSE.has(m) ? [1, .5, 0] : [0, .5, 1]).map(t => DIV(t)) : [0, .33, .66, 1].map(t => SEQ(t));
+    $("#ramp").style.background = `linear-gradient(90deg,${stops.join(",")})`;
+    const tk = $("#ticks").children; const f0 = v => fmt(v, m, S.view === "change" && S.gcm !== "spread");
+    tk[0].textContent = f0(lo); tk[1].textContent = S.view === "change" && S.gcm !== "spread" ? "0" : f0((lo + hi) / 2); tk[2].textContent = f0(hi) + " " + u;
+    const baseTxt = S.base === "hist" ? "the historical run, 2007–26" : `the control run at ${DOSE[S.dose]}`;
+    $("#leg-note").textContent = S.gcm === "spread" ? `Spread between the six climate models (${u}).` :
+      S.view === "change" ? `Change in ${lc(MK[m].label)} compared with ${baseTxt}, ${SEA[effSeason(m)][0].toLowerCase()}. Orange = worse for water quality, blue = better.` :
+      `${MK[m].label}, ${SEA[effSeason(m)][0].toLowerCase()}, period average (${u}).`;
+
+    // small multiples
+    const grid = $("#grid"); grid.innerHTML = "";
+    grid.append(el("div"));
+    for (const p of meta.periods) grid.append(el("div", { className: "colh", textContent: p.replace("-", "–") }));
+    const [x0, x1] = S.view === "change" ? [lo, hi] : [lo - (hi - lo) * .05, hi + (hi - lo) * .05];
+    for (const s of meta.ssps) {
+      grid.append(el("div", { className: "rowh" }, `${SSP[s][0]}<small>${SSP[s][1]}</small>`));
+      for (const p of meta.periods) {
+        const v = V[s + p], val = pick(v);
+        const b = el("button", { className: "tile", type: "button" }); b.setAttribute("aria-pressed", s === S.s && p === S.p);
+        const W = 200, H = 46, X = x => 8 + (x - x0) / ((x1 - x0) || 1) * (W - 16);
+        const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "strip" });
+        svg.append(sv("rect", { x: 0, y: 0, width: W, height: H, fill: ok(val) ? col(val) : "#eee" }));
+        if (S.view === "change") svg.append(sv("line", { x1: X(0), x2: X(0), y1: 4, y2: H - 4, stroke: "#000", "stroke-opacity": .35 }));
+        const md = median(v);
+        if (ok(md)) svg.append(sv("rect", { x: X(md) - 1.5, y: 8, width: 3, height: H - 16, fill: "#000" }));
+        v.forEach((x, i) => { if (!ok(x)) return; const sel = S.gcm === meta.gcms[i];
+          const c = sv("circle", { cx: X(x), cy: H / 2, r: sel ? 5.5 : 4, fill: "#fff", stroke: "#000", "stroke-width": sel ? 2.5 : 1.2 });
+          c.dataset.tip = `${meta.gcms[i]}: ${fmt(x, m)} ${u}`; svg.append(c); });
+        b.append(svg);
+        const rng = v.filter(ok);
+        b.append(el("span", { className: "tv" }, `${fmt(val, m, S.view === "change" && S.gcm !== "spread")} <small>${u}${S.gcm === "median" && rng.length ? ` · ${fmt(Math.min(...rng), m)} to ${fmt(Math.max(...rng), m)}` : ""}</small>`));
+        b.onclick = () => { S.s = s; S.p = p; draw(); };
+        grid.append(b);
+      }
+    }
+    drawFocus(V); drawColumn(); drawDose(); drawSummary();
+  }
+
+  function drawFocus(V) {
+    const m = S.m, s = S.s, p = S.p, u = unit(m), v = V[s + p];
+    $("#f-kicker").textContent = `${SSP[s][0]} · ${p.replace("-", "–")} · ${DOSE[S.dose]}`;
+    $("#f-title").textContent = MK[m].label;
+    const val = pick(v);
+    $("#f-val").innerHTML = `${fmt(val, m, S.view === "change" && S.gcm !== "spread")}<small>${u}${S.view === "change" ? " change" : ""}${S.gcm === "median" ? " (median)" : S.gcm === "spread" ? " spread" : " · " + S.gcm}</small>`;
+    // by model bars
+    const box = $("#models"); box.innerHTML = "";
+    const lim = Math.max(...v.filter(ok).map(Math.abs), 1e-9), base = S.view === "change" ? null : baseVal(m, p);
+    const lo = S.view === "change" ? -lim : Math.min(...v.filter(ok), base ?? Infinity), hi = S.view === "change" ? lim : Math.max(...v.filter(ok), base ?? -Infinity);
+    const pos = x => ((x - lo) / ((hi - lo) || 1)) * 100;
+    const col = colourFor(m, lo, hi);
+    const row = (name, x, cls = "") => { const r = el("div", { className: "mrow " + cls }); r.append(el("span", { textContent: name }));
+      const bar = el("div", { className: "bar" });
+      if (ok(x)) { const a = S.view === "change" ? Math.min(pos(0), pos(x)) : 0, w = S.view === "change" ? Math.abs(pos(x) - pos(0)) : pos(x);
+        bar.append(el("i", { style: `left:${a}%;width:${Math.max(w, .8)}%;background:${S.view === "change" ? col(x) : "#2a8f9d"}` })); }
+      if (S.view === "change") bar.append(el("b", { style: `left:${pos(0)}%` }));
+      r.append(bar, el("span", { className: "v", textContent: fmt(x, m) })); box.append(r); };
+    meta.gcms.forEach((g, i) => row(g, v[i]));
+    row("Median", median(v), "med");
+    if (S.view === "value") row(S.base === "hist" ? "Hist. 2007–26" : "Control", base, "med");
+
+    // year by year: values (annual), hist + control + six models for the SSP, median bold
+    const ys = meta.years, hy = L.hist.years, ann = id => L.annual[id]?.[m] || [];
+    const isSeasonal = seasonOK(m) && S.se !== "Annual";
+    const series = [], allv = [];
+    const ctl = ann(rid("control", S.dose)); allv.push(ctl);
+    const hist = L.hist.annual[m] || []; allv.push(hist);
+    const g6 = meta.gcms.map(g => ann(rid(`${g}_${s}`, S.dose))); allv.push(...g6);
+    const medS = ys.map((_, i) => median(g6.map(a => a[i])));
+    const smooth = (a, k = 5) => a.map((_, i) => mean(a.slice(Math.max(0, i - (k >> 1)), i + (k >> 1) + 1)));
+    series.push({ pts: hy.map((y, i) => [y, hist[i]]), color: "#888", w: 1.5, tip: "Historical run (observed weather and dosing)" });
+    if (m === "tli4") series.push({ pts: hy.map((y, i) => [y, L.hist.obs_tli4[i]]), color: "#000", dots: true, r: 2.2, tip: p => `Observed TLI4 ${p[0]}: ${p[1].toFixed(2)}` });
+    g6.forEach((a, i) => series.push({ pts: ys.map((y, j) => [y, a[j]]), color: SSP[s][2], w: S.gcm === meta.gcms[i] ? 2.2 : 1, op: S.gcm === meta.gcms[i] ? 1 : .3, tip: `${meta.gcms[i]} ${SSP[s][0]}` }));
+    series.push({ pts: ys.map((y, i) => [y, ctl[i]]), color: "#000", w: 1.4, op: .8, tip: "Control (no further warming)" });
+    series.push({ pts: ys.map((y, i) => [y, smooth(medS)[i]]), color: SSP[s][2], w: 3, tip: `Median of six models, ${SSP[s][0]} (5-year mean)` });
+    const [ya, yb] = extent(allv); const yt = nice(ya, yb, 4);
+    chart($("#f-ts"), { w: 360, h: 190, x: [1989, 2084], y: [Math.min(ya, yt[0]), Math.max(yb, yt.at(-1))], yt, xt: [[1990, "1990"], [2026, "2026"], [2050, "2050"], [2084, "2084"]],
+      bands: meta.periods.map(q => { const [a, b] = pyears(q); return [a - 0.5, b + 0.5, q === p]; }), series, label: "Annual values" });
+    $("#f-ts-note").innerHTML = `Annual (hydrological-year) values${isSeasonal ? ", whole year" : ""}: <span style="color:#888">grey</span> historical run, black control, <span style="color:${SSP[s][2]}">${SSP[s][0]}</span> models (thin) and their median (thick, 5-year mean)${m === "tli4" ? "; dots = observed TLI4" : ""}. Shaded: the three periods.`;
+
+    // through the year (not for annual-only statistics)
+    $("#f-sea-wrap").hidden = !seasonOK(m);
+    if (seasonOK(m)) {
+      const ord = [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6];
+      const mv = id => (L.monthly[id]?.[p]?.[m] || []);
+      const cm = mv(rid("control", S.dose)), gm = meta.gcms.map(g => mv(rid(`${g}_${s}`, S.dose))), hm = L.hist.monthly[m] || [];
+      const ser = [{ pts: ord.map((k, i) => [i, hm[k - 1]]), color: "#888", w: 1.5, tip: "Historical run 2007–26" },
+        ...gm.map((a, j) => ({ pts: ord.map((k, i) => [i, a[k - 1]]), color: SSP[s][2], w: 1, op: .3, tip: meta.gcms[j] })),
+        { pts: ord.map((k, i) => [i, cm[k - 1]]), color: "#000", w: 1.6, tip: "Control" },
+        { pts: ord.map((k, i) => [i, median(gm.map(a => a[k - 1]))]), color: SSP[s][2], w: 3, tip: `Median, ${SSP[s][0]}` }];
+      const [a, b] = extent([cm, hm, ...gm]); const yt2 = nice(a, b, 4);
+      chart($("#f-sea"), { w: 360, h: 170, x: [-0.3, 11.3], y: [Math.min(a, yt2[0]), Math.max(b, yt2.at(-1))], yt: yt2, xt: ord.map((k, i) => [i, MON[k - 1]]), series: ser,
+        bands: SEA[S.se][1].length < 12 ? SEA[S.se][1].map(k => { const i = ord.indexOf(k); return [i - .5, i + .5, true]; }) : [], label: "Seasonal cycle" });
+      $("#f-sea-note").textContent = `Monthly ${isDays(m) ? "days per month" : "means"}, ${p.replace("-", "–")}, July to June. Black = control, grey = historical run 2007–26.`;
+    }
+  }
+
+  function drawColumn() {
+    const pv = PROF[S.m] || ({ p: "TOT_tp", n: "NIT_amm", tli: "TOT_tp" })[S.g] || "temp";
+    const [lab, u] = PROFLAB[pv]; const nb = meta.depth_bins.length;
+    const key = (g, d = S.dose) => `${g}|${d}|${S.p}`;
+    const ctl = S.base === "hist" ? L.profiles["hist|hist|2007-26"]?.[pv] : L.profiles[key("control")]?.[pv];
+    $("#col-note").textContent = `${lab} by month (July to June, left to right) and depth (surface at the top, 28 m at the bottom), ${S.p.replace("-", "–")}, ${DOSE[S.dose]}. First panel: ${S.base === "hist" ? "the historical run, 2007–26" : "the control run"}. Others: median change for each scenario. ${pv === "TOT_tp" ? "Profile TP excludes the small refractory pool. " : ""}${PROF[S.m] ? "" : "This measure has no profile; showing the closest one."}`;
+    const box = $("#col-grid"); box.innerHTML = "";
+    const ord = [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6];
+    const panels = [[S.base === "hist" ? "Historical run" : "Control", "value", ctl], ...meta.ssps.map(s => [SSP[s][0], "change", (() => { const a = L.profiles[key(s)]?.[pv]; return a && ctl ? a.map((x, i) => ok(x) && ok(ctl[i]) ? x - ctl[i] : null) : null; })()])];
+    const vals = panels.filter(q => q[1] === "value").flatMap(q => q[2] || []).filter(ok), chg = panels.filter(q => q[1] === "change").flatMap(q => q[2] || []).filter(ok);
+    const vlo = Math.min(...vals), vhi = Math.max(...vals), clim = Math.max(...chg.map(Math.abs), 1e-9);
+    const worseDown = pv === "OXY_oxy";
+    for (const [title, kind, arr] of panels) {
+      const f = el("figure"); f.append(el("figcaption", {}, `${title}<small>${kind === "value" ? u : "change, " + u}</small>`));
+      const W = 240, H = 180, cw = W / 12, ch = H / nb, svg = sv("svg", { viewBox: `0 0 ${W} ${H + 14}` });
+      if (arr) ord.forEach((mo, ci) => { for (let b = 0; b < nb; b++) { const x = arr[(mo - 1) * nb + b]; if (!ok(x)) continue;
+        const fillc = kind === "value" ? SEQ((x - vlo) / ((vhi - vlo) || 1)) : DIV(0.5 + 0.5 * (worseDown ? -1 : 1) * x / clim);
+        const r = sv("rect", { x: ci * cw, y: b * ch, width: cw + .3, height: ch + .3, fill: fillc }); r.dataset.tip = `${MON[mo - 1]}, ${meta.depth_bins[b]}–${meta.depth_bins[b] + 2} m: ${kind === "change" && x > 0 ? "+" : ""}${x.toFixed(2)} ${u}`; svg.append(r); } });
+      ord.forEach((mo, ci) => { if (ci % 2) return; const t = sv("text", { x: ci * cw + cw / 2, y: H + 11, "text-anchor": "middle", "font-size": 10, fill: "#545555" }); t.textContent = MON[mo - 1]; svg.append(t); });
+      f.append(svg); box.append(f);
+    }
+    const lg = $("#col-legend"); lg.innerHTML = "";
+    const ra = (stops, a, b, c) => { const d = el("div"); d.append(el("div", { className: "rampbar", style: `background:linear-gradient(90deg,${stops.join(",")})` }), el("div", { className: "tk" }, `<span>${a}</span><span>${b}</span><span>${c}</span>`)); return d; };
+    lg.append(ra([0, .33, .66, 1].map(SEQ), vlo.toFixed(1), u, vhi.toFixed(1)),
+      ra((worseDown ? [1, .5, 0] : [0, .5, 1]).map(DIV), MINUS + clim.toFixed(2), "0 (orange = worse)", "+" + clim.toFixed(2) + " " + u));
+  }
+
+  function drawDose() {
+    const m = S.dm || S.m, p = S.p, u = unit(m), se = effSeason(m);
+    const xs = [["D0", 0], ["D2", 0.5], ["D1", 1]];
+    const branches = [...meta.ssps.flatMap(s => meta.gcms.map(g => [`${g}_${s}`, s, g]))];
+    const ser = [], allv = [];
+    for (const [b, s, g] of branches) { const pts = xs.map(([d, x]) => [x, runVal(rid(b, d), m, p, se)]); allv.push(pts.map(q => q[1]));
+      ser.push({ pts, color: SSP[s][2], w: 1.2, op: .55, ends: 2.5, tip: `${g} ${SSP[s][0]}: ${pts.map(q => fmt(q[1], m, false)).join(" → ")} ${u}` }); }
+    const cpts = xs.map(([d, x]) => [x, runVal(rid("control", d), m, p, se)]); allv.push(cpts.map(q => q[1]));
+    const target = cpts[2][1];
+    ser.push({ pts: [[0, target], [1, target]], color: "#000", w: 1.2, dash: "5 4", tip: `Current dosing, no further warming: ${fmt(target, m, false)} ${u}` });
+    ser.push({ pts: cpts, color: "#000", w: 3, ends: 4, tip: `Control: ${cpts.map(q => fmt(q[1], m, false)).join(" → ")} ${u}` });
+    for (const s of meta.ssps) { const pts = xs.map(([d, x]) => [x, median(meta.gcms.map(g => runVal(rid(`${g}_${s}`, d), m, p, se)))]);
+      ser.push({ pts, color: SSP[s][2], w: 3.2, ends: 4, tip: `Median ${SSP[s][0]}: ${pts.map(q => fmt(q[1], m, false)).join(" → ")} ${u}` }); }
+    const [a, b] = extent(allv); const yt = nice(a, b, 5);
+    chart($("#dose-chart"), { w: 460, h: 300, x: [-0.06, 1.06], y: [Math.min(a, yt[0]), Math.max(b, yt.at(-1))], yt,
+      xt: [[0, "None"], [0.5, "Half"], [1, "Current"]], series: ser, label: "Dose-response" });
+    $("#dose-note").innerHTML = `${MK[m].label} (${u}), ${SEA[se][0].toLowerCase()}, ${p.replace("-", "–")}. Thick lines: median of six models for ${meta.ssps.map(s => `<span style="color:${SSP[s][2]};font-weight:600">${SSP[s][0]}</span>`).join(", ")}; black: control. Dose on the x axis is a multiple of current (HY2022–25) dosing. Only three doses were run, so the lines between them are straight by construction.`;
+
+    // benefit vs warming: x = lake surface warming at current dosing; y = D0 - D1 (or D1 - D0 for lower-is-worse)
+    const sgn = LOWER_WORSE.has(m) ? -1 : 1, dots = [];
+    const warm = b => runVal(rid(b, "D1"), "surf_temp", p, "Annual") - runVal(rid("control", "D1"), "surf_temp", p, "Annual");
+    const ben = b => sgn * (runVal(rid(b, "D0"), m, p, se) - runVal(rid(b, "D1"), m, p, se));
+    const cb = ben("control");
+    const bs = branches.map(([b, s, g]) => [warm(b), ben(b), s, g]);
+    const ss = meta.ssps.map(s => ({ pts: bs.filter(q => q[2] === s).map(q => [q[0], q[1], q[3]]), color: SSP[s][2], dots: true, r: 4.5, tip: q => `${q[2]} ${SSP[s][0]}: +${q[0].toFixed(2)} °C, benefit ${fmt(q[1], m, false)} ${u}` }));
+    ss.push({ pts: [[0, cb, "Control"]], color: "#000", dots: true, r: 5, tip: q => `Control: benefit ${fmt(q[1], m, false)} ${u}` });
+    const wx = [0, ...bs.map(q => q[0])], wy = [cb, ...bs.map(q => q[1])];
+    const [xa, xb] = extent([wx]), [ya, yb] = extent([wy]); const yt2 = nice(Math.min(0, ya), yb, 4), xt2 = nice(Math.min(0, xa), xb, 4);
+    chart($("#ben-chart"), { w: 360, h: 260, x: [Math.min(xa, xt2[0], 0), Math.max(xb, xt2.at(-1))], y: [Math.min(0, ya, yt2[0]), Math.max(yb, yt2.at(-1))], yt: yt2, zero: true,
+      xt: xt2.map(t => [t, (t > 0 ? "+" : "") + t + (t === xt2.at(-1) ? " °C" : "")]), series: ss, label: "Alum benefit against warming" });
+    $("#ben-note").textContent = `Benefit of current dosing = ${LOWER_WORSE.has(m) ? "current minus no dosing" : "no dosing minus current dosing"} (${u}; above zero = alum helps), against how much warmer the lake surface is than the control in ${p.replace("-", "–")}. One dot per climate run.`;
+
+    // plain words
+    const share = branches.map(([b]) => { const y0 = runVal(rid(b, "D0"), m, p, se), y5 = runVal(rid(b, "D2"), m, p, se), y1 = runVal(rid(b, "D1"), m, p, se); return (y0 - y5) / (y0 - y1); }).filter(x => ok(x) && isFinite(x));
+    const holds = branches.filter(([b]) => sgn * (runVal(rid(b, "D1"), m, p, se) - target) <= 0).length;
+    const t = $("#dose-text"); t.innerHTML = "";
+    const bm = median(bs.map(q => q[1]));
+    t.append(el("p", {}, `With no further warming, current dosing improves ${lc(MK[m].label)} by <b>${fmt(cb, m, false)} ${u}</b> compared with no dosing. In the climate runs the benefit is <b>${fmt(bm, m, false)} ${u}</b> (median; ${fmt(Math.min(...bs.map(q => q[1])), m, false)} to ${fmt(Math.max(...bs.map(q => q[1])), m, false)}), ${bm > cb ? "larger: alum matters more as the lake warms" : "no larger than today"}.`));
+    if (share.length) t.append(el("p", {}, `Half the current dose gives about <b>${Math.round(100 * median(share))}%</b> of the benefit of the full dose (range ${Math.round(100 * Math.min(...share))}–${Math.round(100 * Math.max(...share))}%). ${median(share) > 0.55 ? "The response flattens at higher doses: the first half of the dose does most of the work." : median(share) < 0.45 ? "The response steepens at higher doses." : "The response is close to a straight line."}`));
+    t.append(el("p", {}, `Current dosing holds ${lc(MK[m].label)} at or better than today’s level (dashed line) in <b>${holds} of ${branches.length}</b> climate runs in ${p.replace("-", "–")}. ${holds < branches.length ? "Where it does not, the dose needed lies above the range modelled, so these runs cannot say how much more would be needed." : ""}`));
+  }
+
+  function drawSummary() {
+    const p = S.p, keys = ["surf_temp", "strat_days", "hypox_days", "bot_frp", "surf_tp", "surf_tn", "tli4"];
+    $("#s-scope").textContent = `${p.replace("-", "–")}, ${DOSE[S.dose]}, compared with the control run (same weather years, no further warming).`;
+    const ul = $("#s-list"); ul.innerHTML = "";
+    const save = [S.view, S.base, S.se]; S.view = "change"; S.base = "control"; S.se = "Annual";
+    for (const k of keys) {
+      const parts = meta.ssps.map(s => { const v = cells(k, s, p).filter(ok), md = median(v), agree = v.every(x => Math.sign(x) === Math.sign(md));
+        return `${SSP[s][0]} ${fmt(md, k)} (${fmt(Math.min(...v), k)} to ${fmt(Math.max(...v), k)})${agree ? "" : ", models split"}`; });
+      ul.append(el("li", {}, `<b>${MK[k].label}</b> (${unit(k)}): ${parts.join("; ")}.`));
+    }
+    [S.view, S.base, S.se] = save;
+  }
+
+  draw();
+})();

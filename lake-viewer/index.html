@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en-NZ"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotorua lake viewer</title>
+<link rel="icon" href="../www/favicon.ico">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head><body>
+<header id="top">
+  <nav>
+    <a class="brand" href="../index.html">Rotorua Lake Modelling</a>
+    <ul>
+      <li><a href="../index.html">Home</a></li>
+      <li><a href="../gantt.html">Project admin</a></li>
+      <li><a href="../data.html">Data</a></li>
+      <li><a href="../burger-2007-benthic-fluxes.html">Background info</a></li>
+      <li><a href="../rotorua-glm-config_v4.html">Model setup</a></li>
+      <li><a href="../alum-model.html">Alum model</a></li>
+      <li><a href="../aed_calibration_sa_plan.html">Sensitivity &amp; calibration</a></li>
+      <li><a href="../climate-impact-strategy.html">Climate change</a></li>
+      <li><a href="../presentations.html">Presentations</a></li>
+      <li><a href="../climate-viewer/index.html">Climate viewer</a></li>
+      <li><a href="index.html" class="active" aria-current="page">Lake viewer</a></li>
+    </ul>
+    <a class="gh" href="https://github.com/tadhg-moore/rotorua-pc10" aria-label="GitHub"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+  </nav>
+</header>
+
+<main>
+  <section id="intro">
+    <p class="super">Plan Change 10 · Lake model · Climate × alum</p>
+    <h1>How will Lake Rotorua respond to a warmer climate, and can alum offset it?</h1>
+    <p id="lede">GLM-AED runs from July 2026 to 2084 for six climate models and three emissions scenarios, each at three alum doses. Values are 20-year averages; changes are measured against <span id="base-lab">a control run with no further warming</span>. Pick a square to look closer. <button type="button" id="about-btn" class="linkbtn">About the runs</button></p>
+    <p class="warn"><b>Provisional.</b> The alum parameters have not yet been recalibrated for this model version, and modelled chlorophyll varies little. Read the dose results as a first estimate. <button type="button" class="linkbtn" id="about-cav">Caveats</button></p>
+  </section>
+
+  <section id="controls" aria-label="Controls">
+    <div class="tabs" id="groups" role="tablist" aria-label="Topic"></div>
+    <div class="selects">
+      <label>Measure<select id="measure"></select></label>
+      <label>Alum dose<select id="dose"><option value="D1">Current dosing</option><option value="D2">Half current</option><option value="D0">No dosing</option></select></label>
+      <label>Season<select id="season"></select></label>
+      <label>Show<select id="view"><option value="change">Change</option><option value="value">Value</option></select></label>
+      <label>Compared with<select id="base"><option value="control">Control (no further warming)</option><option value="hist">Historical run 2007–26</option></select></label>
+      <label>Models<select id="gcm"></select></label>
+    </div>
+  </section>
+
+  <section id="legend" aria-label="Colour key"><div id="ramp"></div><div id="ticks"><span></span><span></span><span></span></div><p class="fine" id="leg-note"></p></section>
+
+  <div id="layout">
+    <section id="multiples" aria-label="Results by scenario and period"><div id="grid"></div>
+      <p class="fine" id="grid-note">Each dot is one climate model; the bar is the median. Rows are emissions scenarios, columns 20-year periods (hydrological years, July–June).</p></section>
+    <aside id="focus" aria-live="polite">
+      <p class="super" id="f-kicker"></p>
+      <h2 id="f-title"></h2>
+      <p id="f-val"></p>
+      <h3>By climate model</h3>
+      <div id="models"></div>
+      <h3>Year by year</h3>
+      <div id="f-ts" class="chart"></div>
+      <p class="fine" id="f-ts-note"></p>
+      <div id="f-sea-wrap"><h3>Through the year</h3>
+      <div id="f-sea" class="chart"></div>
+      <p class="fine" id="f-sea-note"></p></div>
+    </aside>
+  </div>
+
+  <section id="column" aria-live="polite">
+    <h2>Through the water column</h2>
+    <p class="fine" id="col-note"></p>
+    <div id="col-grid"></div>
+    <div id="col-legend"></div>
+  </section>
+
+  <section id="dose-sec">
+    <h2>Alum dose–response</h2>
+    <p class="lede2">Each line is one climate run at the three doses we modelled: none, half of current dosing and current dosing. The dashed line is current dosing with no further warming, the level that alum would need to hold. <span class="fine">Uses the measure, season and period chosen above.</span></p>
+    <div class="selects inline"><label>Period<select id="dperiod"></select></label><label>Measure<select id="dmeasure"></select></label></div>
+    <div id="dose-wrap">
+      <div><div id="dose-chart" class="chart"></div><p class="fine" id="dose-note"></p></div>
+      <div><h3 class="nob">Alum benefit as the lake warms</h3><div id="ben-chart" class="chart"></div><p class="fine" id="ben-note"></p></div>
+    </div>
+    <div id="dose-text"></div>
+  </section>
+
+  <section id="summary" aria-live="polite">
+    <h2>In plain words</h2>
+    <p class="fine" id="s-scope"></p>
+    <ul id="s-list"></ul>
+    <p class="fine">Numbers are medians across the six climate models, with the lowest and highest model in brackets. “Agree” means all six models change in the same direction.</p>
+  </section>
+</main>
+
+<dialog id="about">
+  <h2>About the runs</h2>
+  <p><b>Model.</b> GLM-AED (General Lake Model with the Aquatic EcoDynamics library), 28 m hypsograph, stage 2e calibration (PEST++ IES, best member <span id="phi"></span>). The lake is spun up from 1988 on observed weather, inflows and alum doses to 1 July 2026; every scenario restarts from that state.</p>
+  <p><b>Climate.</b> Six CMIP6 models (NIWA downscaled) for SSP1-2.6, SSP2-4.5 and SSP3-7.0. Weather after 2026 is resampled from observed years (with an ENSO-balanced year map) and shifted by each model’s monthly change, so every run uses the same sequence of weather years. The <b>control</b> run uses the same years with no further warming, so “scenario minus control” isolates the climate signal from year-to-year weather. <b>Historical run 2007–26</b> compares with the model’s own recent past instead; that comparison mixes in weather and dosing history.</p>
+  <p><b>Alum.</b> Doses on the Utuhina and Puarenga streams, as a multiple of the recent average (HY2022–25, about 74 t Al a year): 1 = current, 0.5 = half, 0 = none, with the in-stream phosphorus binding rule used in the calibration.</p>
+  <p><b>Inflows.</b> Observed flows and nutrient loads of the matching source year (tier T1), with stream temperature and oxygen adjusted for warming. There is no catchment-model change in nutrient delivery yet.</p>
+  <p><b>Measures.</b> Surface = 0–5 m mean; bottom = the deepest model layer; whole-lake = volume-weighted. Stratified = top–bottom density difference above 0.2 kg/m³. Low oxygen = bottom DO below 2 g/m³; anoxic = below 0.5 g/m³. TLI4 follows Burns et al. (2000) from annual means of chlorophyll, TP, TN and Secchi depth. Years are hydrological (July–June) and labelled by the year they end.</p>
+  <p id="cav"><b>Caveats.</b> (1) The alum parameters come from an earlier set-up and have not been refitted for stage 2e, which was calibrated with alum off. (2) The model does not reproduce the full water-quality response to the 2018–20 Puarenga dosing pause, so the harm of reducing the dose is probably understated. (3) Modelled chlorophyll varies little (it rarely drops below about 16 mg/m³), so bloom measures are not shown and chlorophyll changes are small. (4) One parameter set and one weather sequence: the spread shown is between climate models only, not parameter or weather uncertainty. (5) Restarting from a saved state is not bit-for-bit exact; differences between runs smaller than a few hundredths of a TLI unit are noise. Compare runs as differences; absolute values are not forecasts.</p>
+  <button type="button" id="about-x">Close</button>
+</dialog>
+<div class="tip" id="tip" hidden></div>
+<script src="data/bundle.js"></script>
+<script src="js/app.js"></script>
+</body></html>
