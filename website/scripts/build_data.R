@@ -53,7 +53,7 @@ if (site_only) {
 t0 <- Sys.time()
 res <- tryCatch(
   if (is.null(site)) targets::tar_make(script = script, store = store)
-  else targets::tar_make(names = tidyselect::any_of(site$need), script = script, store = store),
+  else targets::tar_make(names = tidyselect::any_of(!!site$need), script = script, store = store),
   error = function(e) e)
 if (in_ci && !inherits(res, "error")) {
   # Objects of targets no longer in the CI pipeline (e.g. the local-only hourly scenario met) ...
@@ -61,7 +61,7 @@ if (in_ci && !inherits(res, "error")) {
   if (inherits(pr, "error")) message("CI diagnostics: tar_prune failed: ", conditionMessage(pr))
   # ... and of targets the site does not use.
   if (!is.null(site) && length(site$unneeded)) {
-    dl <- tryCatch(targets::tar_delete(names = tidyselect::any_of(site$unneeded), store = store),
+    dl <- tryCatch(targets::tar_delete(names = tidyselect::any_of(!!site$unneeded), store = store),
                    error = function(e) e)
     if (inherits(dl, "error")) message("CI diagnostics: tar_delete failed: ", conditionMessage(dl))
   }
