@@ -198,7 +198,7 @@ For the purpose here, yes, with limits that should be stated alongside the curve
 - **Tell apart curve shapes that agree at 0, 0.5 and 1.** A saturating curve, a quadratic and a threshold below 0.5 can all pass through the same three points. Between 0 and 0.5, where the curve is least constrained, any interpolated dose (for example "0.3 × is enough to hold TLI4 at 4.2") should be presented as approximate.
 - **Extrapolate above current dosing.** Nothing constrains the curve above 1 ×, so the question "how much more alum would offset warming?" needs a point above it (D9, 1.5 ×) if the managers ask it.
 - **Show anything except a uniform cut.** The curve is for scaling both plants together. Which plant to cut (D3, D4), when to dose (D5, D7) and trigger rules (D8) are different questions and lie off this curve.
-- **Capture in-stream binding exactly.** The dose is passed through the in-stream reaction again at each level, so binding is recalculated, not halved. At current dosing the Puarenga Al:DRP ratio (median 26 mol/mol) is close to the point where the binding rule saturates (23); at half dose it falls to about 13, below it. This is one reason the response may be non-linear, and the reason D2 must be run rather than interpolated.
+- **Capture in-stream binding exactly.** The dose is passed through the in-stream reaction again at each level, so binding is recalculated, not halved. At current dosing the Puarenga Al:DRP ratio (median 26 mol/mol) is close to the point where the binding rule saturates (23); at half dose it falls to about 13, below it. This is one reason the response may be non-linear, and the reason D2 must be run rather than interpolated. The Utuhina rule binds a flat 45 % at any dose; a dose-dependent alternative changes the lake result very little ([sensitivity test](#sec-utuhina-rule)).
 
 **When to add a point.** Check the midpoint once D0–D2 are run on the pilot branches. If D2 is within about 10 % of the linear prediction in every branch, three points are enough for the managers' discussion. If it departs more, or the curvature differs strongly between climates, add one more uniform-scaling run (0.25 × or 0.75 ×, on the side where the curve bends) on a few branches. That is a smaller addition than any of the scenarios below, and the code supports it directly (a new code with `scale_Puarenga = scale_Utuhina = 0.25`).
 
@@ -353,6 +353,34 @@ ALUM_SCEN=D2 Rscript calibration/transient/run_one_transient.R ACCESS-CM2 ssp585
 ```
 
 The run tag gains the code (`ACCESS-CM2_ssp585_D2`), the daily output gets an `alum_scen` column, and the annual dose is written to `runs/alumdose_<tag>.csv`. Without `ALUM_SCEN`, runs keep the old fixed 2021-22 concentration. The scenario doses and their figures on this page are computed with `alum_scenario_dose()` in `R/build_alum_scenarios.R`.
+
+## Sensitivity: the Utuhina in-stream rule {#sec-utuhina-rule}
+
+**Decision (22 Dec 2026): keep the flat rule.** The model binds a fixed 45 % of the Utuhina's FRP in the stream at any dose, so halving the dose (D2) causes no loss of in-stream binding there. This test asked whether that makes half dosing look better than it is. It does, but only slightly.
+
+**What the stream samples show.** DRP measured below the plant was compared with the same day's dose on 265 sampling days (June 2006 to 2025), against the PC10 estimate of untreated DRP. `R` is the Al:DRP ratio (mol/mol).
+
+| R | 0 (plant off) | 0–5 | 5–8 | 8–11 | 11–15 | 15–25 | > 25 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Samples | 30 | 11 | 37 | 77 | 34 | 50 | 26 |
+| DRP removed | 2 % | 30 % | 41 % | 47 % | 51 % | 56 % | 70 % |
+
+- Removal rises with dose, by about 16 percentage points per doubling (90 % interval 9–20). An earlier fit found it flat, but used daily values interpolated between monthly samples.
+- The dose-dependent rule fitted to these samples is *f* = 0.66 (1 − e^−*R*/6.95^). Its shape is uncertain: in years left out of the fit it predicts slightly worse than a flat rule on this estimate of untreated DRP (error 11.4 against 10.9 mg/m³), and better on estimates based on pre-dosing samples.
+- In the scenario inflows it raises the Utuhina FRP reaching the lake at D2 by about 0.4 t P/yr relative to D1. The flat rule gives no difference.
+
+**What it does in the lake.** D0, D1 and D2 were run on the control climate with each rule. Means over hydrological years 2027–2084:
+
+| | D0 | D2 | D1 | TLI4 benefit kept at half dose |
+|---|---:|---:|---:|---:|
+| TLI4, flat 0.45 (in use) | 4.72 | 4.46 | 4.36 | 73 % |
+| TLI4, dose-dependent | 4.72 | 4.46 | 4.35 | 70 % |
+| Surface TP (mg/m³), flat 0.45 | 44.7 | 26.4 | 21.4 | – |
+| Surface TP (mg/m³), dose-dependent | 44.7 | 26.6 | 21.2 | – |
+
+The rule changes TLI4 by less than 0.01 and TP by less than 0.3 mg/m³ at either dose, while halving the dose changes them by about 0.1 and 5 mg/m³. A likely reason is that alum left over from the stream still reaches the lake and can bind P there. The constant daily dose was tested in the same way and could not be told apart from the calendar-day dose (TLI4 within 0.005).
+
+**Limits.** One parameter set (18 Dec 2026, alum parameters not yet calibrated), one climate and one weather sequence. If calibration makes alum less effective in the lake, the stream rule will matter more, so the test should be repeated once the alum parameters are calibrated. The absolute values are not results. Scripts: `calibration/alum/66_utuhina_dose_rule.R` (stream), `calibration/climate_alum/08_rule_test.R` and `09_rule_compare.R` (lake).
 
 ## What the results can and cannot support {#sec-support}
 
