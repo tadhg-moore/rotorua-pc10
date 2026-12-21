@@ -157,12 +157,22 @@ apply_gcm_delta_to_baseline <- function(baseline, deltas, lat, lon, elev, tz) {
     kind <- unname(as.character(dv$kind[1]))
     out[[v]] <- if (identical(kind, "ratio")) out[[v]] * f else out[[v]] + f
   }
-  .finalise_delta_met(out, lat, lon, elev, tz)
+  .finalise_delta_met(out, lat, lon, elev, tz, base = baseline)
 }
 
 #' Clip to physical bounds and regenerate the dependent MET_* variables
 #' after primary variables have been shifted by delta factors
-.finalise_delta_met <- function(out, lat, lon, elev, tz) {
+#'
+#' Longwave: expand_met() recomputes MET_radlwd from air temperature, humidity and a
+#' cloud estimate, which runs about 7 W/m2 below ERA5's own longwave (found 22 Dec 2026:
+#' it put every scenario lake about 0.4 C below the historical run, which uses ERA5
+#' longwave, with far fewer stratified and anoxic days). With `base` (the same rows
+#' before the deltas) the source day's longwave is kept and only the change expand_met()
+#' predicts is added: LW = LW_base + (LW_expand(out) - LW_expand(base)). With no deltas
+#' the longwave is then exactly ERA5's.
+#' @param base the weather before the deltas (same rows as `out`), or NULL for the old
+#'   behaviour (longwave entirely from expand_met())
+.finalise_delta_met <- function(out, lat, lon, elev, tz, base = NULL) {
   if ("MET_humrel" %in% names(out))
     out$MET_humrel <- pmin(pmax(out$MET_humrel, 0), 100)
   for (v in intersect(c("MET_radswd", "MET_wndspd", "MET_pprain"), names(out)))
@@ -178,6 +188,11 @@ apply_gcm_delta_to_baseline <- function(baseline, deltas, lat, lon, elev, tz) {
   ## of taking metscale's wind-vector code path -- direction is not needed here
   ## and reconstructing it this way was distorting disaggregated wind speed.
   em[c("MET_wnddir", "MET_wnduvu", "MET_wnduvv")] <- NULL
+  if (!is.null(base) && "MET_radlwd" %in% names(base)) {
+    stopifnot(nrow(base) == nrow(out), nrow(em) == nrow(out))
+    eb <- metscale::expand_met(base[, keep], lat = lat, lon = lon, elev = elev, tz = tz)
+    em$MET_radlwd <- pmax(base$MET_radlwd + (em$MET_radlwd - eb$MET_radlwd), 0)
+  }
   attr(em, "tz") <- tz; attr(em, "lat") <- lat; attr(em, "lon") <- lon
   em
 }
@@ -548,7 +563,7 @@ apply_transient_deltas_to_baseline <- function(weather, deltas, lat, lon, elev, 
       out[[v]] <- if (identical(kind, "ratio")) out[[v]] * f else out[[v]] + f
     }
   }
-  .finalise_delta_met(out, lat, lon, elev, tz)
+  .finalise_delta_met(out, lat, lon, elev, tz, base = weather)
 }
 
 #' Lake control deltas: one year's change held
