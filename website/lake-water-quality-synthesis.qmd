@@ -3294,6 +3294,55 @@ s3 <- dla |> arrange(hy) |>
 - **Overall.** Climate controls the strength of internal loading from year to year, and alum and the external loads set the baseline.
 - **Caveats:** about 30 years of data, many tests, autocorrelation, and analytical changes in the record. Treat these as hypotheses for the model to test, not as attribution.
 
+## Silica {#sec-silica}
+
+Diatoms need dissolved silica (silicic acid) to build their frustules, so silica supply can decide whether diatoms or other groups take up the available N and P. Silica has been overlooked in Lake Rotorua. It is not part of the BOPRC lake monitoring record used here, yet the lake sediment is about 97% (by volume) *Aulacoseira granulata* frustules [@pearson2016], and diatoms dominate the phytoplankton counts in winter and spring (@sec-phyto). This section collects what is known and what it means for the lake model.
+
+### What is known
+
+| Where | Silica | Source |
+|---|---|---|
+| Stream inflows to Lake Rotorua | 23–43 mg/L | @pearson2016, citing Morgenstern et al. (2005) |
+| Rotorua catchment groundwater | Rises with groundwater age; in the Mamaku ignimbrite ln(SiO~2~) = 0.238 ln(MRT) + 3.05, about 47–67 mg SiO~2~/L for the stream mean residence times of 30–125 years | @morgenstern2015 |
+| PC10 2026 stream inputs (measured median per stream) | 53–109 g SiO~2~/m^3^ (25–51 mg Si/L); Ngongotaha lowest, Waingaehe highest | @sec-loads, `data/raw/pc10_loads_2026` |
+| Geothermal fluids | Typically > 200 mg/L | @pearson2016 |
+| Lake Rotorua, water above the sediment (one core, 2007–08) | About 1.5 mg Si/L | @pearson2016 |
+| Lake Rotorua sediment pore water, 20 cm deep | About 23 mg Si/L | @pearson2016 |
+| Sediment-to-water silica flux, Lake Rotorua | 0.58–1.49 mg Si cm^-2^ y^-1^ (about 0.6–1.5 mmol m^-2^ d^-1^), among the highest of nine TVZ lakes | @pearson2016 |
+| Other Rotorua lakes | About 10 mg/L, fairly constant | @pearson2016 |
+| Six nearby lakes, monthly 1970–71 | Surface means 1.5–12.7 mg Si/L (Tikitapu 0.01–0.3); seasonal depletion only in the most productive lakes, down to 0.26 mg Si/L during diatom peaks | @mccoll1972 |
+
+Points that follow from the table:
+
+- **The catchment supplies a lot of silica.** Rotorua soils are young rhyolitic tephra with readily weathered volcanic glass and little quartz [@mccoll1972; @pearson2016], and the streams are fed by old groundwater, so stream silica is high and steady. Pearson et al. do not say whether their 23–43 mg/L is Si or SiO~2~; it matches the PC10 values if it is Si.
+- **The lake is depleted relative to its inflows.** About 1.5 mg Si/L above the sediment, against tens of mg/L in the streams and about 10 mg/L in the less productive Rotorua lakes. Diatom uptake in a eutrophic lake draws silica down, and @pearson2016 note that Lake Rotorua's depletion carried through to Lake Rotoiti, where surface Si fell to 0.12 mg/L in October.
+- **The sediment returns silica quickly.** The diatom-rich sediment dissolves and releases silica by diffusion. The Rotorua flux is high, and it does not depend on bottom-water oxygen.
+- **Silica can limit diatoms for part of the year.** Growth-rate limitation is usually put at about 0.04–0.12 mg Si/L [@pearson2016]. Eutrophic TVZ lakes reach this after winter mixing, when diatoms peak. In Lake Rotorua itself only one July sample was taken, and it showed no limitation by N, P or Si.
+- **There is no silica time series for Lake Rotorua.** The seasonal cycle of lake silica, and how far it falls in spring, is not known.
+
+### Silica in the lake model
+
+The GLM-AED set-up used for the calibrations up to stage 2f (December 2026) had three silica problems, found in December 2026 (`calibration/rebuild_m29/NOTE.md`, "Silica check"):
+
+1. **Stream silica was a constant 200 mmol/m^3^ (12 g SiO~2~/m^3^) in every inflow**, 6–7 times below the measured values, instead of the stream-specific values in the PC10 2026 files.
+2. **The sediment silica flux was almost switched off.** It was scaled by K/(K + O~2~) with K = 1 mmol/m^3^, so in oxic water it was about 0.003 mmol m^-2^ d^-1^, a few hundred times below the Rotorua estimate.
+3. **Silica taken up by diatoms is never returned to the water.** AED has no particulate (biogenic) silica pool. The silica in dead and settled diatoms is lost unless the sediment flux returns it.
+
+As a result, modelled surface silica was about 0.04 mg Si/L for most of the year, and diatoms were silica-limited on about 80% of days. The calibrated biology compensated for this. With the measured stream silica and no refit, diatom biomass rose about six-fold and the fit to the calibration targets became much worse. So silica affects the balance between diatoms, greens and cyanobacteria. That balance matters for how the lake responds to warming and to alum dosing.
+
+Stage 2g of the calibration corrects this:
+
+- measured stream silica;
+- a sediment flux independent of oxygen, calibrated within the range of the Rotorua estimate;
+- diatom silica content (`X_sicon`) free;
+- a soft target that keeps near-bed silica close to the 1.5 mg Si/L measured above the sediment in 2007–08.
+
+### Gaps
+
+- **Lake silica monitoring.** A record of dissolved reactive silica at the integrated and bottom depths, even for one or two years, would test the modelled seasonal cycle. It would also show whether silica limits the spring diatom peak.
+- **Units and methods.** Reactive silicate methods and sample freezing can give low values [@mccoll1972], so older and newer data need care when compared.
+- **Recycling in the water column.** How much frustule silica dissolves before reaching the sediment is not known for Rotorua. The model can either send it straight back to the water or return it only through the sediment.
+
 ## Targets for the model {#sec-model-targets}
 
 The patterns described above can be turned into a set of **observation-based targets**: features of the lake record that a credible model of Lake Rotorua should reproduce. Each target has five parts:
