@@ -94,7 +94,7 @@ How to read the columns:
   - It follows DRP load only weakly (0.22), and about as well as it follows flow (0.24), because DRP load is mostly flow.
   - The dosed Al:DRP ratio is a median 26 mol/mol (IQR 18–32). This is close to the ratio at which the model's in-stream binding rule reaches its maximum (R = 23).
 
-**Decision for the scenarios.** A fixed daily load, set by day of year, is the right encoding for business as usual: dosing has run at near-constant setpoints since about 2014. A flow-paced or DRP-paced dose would describe a different, automated way of running the plants. It could be added later as its own scenario, but not as BAU.
+**Decision for the scenarios.** A fixed daily load, the same every day, is the right encoding for business as usual: dosing has run at near-constant setpoints since about 2014. A flow-paced or DRP-paced dose would describe a different, automated way of running the plants. It could be added later as its own scenario, but not as BAU.
 
 ![Daily flow and dose in HY2023: the dose changes in manual steps and does not respond to floods.](images/alumfuture/dose_pacing_hy2023.png)
 
@@ -102,7 +102,65 @@ How to read the columns:
 
 ## Scenarios
 
-All scenarios follow the dose record to its end (Feb 2026), then BAU until **1 Jul 2026**, then the scenario. BAU is the mean daily product volume by day of year over hydrological years 2022–2025. Days when the plant was off are included, so normal downtime is part of BAU. The dose is held as a load (L/day), so every climate branch receives the same tonnes of Al and the dose does not depend on climate. Flow scaling changes only the concentration in the stream.
+All scenarios follow the dose record to its end (Feb 2026), then BAU until **1 Jul 2026**, then the scenario. BAU is the mean daily product volume of each stream over hydrological years 2022–2025, applied as the same volume every day. Days when the plant was off are included in the mean, so normal downtime is part of BAU. The dose is held as a load (L/day), so every climate branch receives the same tonnes of Al and the dose does not depend on climate. Flow scaling changes only the concentration in the stream.
+
+### Daily dose for each stream {#sec-dose-doy}
+
+@fig-dose-doy shows the dose the climate runs apply to each stream. Every day of every future year, on every climate branch, gets the same volume. The dose is not resampled with the source years that supply the inflows. D2 is half of D1, and D0 is zero.
+
+```{r}
+#| label: dose-setup
+#| include: false
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+source(here::here("R", "read_alum_dosing.R"))
+source(here::here("R", "build_alum_scenarios.R"))
+dosing <- read_alum_dosing(here::here("data", "raw", "alum_dosing", "Rotorua alum dose data February 2026.xlsx"))
+bau <- alum_bau_climatology(dosing, shape = "constant")
+```
+
+| Scenario | Puarenga (L/day) | Utuhina (L/day) | Puarenga (kg Al/day) | Utuhina (kg Al/day) |
+|---|---:|---:|---:|---:|
+| D1 current | `r format(round(bau$Puarenga[1]), big.mark = ",")` | `r format(round(bau$Utuhina[1]), big.mark = ",")` | `r round(bau$Puarenga[1] * ALUM_KG_AL_PER_L)` | `r round(bau$Utuhina[1] * ALUM_KG_AL_PER_L)` |
+| D2 half | `r format(round(bau$Puarenga[1] / 2), big.mark = ",")` | `r format(round(bau$Utuhina[1] / 2), big.mark = ",")` | `r round(bau$Puarenga[1] / 2 * ALUM_KG_AL_PER_L)` | `r round(bau$Utuhina[1] / 2 * ALUM_KG_AL_PER_L)` |
+| D0 none | 0 | 0 | 0 | 0 |
+
+```{r}
+#| label: fig-dose-doy
+#| echo: false
+#| warning: false
+#| message: false
+#| fig-width: 9
+#| fig-height: 7.5
+#| fig-cap: "Daily alum dose by day of year for each stream (hydrological year, July to June), as used in the climate runs. Orange: D1. Blue: D2. Black: D0. Grey: the recorded dose in each of the four years (HY2022–25) that D1 is the mean of. The two streams have different vertical scales."
+# plot every year on one July-June axis (2023-24, a leap year)
+on_axis <- function(md) as.Date(paste0(ifelse(substr(md, 1, 2) >= "07", 2023, 2024), "-", md))
+runs <- bau |>
+  pivot_longer(-md, names_to = "stream", values_to = "L") |>
+  crossing(data.frame(scen = c("D1 current", "D2 half", "D0 none"), mult = c(1, 0.5, 0))) |>
+  mutate(L = L * mult, x = on_axis(md))
+rec <- dosing |>
+  transmute(date = as.Date(Date), Puarenga = puarenga_alum_l_per_day, Utuhina = utuhina_alum_l_per_day) |>
+  filter(date >= as.Date("2021-07-01"), date <= as.Date("2025-06-30")) |>
+  pivot_longer(-date, names_to = "stream", values_to = "L") |>
+  mutate(hy = alum_hy(date), x = on_axis(format(date, "%m-%d")))
+ggplot() +
+  geom_line(data = rec, aes(x, L, group = hy, colour = "Recorded, HY2022–25"), linewidth = 0.4) +
+  geom_line(data = runs, aes(x, L, colour = scen), linewidth = 1.3) +
+  facet_wrap(~stream, ncol = 1, scales = "free_y") +
+  scale_colour_manual(values = c(`D1 current` = "#D55E00", `D2 half` = "#0072B2", `D0 none` = "black", `Recorded, HY2022–25` = "grey72"),
+                      breaks = c("D1 current", "D2 half", "D0 none", "Recorded, HY2022–25"), name = NULL) +
+  scale_x_date(date_breaks = "1 month", date_labels = "%b", expand = expansion(mult = 0.01)) +
+  scale_y_continuous(limits = c(0, NA), labels = scales::comma,
+                     sec.axis = sec_axis(~ . * ALUM_KG_AL_PER_L, name = "Aluminium (kg Al/day)")) +
+  labs(x = NULL, y = "Liquid alum (L/day)") +
+  theme_bw(base_size = 14) + theme(legend.position = "bottom", panel.grid.minor = element_blank())
+```
+
+**Why a constant dose (22 Dec 2026).** The earlier runs used the mean of each calendar day over the four years. That repeated outages and setpoint changes from single years on the same dates every year to 2084, which has no physical meaning. Spreading the same annual amount evenly removes that noise. It changes the FRP the streams deliver to the lake by less than 0.1 t P/yr. It also drops a weak seasonal pattern (summer doses about 8–10 % above the mean), which rests on only four years of manual settings.
+
+**What it represents.** The dose includes normal downtime, so it is the average amount delivered, below the setpoint used on running days. Alum concentration in the stream still varies from day to day with the flow. The climate × alum runs of 18 Dec 2026 used the earlier calendar-day dose.
 
 ### Initial scenarios: the dose–response set {#sec-initial}
 
@@ -111,7 +169,7 @@ These three are the only scenarios in the first round of climate runs.
 | Code | Scenario | t Al/yr 2027–50 | t Al/yr 2051–99 | Cumulative t Al 2027–99 | Dose (× current) | Question |
 |---|---|---:|---:|---:|---:|---|
 | **D0** | No dosing from Jul 2026 | 0 | 0 | 0 | 0 | How large and how long is the legacy response, and where does the lake settle without alum? |
-| **D1** | Current dosing: both streams as in HY2022–25 (BAU) | 75.1 | 75.1 | 5,481 | 1.00 | Reference |
+| **D1** | Current dosing: both streams as in HY2022–25 (BAU) | 75.1 | 75.1 | 5,480 | 1.00 | Reference |
 | **D2** | 0.5 × current dosing, both streams | 37.5 | 37.5 | 2,740 | 0.50 | Shape of the dose–response curve: is the first or the second half of the dose worth more? |
 
 All three scale both plants by the same factor (0, 0.5, 1), so they lie on one line of dose and differ only in the amount of alum. That is what makes them a dose–response series. "Current dosing" means the HY2022–25 operation with both plants running; the Puarenga plant has been off since May 2026, so the dose in July 2026 is closer to D3 (below) than to D1.
@@ -153,10 +211,10 @@ These scenarios are defined, coded (`ALUM_FUTURE_SCENARIOS` in `R/build_alum_sce
 
 | Code | Scenario | t Al/yr 2027–50 | t Al/yr 2051–99 | Cumulative t Al 2027–99 | Dose (× current) 2027–50 | Question |
 |---|---|---:|---:|---:|---:|---|
-| D3 | Utuhina only (Puarenga off, as now) | 27.8 | 27.8 | 2,027 | 0.37 | What does the Puarenga plant buy? This repeats 2019–20 under future climates, and describes the present situation |
+| D3 | Utuhina only (Puarenga off, as now) | 27.8 | 27.8 | 2,026 | 0.37 | What does the Puarenga plant buy? This repeats 2019–20 under future climates, and describes the present situation |
 | D4 | Puarenga only | 47.3 | 47.3 | 3,454 | 0.63 | What does the Utuhina plant buy? |
-| D5 | Seasonal: Sep–Mar only | 45.6 | 45.6 | 3,329 | 0.61 | Does dosing ahead of and during stratification keep most of the benefit? |
-| D6 | Linear phase-out to zero by Jun 2032 (PC10 target year) | 9.3 | 0 | 224 | 0.12 | Can PC10 catchment reductions replace alum, and does the lake hold the target after exit? |
+| D5 | Seasonal: Sep–Mar only | 43.6 | 43.6 | 3,185 | 0.58 | Does dosing ahead of and during stratification keep most of the benefit? |
+| D6 | Linear phase-out to zero by Jun 2032 (PC10 target year) | 9.4 | 0 | 225 | 0.12 | Can PC10 catchment reductions replace alum, and does the lake hold the target after exit? |
 | D7 | Pulsed: 2 years on, 2 years off | 37.6 | 38.3 | 2,780 | 0.50 | Does the sediment alum pool carry the lake through off years? (compare with D2, which uses the same alum) |
 | D8 | Trigger: dose at BAU in a year when last year's model TLI4 > 4.2, otherwise off | output | output | output | output | Lowest dose that keeps the target, for each climate |
 | D9 | ×1.5 BAU from Jul 2040 | 90.7 | 112.6 | 7,695 | 1.21 | Upper bound: can more alum offset warming? Extends the dose–response curve above 1 × |
@@ -167,7 +225,30 @@ Which of these to run follows from what the dose–response shows:
 - **Strongly concave curve** (half the dose keeps most of the benefit): reduced-dose options are worth testing, starting with D3 (the present situation) and D7 or D5, which use the same alum as D2.
 - **Managers ask about exit or the lowest dose that holds the target**: D6 and D8.
 
-![Monthly mean dose under each scenario, July 2024 to June 2036 (both streams). The dashed line is 1 July 2026. D0, D1 and D2 are the initial runs; the others are future options. D8 is drawn with an illustrative alternate-year trigger.](images/alumfuture/alum_scenario_daily_dose.png)
+```{r}
+#| label: fig-dose-scenarios
+#| echo: false
+#| warning: false
+#| fig-width: 9
+#| fig-height: 9
+#| fig-cap: "Monthly mean dose under each scenario, July 2024 to June 2044 (both streams). The dashed line is 1 July 2026: before it the dose record, then BAU from March 2026. Orange: the initial runs (D0, D1, D2). Grey: future options. D8 is drawn with an illustrative alternate-year trigger; its real dose depends on the simulated TLI4."
+dt <- seq(as.Date("2024-07-01"), as.Date("2044-06-30"), "day")
+trig <- setNames(rep(c(FALSE, TRUE), length.out = 18), 2027:2044)
+sc <- bind_rows(lapply(names(ALUM_FUTURE_SCENARIOS), function(k) {
+  s <- ALUM_FUTURE_SCENARIOS[[k]]
+  alum_scenario_dose(dt, dosing, k, trigger_on = if (isTRUE(s$trigger)) trig) |>
+    group_by(month = as.Date(format(Date, "%Y-%m-01"))) |>
+    summarise(kg = mean(Puarenga + Utuhina) * ALUM_KG_AL_PER_L, .groups = "drop") |>
+    mutate(code = k, lab = paste(k, s$label), initial = s$phase == 1)
+})) |> arrange(code) |> mutate(lab = factor(lab, unique(lab)))
+ggplot(sc, aes(month, kg, colour = initial)) +
+  geom_vline(xintercept = as.Date("2026-07-01"), linetype = "dashed", colour = "grey50") +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~lab, ncol = 2) +
+  scale_colour_manual(values = c(`TRUE` = "#D55E00", `FALSE` = "grey35"), guide = "none") +
+  labs(x = NULL, y = "Monthly mean dose (kg Al/day, both streams)") +
+  theme_bw(base_size = 13) + theme(panel.grid.minor = element_blank())
+```
 
 ### The trigger scenario (D8)
 
@@ -271,7 +352,7 @@ How to run a scenario:
 ALUM_SCEN=D2 Rscript calibration/transient/run_one_transient.R ACCESS-CM2 ssp585 2015-07-01 2099-06-29
 ```
 
-The run tag gains the code (`ACCESS-CM2_ssp585_D2`), the daily output gets an `alum_scen` column, and the annual dose is written to `runs/alumdose_<tag>.csv`. Without `ALUM_SCEN`, runs keep the old fixed 2021-22 concentration. The tables and the figure on this page come from `calibration/transient/alum_scenario_doses.R`.
+The run tag gains the code (`ACCESS-CM2_ssp585_D2`), the daily output gets an `alum_scen` column, and the annual dose is written to `runs/alumdose_<tag>.csv`. Without `ALUM_SCEN`, runs keep the old fixed 2021-22 concentration. The scenario doses and their figures on this page are computed with `alum_scenario_dose()` in `R/build_alum_scenarios.R`.
 
 ## What the results can and cannot support {#sec-support}
 

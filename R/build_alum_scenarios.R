@@ -53,9 +53,10 @@ scale_alum_inflows <- function(inflows, scale = 1,
 # ---- Future dosing scenarios (climate runs) ----------------------------------
 # Documented in website/alum-future-scenarios.qmd. Every scenario is a daily
 # multiplier per stream on the business-as-usual (BAU) dose, which is the mean
-# daily liquid-alum volume by day of year over hydrological years 2022-2025
-# (2021-07-01 to 2025-06-30, zero-dose days included, so plant downtime is
-# kept). The dose is held as a LOAD (L/day), so the annual tonnes of Al, and so
+# daily liquid-alum volume over hydrological years 2022-2025 (2021-07-01 to
+# 2025-06-30, zero-dose days included, so plant downtime is kept), applied as
+# the same volume every day (since 22 Dec 2026; before that it was the mean by
+# day of year, which repeated single-year outages on the same dates forever). The dose is held as a LOAD (L/day), so the annual tonnes of Al, and so
 # the dose multiple, do not depend on the climate branch's flow.
 
 #' kg Al per litre of liquid alum (density 1.323 kg/L x 4.263 % Al), as in calc_alum_inflow().
@@ -92,11 +93,15 @@ alum_hy <- function(dates) {
   as.integer(format(dates, "%Y")) + (as.integer(format(dates, "%m")) >= 7)
 }
 
-#' BAU dose: mean liquid-alum volume (L/day) by day of year for each stream.
+#' BAU dose: mean liquid-alum volume (L/day) for each stream, by day of year.
 #' @param dosing output of read_alum_dosing() (target `alum_dosing`)
 #' @param ref length-2 dates of the reference period
+#' @param shape "doy" = mean of each calendar day; "constant" = the same annual
+#'   amount spread evenly (the scenario default, see alum_scenario_dose())
 #' @return data frame md ("%m-%d", 366 rows), Puarenga, Utuhina (L/day)
-alum_bau_climatology <- function(dosing, ref = as.Date(c("2021-07-01", "2025-06-30"))) {
+alum_bau_climatology <- function(dosing, ref = as.Date(c("2021-07-01", "2025-06-30")),
+                                 shape = c("doy", "constant")) {
+  shape <- match.arg(shape)
   d <- as.data.frame(dosing)
   d$Date <- as.Date(d$Date)
   d <- d[!is.na(d$Date) & d$Date >= ref[1] & d$Date <= ref[2], ]
@@ -108,7 +113,9 @@ alum_bau_climatology <- function(dosing, ref = as.Date(c("2021-07-01", "2025-06-
   }
   pu <- clim(d$puarenga_alum_l_per_day); ut <- clim(d$utuhina_alum_l_per_day)
   all_md <- format(seq(as.Date("2024-01-01"), as.Date("2024-12-31"), "day"), "%m-%d")
-  data.frame(md = all_md, Puarenga = unname(pu[all_md]), Utuhina = unname(ut[all_md]))
+  out <- data.frame(md = all_md, Puarenga = unname(pu[all_md]), Utuhina = unname(ut[all_md]))
+  if (shape == "constant") for (nm in c("Puarenga", "Utuhina")) out[[nm]] <- mean(out[[nm]][out$md != "02-29"])
+  out
 }
 
 #' Annual model TLI3 (Burns) by hydrological year from a daily surface table.
@@ -206,13 +213,14 @@ alum_schedule <- function(dates, code, from = as.Date("2026-07-01"), trigger_on 
 #' @param dates Date vector (the run's dates)
 #' @param dosing output of read_alum_dosing()
 #' @param code scenario code, or NULL for BAU after the record
+#' @param shape daily shape of BAU, see alum_bau_climatology()
 #' @return data frame Date, Puarenga, Utuhina (L/day)
 alum_scenario_dose <- function(dates, dosing, code = NULL, from = as.Date("2026-07-01"),
                                ref = as.Date(c("2021-07-01", "2025-06-30")),
-                               trigger_on = NULL) {
+                               trigger_on = NULL, shape = "constant") {
   dates <- as.Date(dates)
   d <- as.data.frame(dosing); d$Date <- as.Date(d$Date); d <- d[!is.na(d$Date), ]
-  clim <- alum_bau_climatology(d, ref)
+  clim <- alum_bau_climatology(d, ref, shape)
   i <- match(format(dates, "%m-%d"), clim$md)
   m <- if (is.null(code)) data.frame(Puarenga = 1, Utuhina = 1)[rep(1, length(dates)), ] else
     alum_schedule(dates, code, from = from, trigger_on = trigger_on)

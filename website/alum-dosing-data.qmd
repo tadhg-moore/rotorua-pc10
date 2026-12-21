@@ -418,6 +418,117 @@ Caveats on these estimates:
 
 From August 2025 to April 2026 total Al downstream of the plant was high (about 1 to 2 mg/L) and DRP low, while upstream DRP was higher and Al about 0.3 to 0.5 mg/L. The pH downstream is lower, around 5.6 to 6.3, which is at or below the lower end of the 6 to 8 window for efficient binding. From May 2026 downstream Al drops to 0.4 to 0.6 mg/L and DRP rises towards upstream values; the cause is not stated in the file (a change in dosing is one possibility). The April 2026 sample (probably a storm event) shows a TP and Al spike at both sites. These are only a few samples and the sampling locations are for wastewater compliance, not for the dosing itself, so they are indicative.
 
+### Field and laboratory Al:P, and the model's stream reaction {#sec-field-lab}
+
+This section compares three kinds of Al:P number that are easy to confuse: the laboratory jar tests of the Sanila (2026) thesis, the field ratios from operational dosing and from the Puarenga samples above, and the ratios that follow from the in-stream reaction we prescribe in the model inflows. It was written as a check before the stage 3 alum calibration (December 2026): the stream step decides how much of the inflow P reaches the lake already bound, so it has to be reasonable before the lake parameters are fitted.
+
+#### The model's stream reaction
+
+The model does not resolve the reach between the dosing point and the lake (about 680 m on the Puarenga, 1360 m on the Utuhina). Instead, each day a fraction `f` of the untreated inflow FRP is moved to the bound pool `ALU_alp` before the water enters the lake, and the same amount is taken off the dosed capacity `ALU_ala` (details on the [alum calibration stage 1 page](alum-calibration-stage-1.qmd#sec-fractionation)). `R` is the day's Al:DRP ratio, dosed capacity over untreated FRP (mol/mol), with the capacity set at 1 mol P per mol Al (`ratio_Al_P = 1`), which is a ceiling, not an efficiency.
+
+| Stream | Rule | Source |
+|---|---|---|
+| Puarenga | `f = 0.9 × min(1, R / 23)` | McIntosh paired up- and downstream samples, 2011 to 2013 (Hamilton et al. 2015, Fig 20) |
+| Utuhina | `f = 0.45` | Measured downstream DRP against the reconstructed untreated DRP, dosed days from 2007 (Hamilton et al. 2015) |
+
+```{r}
+#| label: stream-rule-stats
+inf_dir <- here::here("calibration", "rebuild_m29", "inflows_2026")
+rule_stats <- purrr::map_dfr(c("Puarenga", "Utuhina"), function(nm) {
+  x <- read.csv(file.path(inf_dir, paste0("inflow_", nm, ".csv"))); x$time <- as.Date(x$time)
+  d <- x[x$ALU_ala + x$ALU_alp > 0, ]; frp0 <- d$PHS_frp + d$ALU_alp; cap0 <- d$ALU_ala + d$ALU_alp
+  q <- d$flow * 86400; z <- d$time >= as.Date("2010-07-01") & d$time < as.Date("2017-07-01")
+  tibble(stream = nm, first = min(d$time), last = max(d$time), days = nrow(d),
+         frp0 = median(frp0 * mw_P), R = median(cap0 / frp0), R10 = quantile(cap0 / frp0, 0.1), R90 = quantile(cap0 / frp0, 0.9),
+         f_med = median(d$ALU_alp / frp0), at_cap = mean(d$ALU_alp / frp0 > 0.89),
+         bound_t = sum((d$ALU_alp * q * mw_P / 1e9)[z]) / 7, pass_t = sum((d$PHS_frp * q * mw_P / 1e9)[z]) / 7,
+         cap_per_p = sum(cap0 * q) / sum(d$ALU_alp * q))
+})
+rs <- \(nm, v) rule_stats[[v]][rule_stats$stream == nm]
+```
+
+```{r}
+#| label: tbl-stream-rule
+#| tbl-cap: "What the prescribed stream reaction does in the calibration inflow files (PC10 untreated loads, recorded dose). Loads are means over HY2011 to HY2017. 'Capacity per P bound' is the dosed Al (as P-binding capacity) per mol of P bound in the stream step, over all dosed days."
+rule_stats |>
+  transmute(Stream = stream, `Dosed days` = paste0(days, " (", format(first, "%b %Y"), " to ", format(last, "%b %Y"), ")"),
+            `Untreated FRP, median (mg/m³)` = round(frp0),
+            `R, median (p10 to p90, mol/mol)` = sprintf("%.0f (%.0f to %.0f)", R, R10, R90),
+            `f, median` = round(f_med, 2), `Days at the 0.9 cap` = scales::percent(at_cap, 1),
+            `Bound in stream (t P/yr)` = round(bound_t, 2), `FRP passed to lake (t P/yr)` = round(pass_t, 2),
+            `Capacity per P bound (mol/mol)` = round(cap_per_p)) |>
+  knitr::kable()
+```
+
+On the Puarenga the dose is usually high relative to the FRP (median `R` about `r round(rs("Puarenga", "R"))`), so the rule sits at its 90% cap on `r scales::percent(rs("Puarenga", "at_cap"), 1)` of dosed days and binds about `r round(100 * rs("Puarenga", "bound_t") / (rs("Puarenga", "bound_t") + rs("Puarenga", "pass_t")))`% of the stream FRP before the lake. On the Utuhina the flat 45% applies on every dosed day. In both streams most of the dosed capacity passes through unreacted (about `r round(rs("Puarenga", "cap_per_p"))` and `r round(rs("Utuhina", "cap_per_p"))` mol per mol of P bound) and reaches the lake as `ALU_ala`, where the lake module can still use it.
+
+#### The thesis values and why they are lower
+
+The thesis jar tests (3 hours, gentle mixing, P-spiked water) gave near 1:1 molar Al:P wherever DRP stayed measurable after treatment: 0.7:1 for Lake Rotorua water and 0.98:1 for Puarenga water, with a range of 0.7:1 to 15.1:1 across the five waters tested. Where DRP fell below detection the dose was in surplus and no minimum effective ratio could be set. The thesis treats these as best-case, laboratory figures, and notes that operational stream dosing has needed about 7:1 (McDowell and Hawke 2006) because of turbulence, short contact times and hydrodynamic losses. Most removal in the jar tests was complete within about 20 minutes.
+
+Three differences between the jar and the stream push the field ratio up:
+
+- **The stream is DRP-limited, the jar is not.** The jar tests were spiked to about 1.6 mg P/L, so almost all the added Al could find phosphate. The Puarenga carries about 30 µg/L, about 50 times less, while the dose adds about 1 mg Al/L. At that excess, most of the Al forms floc with no phosphate to bind, and the ratio of Al added to P removed is large however efficient the binding is.
+- **Contact time and mixing.** The reach gives minutes to tens of minutes of travel at turbulent flow, against 3 hours of controlled mixing.
+- **pH.** Downstream of the dosing the Puarenga pH was 5.6 to 6.3 in the 2025-26 samples, at or below the lower end of the 6 to 8 window for efficient binding. Lake Rotorua and Puarenga water have the lowest alkalinity of the thesis sites (about 19 mg CaCO₃/L) and the weakest pH recovery.
+
+#### Comparison of the ratios
+
+```{r}
+#| label: tbl-ratios
+#| tbl-cap: "Al:P molar ratios from the laboratory, the field and the model. The jar-test and field ratios are Al used per P removed; the model ratios are dosed Al capacity per P bound in the stream step. The 2025-26 field ratio uses total Al, so it is an upper bound."
+tibble(
+  Source = c("Thesis jar test, Lake Rotorua water", "Thesis jar test, Puarenga water", "Thesis jar tests, all five waters",
+             "Operational stream dosing (McDowell and Hawke 2006, cited in the thesis)",
+             "Puarenga compliance pairs, Aug 2025 to Apr 2026 (this page)",
+             "Model stream step, Puarenga", "Model stream step, Utuhina", "Model capacity ceiling (`ratio_Al_P`)"),
+  `Al:P (mol/mol)` = c("0.7", "0.98", "0.7 to 15.1", "about 7",
+                       sprintf("%.0f (%.0f to %.0f)", median(alp_ok$alp_molar), min(alp_ok$alp_molar), max(alp_ok$alp_molar)),
+                       as.character(round(rs("Puarenga", "cap_per_p"))), as.character(round(rs("Utuhina", "cap_per_p"))), "1"),
+  Conditions = c("3 h jar, spiked to 1.6 mg P/L, 1 mg Al/L", "3 h jar, DRP still measurable", "Higher ratios where DRP fell below detection (dose in surplus)",
+                 "Field dosing, ambient DRP", "Total Al increase over DRP decrease between sites; median and range of dosed days",
+                 "Dosed capacity per P bound, all dosed days 2010 to 2026", "Dosed capacity per P bound, all dosed days 2006 to 2026",
+                 "Maximum P one mol of Al can bind in the module (the lake kinetics set how much is used)")) |>
+  knitr::kable()
+```
+
+The model's stream ratios (about 30) are well above the thesis jar tests and above the 7:1 operational figure, but they sit inside the range of the 2025-26 Puarenga samples. That is expected from the DRP limitation above: a ratio of dose to P removed measures how much Al was in surplus, not how efficiently it binds. The jar-test ratio is still the right guide for the binding chemistry in the lake, where the module's kinetics (`k_w`, `K_P`, ageing) decide how much of the remaining capacity is used.
+
+#### The rule against the 2025-26 Puarenga samples
+
+The paired compliance samples are the only direct, independent check on the Puarenga rule: the inflow file's Puarenga series is built from the ramp itself, and the McIntosh samples that set it are not in the repository. On each sampling day, the table gives the observed removal and what the model inflow does on the same day, with its own dose and flow.
+
+```{r}
+#| label: tbl-rule-vs-obs
+#| tbl-cap: "Observed FRP removal between the upstream and downstream Puarenga sites against the model inflow on the same day. The model's untreated FRP is the PC10 no-alum series, and its 'downstream' FRP is what enters the lake after the stream step. R (obs) uses the portal dose, the model flow and the observed upstream DRP."
+pu <- read.csv(file.path(inf_dir, "inflow_Puarenga.csv")); pu$time <- as.Date(pu$time)
+rv <- uptake |>
+  mutate(m = match(Date, pu$time), flow = pu$flow[m],
+         frp0_mod = (pu$PHS_frp[m] + pu$ALU_alp[m]) * mw_P, frp_ds_mod = pu$PHS_frp[m] * mw_P,
+         f_mod = ifelse(frp0_mod > 0, pu$ALU_alp[m] * mw_P / frp0_mod, NA),
+         R_obs = (dose * 1e6 / mw_Al) / (flow * 86400 * DRP_us * 1e3 / mw_P),
+         f_rule_obs = 0.9 * pmin(1, R_obs / 23), f_obs = 1 - DRP_ds / DRP_us)
+rv |>
+  transmute(Date, `Dose (kg Al/d)` = round(dose), `Model flow (m³/s)` = round(flow, 2),
+            `Upstream DRP obs / model untreated` = paste(round(DRP_us * 1000), "/", round(frp0_mod)),
+            `Downstream DRP obs / model` = paste(round(DRP_ds * 1000), "/", round(frp_ds_mod, 1)),
+            `Removal obs` = round(f_obs, 2), `Removal model` = round(f_mod, 2),
+            `R (obs)` = round(R_obs, 1), `Rule at R (obs)` = round(f_rule_obs, 2)) |>
+  knitr::kable()
+rvd <- rv |> filter(dose > 0)
+```
+
+On the `r nrow(rvd)` dosed sampling days the observed removal was `r round(min(rvd$f_obs), 2)` to `r round(max(rvd$f_obs), 2)` (median `r round(median(rvd$f_obs), 2)`), and the model inflow removed `r round(min(rvd$f_mod, na.rm = TRUE), 2)` to `r round(max(rvd$f_mod, na.rm = TRUE), 2)` (median `r round(median(rvd$f_mod, na.rm = TRUE), 2)`). The model's untreated FRP (median `r round(median(rvd$frp0_mod))` mg/m³) is close to the observed upstream DRP (median `r round(median(rvd$DRP_us * 1000))` mg/m³), and its downstream FRP covers the same range as the observations. On the two undosed days the model has no removal, and the observed 7 to 15% is the background difference between the sites.
+
+- **On average the rule is about right.** Over HY2011 to HY2017 it binds about `r round(100 * rs("Puarenga", "bound_t") / (rs("Puarenga", "bound_t") + rs("Puarenga", "pass_t")))`% of the Puarenga FRP, against a median observed removal of `r round(100 * median(rvd$f_obs))`%.
+- **Day by day it is less exact, in both directions.** Applied to the observed `R`, the rule gives the 90% cap on most days (median `r round(median(rvd$f_rule_obs), 2)`), a little more than observed. On the April 2026 storm day (high flow, `R` about `r round(rvd$R_obs[rvd$Date == as.Date("2026-04-08")], 1)`) the ramp gives `r round(rvd$f_rule_obs[rvd$Date == as.Date("2026-04-08")], 2)` against `r round(rvd$f_obs[rvd$Date == as.Date("2026-04-08")], 2)` observed, which suggests the removal depends less on `R` than the ramp assumes.
+- **Decision (December 2026).** The rule is kept. Nine samples taken for wastewater compliance, with downstream DRP at the 4 µg/L detection limit on three days (so those removals are lower bounds), are not enough to refit it, and the two errors largely cancel. A flatter rule (removal nearly independent of `R` within the operating range), as found for the Utuhina, is the obvious alternative if more paired data become available.
+- **The Utuhina has no new data.** Its 45% matches the measured downstream record (44% removal on the same doses) by construction.
+
+#### Dosing after February 2026
+
+The model inflows were first built from the February 2026 dosing workbook, which ends on 28 February 2026, so March to June 2026 had no dose in the model. The portal record shows the Puarenga dosed to 4 May 2026 and the Utuhina to the end of July. Before the fix, the model's downstream Puarenga FRP was 38 and 36 mg/m³ on the 10 March and 8 April samples, against 14 and 4 observed. Since 22 December 2026 the inflows take the portal dose after February 2026 (`R/read_alum_portal.R`, used by `calibration/rebuild_m29/08_inflows_2026.R` and the climate scenario spin-up), which gives `r round(rv$frp_ds_mod[rv$Date == as.Date("2026-03-10")], 1)` and `r round(rv$frp_ds_mod[rv$Date == as.Date("2026-04-08")], 1)` mg/m³ on those days. This affects the HY2026 validation years and the state of the lake at 1 July 2026, where the climate × alum scenarios start, not the 2008 to 2022 calibration period. Whether the Puarenga stop from May 2026 is a planned change or a recording gap should be confirmed with BOPRC, because it bears on what "current dosing" means in the scenarios.
+
 ## How the data are used in the model
 
 1. **Dose to inflow concentration.** The daily dose (L/day) and the daily stream flow set the concentration of the aluminium tracer `ALU_ala` in the Utuhina and Puarenga inflow files. `calc_alum_inflow()` in `R/calc_alum_inflow.R` converts litres of alum to mmol of Al and divides by the daily flow volume. The tracer is expressed as P-binding capacity, so it is multiplied by a molar ratio of binding capacity per Al (`ratio_Al_P`, set when the inflow files are built).
@@ -428,7 +539,7 @@ From August 2025 to April 2026 total Al downstream of the plant was high (about 
 ## Caveats and open questions
 
 - **Puarenga start date.** Hamilton et al. (2015) give 2009; the dosing workbook and the later reports show the first Puarenga dose in 2010 (about 16 t Al that year). We use the workbook.
-- **The record after February 2026** comes from the Environmental Data Portal extract and is not yet in the model files, which use the February 2026 workbook (to 28 Feb 2026).
+- **The record after February 2026** comes from the Environmental Data Portal extract. Since 22 December 2026 the model inflows use it for the days after the February 2026 workbook ends (@sec-field-lab).
 - **Missing values are treated as zero dose.** In the workbook the Puarenga column is empty before 2010, and a few other gaps are assumed to be no dosing. The portal extract has about 12 missing days.
 - **Dose is a reported volume, not a measured Al load.** The conversion to Al uses fixed density and Al content. If product strength changed over time that would not show here.
 - **Where in the stream the aluminium is added matters.** Contact time, turbulence and pH between the dosing point and the lake affect how much DRP is bound before the water enters the lake. The Utuhina and Puarenga sites differ in this respect.
@@ -437,6 +548,8 @@ From August 2025 to April 2026 total Al downstream of the plant was high (about 
 ## References
 
 - Hamilton, D.P., McBride, C.G. and Jones, H.F.E. (2015). *Assessing the effects of alum dosing of two inflows to Lake Rotorua against external nutrient load reductions: model simulations for 2001–2012.* ERI Report 49, University of Waikato.
+- McDowell, R.W. and Hawke, M. (2006). Cited in Sanila (2026) for the operational Al:P of about 7:1 in stream dosing; not checked against the original.
+- Sanila (2026). MSc thesis on alum jar tests for the Rotorua lakes and inflows ([thesis summary](alum-dosing-sanila-msc-thesis.qmd)).
 - McBride, C.G., Abell, J.M. and Hamilton, D.P. (2019). *Long-term nutrient loads and water quality for Lake Rotorua: 1965 to 2017.* ERI Report 123.
 - McBride, C.G., Allan, M.G. and Hamilton, D.P. (2019). *Assessing the effects of nutrient load reductions to Lake Rotorua: model simulations for 2001–2015.* ERI Report 128.
 - McDowell, R.W. and Hawke, M. (2006). Alum dosing of the Utuhina and Puarenga streams (as cited in Sanila 2026).

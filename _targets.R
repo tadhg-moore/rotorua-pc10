@@ -2610,19 +2610,19 @@ list(
     format = "file",
     deployment = "main"
   ),
-  # Ready-to-use daily rain and PET for one branch, in the VCSN portal CSV
-  # layout the catchment model reads (R/catchment_export.R; Dec 18 2026:
-  # AWI-CM-1-1-MR SSP245, near the ensemble median, from the 1 Jul 2026 branch;
-  # the control run is packaged with it so both are run).
-  # Local only: the VCSN-format export for the catchment modellers (~590 MB); nothing in CI uses it.
+  # Ready-to-use daily rain and PET per branch, in the VCSN portal CSV
+  # layout the catchment model reads (R/catchment_export.R; Dec 22 2026:
+  # every scenario_gcm x run_scenarios branch plus one shared control, from the
+  # 1 Jul 2026 branch point).
+  # Local only: the VCSN-format export for the catchment modellers (~5 GB); nothing in CI uses it.
   if (!identical(Sys.getenv("CI"), "true")) tar_target(
     catchment_vcsn_export,
-    write_catchment_scenario_vcsn(
+    write_catchment_vcsn_package(
       vcsn_daily, catchment_cells_df, transient_year_map,
       deltas = dplyr::bind_rows(catchment_gcm_deltas_df, catchment_pet_factor_df,
                                 catchment_control_deltas_df),
       rain_factors = catchment_rain_factors_df,
-      gcm = "AWI-CM-1-1-MR", scenario = "ssp245", ref_years = transient_ref_years,
+      gcms = scenario_gcm, scenarios = run_scenarios, ref_years = transient_ref_years,
       raw_dir = dirname(vcsn_dir[1])),
     format = "file",
     deployment = "main"
