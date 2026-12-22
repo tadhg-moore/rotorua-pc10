@@ -1,0 +1,239 @@
+&aed_models
+   models = 'aed_sedflux','aed_noncohesive','aed_oxygen','aed_silica','aed_nitrogen','aed_phosphorus','aed_organic_matter','aed_phytoplankton','aed_totals','aed_alum'
+/
+&aed_sedflux
+   sedflux_model = 'Constant2d'
+/
+&aed_sed_const2d
+   n_zones = 5
+   active_zones = 1, 2, 3, 4, 5
+   fsed_oxy = -255.012, -61.107, -63.0085, -115.822, -89.8489
+   fsed_amm = 17.9442244409256, 7.03435458990627, 0.66953609133483, 1.11328672468421, 0.136840580797245
+   fsed_nit = -0.00663855, -0.00469632, -0.0289132, -1.65055, -0.532144
+   fsed_frp = 2.66337, 0.61682, 0.0765326, 5.31219, 0.125198
+/
+&aed_noncohesive
+   num_ss = 2
+   ss_initial = 3, 1
+   Ke_ss = 0.06023047618547, 0.0359248458110222
+   settling = 1
+   w_ss = -2.16603857784619, -0.223132977527032
+   rho_ss = 1800, 1200
+   d_ss = 2e-05, 4e-06
+   resuspension = 1
+   epsilon = 0.000212057853550442
+   tau_0 = 0.0679149647083099, 0.131202493903119
+   tau_r = 1
+   fs = 0.6, 0.4
+   Fsed = 0, 0
+   decay = 0, 0
+   simSedimentMass = .false.
+   sed_porosity = 0.3
+   diag_level = 10
+/
+&aed_oxygen
+   oxy_initial = 312.5
+   fsed_oxy = -10
+   ksed_oxy = 70.6408
+   theta_sed_oxy = 1.06092
+   fsed_oxy_variable = 'SDF_Fsed_oxy'
+   oxy_min = 0
+   oxy_max = 500
+/
+&aed_silica
+   rsi_initial = 200
+   fsed_rsi = 0.942955798909157
+   ksed_rsi = 1.002457
+   theta_sed_rsi = 1.037413
+   silica_reactant_variable = ''
+/
+&aed_nitrogen
+   amm_initial = 1.4279
+   nit_initial = 1.0709
+   n2o_initial = 0.1
+   no2_initial = 0.404
+   rnitrif = 0.00474451
+   knitrif = 62.02209
+   theta_nitrif = 1.08
+   nitrif_reactant_variable = 'OXY_oxy'
+   nitrif_ph_variable = ''
+   simnitrfph = .false.
+   rnh4o2 = 1
+   rno2o2 = 1
+   simn2o = 0
+   rn2o = 0.05
+   kpart_ammox = 1
+   kin_deamm = 1
+   atm_n2o = 3.2e-07
+   n2o_piston_model = 4
+   rnh4no2 = 0.001
+   kanammox = 0.001
+   kanmx_nit = 1.320344
+   kanmx_amm = 0.8666655
+   rdenit = 0.883436
+   kdenit = 45.0853730084068
+   theta_denit = 1.062862
+   rdnra = 0.01123021
+   kdnra_oxy = 0.360534
+   ksed_amm = 108.189
+   ksed_nit = 1032.99
+   fsed_n2o = 0
+   ksed_n2o = 100
+   theta_sed_amm = 1.07855
+   theta_sed_nit = 1.068994
+   fsed_amm = 1
+   fsed_nit = -0.05
+   fsed_amm_variable = 'SDF_Fsed_amm'
+   fsed_nit_variable = 'SDF_Fsed_nit'
+   fsed_nit_model = 2
+/
+&aed_phosphorus
+   frp_initial = 0.3229
+   ksed_frp = 5.25902
+   theta_sed_frp = 1.01635
+   phosphorus_reactant_variable = 'OXY_oxy'
+   fsed_frp_variable = 'SDF_Fsed_frp'
+   simpo4adsorption = .true.
+   ads_use_external_tss = .true.
+   po4sorption_target_variable = 'NCS_ss1'
+   po4adsorptionmodel = 1
+   kpo4p = 4.39768028034411
+   ads_use_ph = .false.
+   kadsratio = 1
+   qmax = 1
+   w_po4ads = -0.199631
+/
+&aed_organic_matter
+   poc_initial = 16.6514
+   doc_initial = 41.6285
+   pon_initial = 7.1394
+   don_initial = 21.4183
+   pop_initial = 0.3229
+   dop_initial = 0.3229
+   docr_initial = 150
+   donr_initial = 9
+   dopr_initial = 0.15
+   cpom_initial = 0
+   rdom_minerl = 0.03
+   rpoc_hydrol = 0.00373302
+   rpon_hydrol = 0.0206029191967173
+   rpop_hydrol = 0.405758710457643
+   theta_hydrol = 1.03810308246564
+   theta_minerl = 1.11695522389867
+   kpom_hydrol = 5.78234859797306
+   kdom_minerl = 3.86483039400458
+   simdenitrification = 1
+   dom_miner_oxy_reactant_var = 'OXY_oxy'
+   doc_miner_product_variable = ''
+   don_miner_product_variable = 'NIT_amm'
+   dop_miner_product_variable = 'PHS_frp'
+   dom_miner_nit_reactant_var = 'NIT_nit'
+   f_an = 0.969434146228531
+   k_nit = 10
+   simrpools = .true.
+   rdomr_minerl = 0.000102192
+   rcpom_bdown = 0.05350772
+   x_cpom_n = 0.005
+   x_cpom_p = 0.001
+   kedom = 0
+   kepom = 0
+   kedomr = 0
+   kecpom = 0
+   simphotolysis = .false.
+   photo_c = 0.75
+   settling = 1
+   w_pom = -0.0489510407389392
+   d_pom = 1e-05
+   rho_pom = 1200
+   w_cpom = -0.01
+   d_cpom = 1e-05
+   rho_cpom = 1400
+   resuspension = 0
+   resus_link = ''
+   sedimentomfrac = 2e-04
+   xsc = 0.5
+   xsn = 0.05
+   xsp = 0.005
+   fsed_doc = 0.1
+   fsed_don = 0
+   fsed_dop = 0
+   ksed_dom = 93.12891
+   theta_sed_dom = 1.057064
+   diag_level = 10
+/
+&aed_phytoplankton
+   num_phytos = 3
+   the_phytos = 2, 3, 7
+   settling = 1, 1, 1
+   p_excretion_target_variable = 'OGM_dop'
+   n_excretion_target_variable = 'OGM_don'
+   c_excretion_target_variable = 'OGM_doc'
+   si_excretion_target_variable = ''
+   p_mortality_target_variable = 'OGM_pop'
+   n_mortality_target_variable = 'OGM_pon'
+   c_mortality_target_variable = 'OGM_poc'
+   si_mortality_target_variable = ''
+   p1_uptake_target_variable = 'PHS_frp'
+   n1_uptake_target_variable = 'NIT_nit'
+   n2_uptake_target_variable = 'NIT_amm'
+   si_uptake_target_variable = 'SIL_rsi'
+   do_uptake_target_variable = 'OXY_oxy'
+   c_uptake_target_variable = ''
+   dbase = 'aed/aed_phyto_pars.csv'
+   diag_level = 10
+   min_rho = 900
+   max_rho = 1200
+/
+&aed_zooplankton
+   num_zoops = 3
+   the_zoops = 1, 2, 3
+   dn_target_variable = 'OGM_don'
+   pn_target_variable = 'OGM_pon'
+   dp_target_variable = 'OGM_dop'
+   pp_target_variable = 'OGM_pop'
+   dc_target_variable = 'OGM_doc'
+   pc_target_variable = 'OGM_poc'
+   dbase = 'aed/aed_zoop_pars.csv'
+   simzoopfeedback = .true.
+/
+&aed_macrophyte
+   num_mphy = 1
+   the_mphy = 1
+   n_zones = 2
+   active_zones = 2, 3
+   simstaticbiomass = .false.
+   simmacfeedback = .true.
+   dbase = 'aed/aed_macrophyte_pars.csv'
+/
+&aed_totals
+   TN_vars = 'NIT_nit','NIT_amm','OGM_don','OGM_pon','PHY_cyano_IN','PHY_green_IN','PHY_diatom_IN'
+   TN_varscale = 1, 1, 1, 1, 1, 1, 1
+   TP_vars = 'PHS_frp','OGM_dop','OGM_pop','PHY_cyano_IP','PHY_green_IP','PHY_diatom_IP','PHS_frp_ads'
+   TP_varscale = 1, 1, 1, 1, 1, 1, 1
+   TOC_vars = 'OGM_doc','OGM_poc','PHY_cyano','PHY_green','PHY_diatom'
+   TOC_varscale = 1, 1, 1, 1, 1
+   TSS_vars = 'NCS_ss1','NCS_ss2'
+   TSS_varscale = 1, 1
+/
+&aed_alum
+   ala_initial = 0
+   alp_initial = 0
+   ben_ala_initial = 0
+   ben_alp_initial = 0
+   frp_variable = 'PHS_frp'
+   k_w = 9.89617741208039
+   k_s = 0.0992289956089348
+   K_P = 0.3
+   w_ala = 0.67
+   k_age_w = 0.278629174144989
+   k_age_s = 0.0187070982775069
+   k_bur = 0.0233663722155254
+   simResuspension = .true.
+   k_res = 0.0015282120091448
+   ads_use_pH = .false.
+   pH_variable = 'CAR_pH'
+   pH_opt = 7
+   sigma_pH = 1
+   S_ala = 0
+   diag_level = 10
+/

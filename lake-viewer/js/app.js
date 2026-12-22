@@ -186,7 +186,71 @@
         grid.append(b);
       }
     }
-    drawFocus(V); drawColumn(); drawDose(); drawSummary();
+    drawFocus(V); drawDrivers(); drawColumn(); drawDose(); drawSummary();
+  }
+
+  // ---- TLI4 split into its four terms (each term's change / 4; they add up to the TLI4 change)
+  const TERMS = [["tl_c", "Chlorophyll", "#009E73"], ["tl_p", "Total phosphorus", "#CC79A7"], ["tl_n", "Total nitrogen", "#56B4E9"], ["tl_s", "Secchi depth", "#8c6d31"]];
+  const termParts = (fn) => { const parts = TERMS.map(([k]) => fn(k)); return parts.every(ok) ? parts.map(x => x / 4) : null; };
+  // climate: per SSP x period, median over models of (branch - baseline) for each term
+  const climParts = (s, p) => TERMS.map(([k]) => median(meta.gcms.map(g => { const v = runVal(rid(`${g}_${s}`, S.dose), k, p), b = baseVal(k, p); return ok(v) && ok(b) ? (v - b) / 4 : null; })));
+  const alumParts = (branch, p) => termParts(k => runVal(rid(branch, "D0"), k, p) - runVal(rid(branch, "D1"), k, p));
+  const alumPartsSSP = (s, p) => { const all = meta.gcms.map(g => alumParts(`${g}_${s}`, p)).filter(Boolean); return TERMS.map((_, j) => median(all.map(a => a[j]))); };
+  function drivers() {
+    const clim = [], alum = [];
+    for (const s of meta.ssps) for (const p of meta.periods) clim.push({ lab: `${SSP[s][0]} ${p.replace("-", "–")}`, col: SSP[s][2], on: p === S.p, parts: climParts(s, p) });
+    for (const p of meta.periods) alum.push({ lab: `Control ${p.replace("-", "–")}`, col: "#000", on: p === S.p, parts: alumParts("control", p) });
+    for (const s of meta.ssps) for (const p of meta.periods) alum.push({ lab: `${SSP[s][0]} ${p.replace("-", "–")}`, col: SSP[s][2], on: p === S.p, parts: alumPartsSSP(s, p) });
+    return { clim, alum };
+  }
+  function barChart(box, rows, lim) {
+    const W = 460, lw = 118, rh = 17, gap = 6, top = 4, H = top + rows.length * rh + Math.floor(rows.length / 3) * gap + 40;
+    const X = x => lw + (x + lim) / (2 * lim) * (W - lw - 12);
+    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "TLI4 change by term" });
+    const ticks = nice(-lim, lim, 4).filter(t => Math.abs(t) <= lim + 1e-9);
+    const y0 = top, yEnd = H - 38;
+    for (const t of ticks) { svg.append(sv("line", { x1: X(t), x2: X(t), y1: y0, y2: yEnd, class: t === 0 ? "ax" : "gl" }));
+      const tx = sv("text", { x: X(t), y: yEnd + 13, "text-anchor": "middle" }); tx.textContent = (t > 0 ? "+" : t < 0 ? MINUS : "") + Math.abs(t); svg.append(tx); }
+    rows.forEach((r, i) => {
+      const y = top + i * rh + Math.floor(i / 3) * gap;
+      if (r.on) svg.append(sv("rect", { x: 2, y: y - 1, width: W - 4, height: rh, fill: "none", stroke: "#000", "stroke-width": 1, rx: 2 }));
+      const t = sv("text", { x: lw - 6, y: y + rh / 2 + 3.5, "text-anchor": "end", fill: r.col, "font-weight": r.on ? 700 : 400 }); t.textContent = r.lab; svg.append(t);
+      if (!r.parts || !r.parts.every(ok)) return;
+      let pos = 0, neg = 0;
+      r.parts.forEach((v, j) => { const a = v >= 0 ? pos : neg + v; if (v >= 0) pos += v; else neg += v;
+        const rc = sv("rect", { x: X(a), y: y + 2, width: Math.max(0.5, X(a + Math.abs(v)) - X(a)), height: rh - 5, fill: TERMS[j][2] });
+        rc.dataset.tip = `${r.lab}, ${TERMS[j][1].toLowerCase()}: ${fmt(v, "tli4", true)} TLI units`; svg.append(rc); });
+      const tot = r.parts.reduce((a, b) => a + b, 0);
+      const tk = sv("rect", { x: X(tot) - 1.5, y: y, width: 3, height: rh - 1, fill: "#000" }); tk.dataset.tip = `${r.lab}, TLI4: ${fmt(tot, "tli4", true)} TLI units`; svg.append(tk);
+    });
+    const xl = sv("text", { x: lw + (W - lw - 12) / 2, y: H - 3, "text-anchor": "middle", class: "axlab" }); xl.textContent = "Change in TLI4 (TLI units)"; svg.append(xl);
+    box.innerHTML = ""; box.append(svg);
+  }
+  function drawDrivers() {
+    $("#drivers").hidden = !TERMS.every(([k]) => MK[k]);   // bundles written before the terms were exported
+    if ($("#drivers").hidden) return;
+    const D = drivers();
+    const k = $("#drv-key"); k.innerHTML = "";
+    for (const [, lab, c] of TERMS) k.append(el("span", {}, `<i style="background:${c}"></i>${lab}`));
+    k.append(el("span", {}, `<i style="background:#000;width:3px"></i>TLI4 change (sum)`));
+    const ext = rows => rows.flatMap(r => r.parts && r.parts.every(ok) ? [r.parts.filter(v => v > 0).reduce((a, b) => a + b, 0), -r.parts.filter(v => v < 0).reduce((a, b) => a + b, 0)] : []);
+    const lim = Math.max(...ext(D.clim), ...ext(D.alum), 0.01) * 1.08;
+    barChart($("#drv-clim"), D.clim, lim); barChart($("#drv-alum"), D.alum, lim);
+    const baseTxt = S.base === "hist" ? "the historical run (2007–26)" : `the control run (no further warming)`;
+    $("#drv-clim-note").textContent = `Change from ${baseTxt}, both at ${DOSE[S.dose]}. Median of the six climate models for each term, so the bar total can differ slightly from the median TLI4 change shown above.`;
+    $("#drv-alum-note").textContent = `No dosing minus current dosing in the same climate run: what current dosing is holding back. Positive = stopping alum makes TLI4 worse. Both charts share one scale.`;
+    // plain words for the chosen period, highest SSP
+    const s = meta.ssps.at(-1), cp = climParts(s, S.p), ap = alumPartsSSP(s, S.p), bp = alumParts("control", S.p);
+    const say = (parts) => { const tot = parts.reduce((a, b) => a + b, 0), ord = parts.map((v, j) => [v, j]).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]));
+      const sh = j => Math.round(100 * parts[j] / tot);
+      return { tot, txt: `${ord.slice(0, 2).map(([, j]) => `${TERMS[j][1].toLowerCase()} (${fmt(parts[j], "tli4", true)}, ${sh(j)}%)`).join(" and ")}` }; };
+    if (cp.every(ok) && ap.every(ok) && bp && bp.every(ok)) {
+      const a = say(cp), b = say(ap), c = say(bp), sec = cp[3];
+      $("#drv-text").innerHTML = `Under ${SSP[s][0]} in ${S.p.replace("-", "–")} (${DOSE[S.dose]}), TLI4 changes from ${baseTxt} by <b>${fmt(a.tot, "tli4", true)}</b>, mostly through ${a.txt}. ` +
+        `${sec < 0 ? "The Secchi term pulls the other way: modelled clarity improves slightly with warming even though chlorophyll rises, which is not yet explained. " : ""}` +
+        `Stopping alum raises TLI4 by <b>${fmt(c.tot, "tli4", true)}</b> with no further warming and <b>${fmt(b.tot, "tli4", true)}</b> under ${SSP[s][0]}, mostly through ${b.txt}. ` +
+        `Chlorophyll varies little in this model, so its term is probably understated in both.`;
+    } else $("#drv-text").textContent = "";
   }
 
   function drawFocus(V) {
@@ -221,14 +285,15 @@
     const medS = ys.map((_, i) => median(g6.map(a => a[i])));
     const smooth = (a, k = 5) => a.map((_, i) => mean(a.slice(Math.max(0, i - (k >> 1)), i + (k >> 1) + 1)));
     series.push({ pts: hy.map((y, i) => [y, hist[i]]), color: "#888", w: 1.5, tip: "Historical run (observed weather and dosing)" });
-    if (m === "tli4") series.push({ pts: hy.map((y, i) => [y, L.hist.obs_tli4[i]]), color: "#000", dots: true, r: 2.2, tip: p => `Observed TLI4 ${p[0]}: ${p[1].toFixed(2)}` });
+    const obs = L.hist.obs?.[m] || (m === "tli4" ? L.hist.obs_tli4 : null);
+    if (obs) series.push({ pts: hy.map((y, i) => [y, obs[i]]), color: "#000", dots: true, r: 2.2, tip: p => `Observed ${MK[m].label.replace(/^TLI term: /, "")} ${p[0]}: ${p[1].toFixed(2)}` });
     g6.forEach((a, i) => series.push({ pts: ys.map((y, j) => [y, a[j]]), color: SSP[s][2], w: S.gcm === meta.gcms[i] ? 2.2 : 1, op: S.gcm === meta.gcms[i] ? 1 : .3, tip: `${meta.gcms[i]} ${SSP[s][0]}` }));
     series.push({ pts: ys.map((y, i) => [y, ctl[i]]), color: "#000", w: 1.4, op: .8, tip: "Control (no further warming)" });
     series.push({ pts: ys.map((y, i) => [y, smooth(medS)[i]]), color: SSP[s][2], w: 3, tip: `Median of six models, ${SSP[s][0]} (5-year mean)` });
     const [ya, yb] = extent(allv); const yt = nice(ya, yb, 4);
     chart($("#f-ts"), { w: 360, h: 190, x: [1989, 2084], y: [Math.min(ya, yt[0]), Math.max(yb, yt.at(-1))], yt, xt: [[1990, "1990"], [2026, "2026"], [2050, "2050"], [2084, "2084"]],
       bands: meta.periods.map(q => { const [a, b] = pyears(q); return [a - 0.5, b + 0.5, q === p]; }), series, label: "Annual values" });
-    $("#f-ts-note").innerHTML = `Annual (hydrological-year) values${isSeasonal ? ", whole year" : ""}: <span style="color:#888">grey</span> historical run, black control, <span style="color:${SSP[s][2]}">${SSP[s][0]}</span> models (thin) and their median (thick, 5-year mean)${m === "tli4" ? "; dots = observed TLI4" : ""}. Shaded: the three periods.`;
+    $("#f-ts-note").innerHTML = `Annual (hydrological-year) values${isSeasonal ? ", whole year" : ""}: <span style="color:#888">grey</span> historical run, black control, <span style="color:${SSP[s][2]}">${SSP[s][0]}</span> models (thin) and their median (thick, 5-year mean)${obs ? "; dots = observed (lake mean of sites)" : ""}. Shaded: the three periods.`;
 
     // through the year (not for annual-only statistics)
     $("#f-sea-wrap").hidden = !seasonOK(m);

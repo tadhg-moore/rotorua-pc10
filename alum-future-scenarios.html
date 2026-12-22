@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.11.9">
+<meta name="generator" content="quarto-1.11.10">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -80,10 +80,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-ce9f277e0c3119db339df154b60b7ded.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-302464d6b05a1f56a2e7e5a3c603ecd4.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script src="site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -244,6 +244,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="./catchment-forcing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Catchment forcing and inflow hypotheses</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="./forcing-method-comparison.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Method: forcing comparison</span></a>
   </div>
@@ -307,6 +313,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#is-dosing-paced-to-flow" id="toc-is-dosing-paced-to-flow" class="nav-link" data-scroll-target="#is-dosing-paced-to-flow">Is dosing paced to flow?</a></li>
   <li><a href="#scenarios" id="toc-scenarios" class="nav-link" data-scroll-target="#scenarios">Scenarios</a>
   <ul class="collapse">
+  <li><a href="#sec-dose-doy" id="toc-sec-dose-doy" class="nav-link" data-scroll-target="#sec-dose-doy">Daily dose for each stream</a></li>
   <li><a href="#sec-initial" id="toc-sec-initial" class="nav-link" data-scroll-target="#sec-initial">Initial scenarios: the dose–response set</a></li>
   <li><a href="#sec-three-points" id="toc-sec-three-points" class="nav-link" data-scroll-target="#sec-three-points">Are three points enough?</a></li>
   </ul></li>
@@ -317,6 +324,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </ul></li>
   <li><a href="#what-to-report-for-each-scenario" id="toc-what-to-report-for-each-scenario" class="nav-link" data-scroll-target="#what-to-report-for-each-scenario">What to report for each scenario</a></li>
   <li><a href="#run-design" id="toc-run-design" class="nav-link" data-scroll-target="#run-design">Run design</a></li>
+  <li><a href="#sec-utuhina-rule" id="toc-sec-utuhina-rule" class="nav-link" data-scroll-target="#sec-utuhina-rule">Sensitivity: the Utuhina in-stream rule</a></li>
   <li><a href="#sec-support" id="toc-sec-support" class="nav-link" data-scroll-target="#sec-support">What the results can and cannot support</a></li>
   </ul>
 </nav>
@@ -557,7 +565,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>The dosed Al:DRP ratio is a median 26 mol/mol (IQR 18–32). This is close to the ratio at which the model’s in-stream binding rule reaches its maximum (R = 23).</li>
 </ul></li>
 </ul>
-<p><strong>Decision for the scenarios.</strong> A fixed daily load, set by day of year, is the right encoding for business as usual: dosing has run at near-constant setpoints since about 2014. A flow-paced or DRP-paced dose would describe a different, automated way of running the plants. It could be added later as its own scenario, but not as BAU.</p>
+<p><strong>Decision for the scenarios.</strong> A fixed daily load, the same every day, is the right encoding for business as usual: dosing has run at near-constant setpoints since about 2014. A flow-paced or DRP-paced dose would describe a different, automated way of running the plants. It could be added later as its own scenario, but not as BAU.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><a href="images/alumfuture/dose_pacing_hy2023.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Daily flow and dose in HY2023: the dose changes in manual steps and does not respond to floods."><img src="images/alumfuture/dose_pacing_hy2023.png" class="img-fluid figure-img" alt="Daily flow and dose in HY2023: the dose changes in manual steps and does not respond to floods."></a></p>
@@ -573,7 +581,68 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="scenarios" class="level2">
 <h2 class="anchored" data-anchor-id="scenarios">Scenarios</h2>
-<p>All scenarios follow the dose record to its end (Feb 2026), then BAU until <strong>1 Jul 2026</strong>, then the scenario. BAU is the mean daily product volume by day of year over hydrological years 2022–2025. Days when the plant was off are included, so normal downtime is part of BAU. The dose is held as a load (L/day), so every climate branch receives the same tonnes of Al and the dose does not depend on climate. Flow scaling changes only the concentration in the stream.</p>
+<p>All scenarios follow the dose record to its end (Feb 2026), then BAU until <strong>1 Jul 2026</strong>, then the scenario. BAU is the mean daily product volume of each stream over hydrological years 2022–2025, applied as the same volume every day. Days when the plant was off are included in the mean, so normal downtime is part of BAU. The dose is held as a load (L/day), so every climate branch receives the same tonnes of Al and the dose does not depend on climate. Flow scaling changes only the concentration in the stream.</p>
+<section id="sec-dose-doy" class="level3">
+<h3 class="anchored" data-anchor-id="sec-dose-doy">Daily dose for each stream</h3>
+<p><a href="#fig-dose-doy" class="quarto-xref">Figure&nbsp;1</a> shows the dose the climate runs apply to each stream. Every day of every future year, on every climate branch, gets the same volume. The dose is not resampled with the source years that supply the inflows. D2 is half of D1, and D0 is zero.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 15%">
+<col style="width: 21%">
+<col style="width: 21%">
+<col style="width: 21%">
+<col style="width: 21%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Scenario</th>
+<th style="text-align: right;">Puarenga (L/day)</th>
+<th style="text-align: right;">Utuhina (L/day)</th>
+<th style="text-align: right;">Puarenga (kg Al/day)</th>
+<th style="text-align: right;">Utuhina (kg Al/day)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>D1 current</td>
+<td style="text-align: right;">2,297</td>
+<td style="text-align: right;">1,348</td>
+<td style="text-align: right;">130</td>
+<td style="text-align: right;">76</td>
+</tr>
+<tr class="even">
+<td>D2 half</td>
+<td style="text-align: right;">1,148</td>
+<td style="text-align: right;">674</td>
+<td style="text-align: right;">65</td>
+<td style="text-align: right;">38</td>
+</tr>
+<tr class="odd">
+<td>D0 none</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-dose-doy" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dose-doy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="alum-future-scenarios_files/figure-html/fig-dose-doy-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Figure&nbsp;1: Daily alum dose by day of year for each stream (hydrological year, July to June), as used in the climate runs. Orange: D1. Blue: D2. Black: D0. Grey: the recorded dose in each of the four years (HY2022–25) that D1 is the mean of. The two streams have different vertical scales."><img src="alum-future-scenarios_files/figure-html/fig-dose-doy-1.png" class="img-fluid figure-img" width="864"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dose-doy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Daily alum dose by day of year for each stream (hydrological year, July to June), as used in the climate runs. Orange: D1. Blue: D2. Black: D0. Grey: the recorded dose in each of the four years (HY2022–25) that D1 is the mean of. The two streams have different vertical scales.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>Why a constant dose (22 Dec 2026).</strong> The earlier runs used the mean of each calendar day over the four years. That repeated outages and setpoint changes from single years on the same dates every year to 2084, which has no physical meaning. Spreading the same annual amount evenly removes that noise. It changes the FRP the streams deliver to the lake by less than 0.1 t P/yr. It also drops a weak seasonal pattern (summer doses about 8–10 % above the mean), which rests on only four years of manual settings.</p>
+<p><strong>What it represents.</strong> The dose includes normal downtime, so it is the average amount delivered, below the setpoint used on running days. Alum concentration in the stream still varies from day to day with the flow. The climate × alum runs of 18 Dec 2026 used the earlier calendar-day dose.</p>
+</section>
 <section id="sec-initial" class="level3">
 <h3 class="anchored" data-anchor-id="sec-initial">Initial scenarios: the dose–response set</h3>
 <p>These three are the only scenarios in the first round of climate runs.</p>
@@ -613,7 +682,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Current dosing: both streams as in HY2022–25 (BAU)</td>
 <td style="text-align: right;">75.1</td>
 <td style="text-align: right;">75.1</td>
-<td style="text-align: right;">5,481</td>
+<td style="text-align: right;">5,480</td>
 <td style="text-align: right;">1.00</td>
 <td>Reference</td>
 </tr>
@@ -652,7 +721,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>Tell apart curve shapes that agree at 0, 0.5 and 1.</strong> A saturating curve, a quadratic and a threshold below 0.5 can all pass through the same three points. Between 0 and 0.5, where the curve is least constrained, any interpolated dose (for example “0.3 × is enough to hold TLI4 at 4.2”) should be presented as approximate.</li>
 <li><strong>Extrapolate above current dosing.</strong> Nothing constrains the curve above 1 ×, so the question “how much more alum would offset warming?” needs a point above it (D9, 1.5 ×) if the managers ask it.</li>
 <li><strong>Show anything except a uniform cut.</strong> The curve is for scaling both plants together. Which plant to cut (D3, D4), when to dose (D5, D7) and trigger rules (D8) are different questions and lie off this curve.</li>
-<li><strong>Capture in-stream binding exactly.</strong> The dose is passed through the in-stream reaction again at each level, so binding is recalculated, not halved. At current dosing the Puarenga Al:DRP ratio (median 26 mol/mol) is close to the point where the binding rule saturates (23); at half dose it falls to about 13, below it. This is one reason the response may be non-linear, and the reason D2 must be run rather than interpolated.</li>
+<li><strong>Capture in-stream binding exactly.</strong> The dose is passed through the in-stream reaction again at each level, so binding is recalculated, not halved. At current dosing the Puarenga Al:DRP ratio (median 26 mol/mol) is close to the point where the binding rule saturates (23); at half dose it falls to about 13, below it. This is one reason the response may be non-linear, and the reason D2 must be run rather than interpolated. The Utuhina rule binds a flat 45 % at any dose; a dose-dependent alternative changes the lake result very little (<a href="#sec-utuhina-rule">sensitivity test</a>).</li>
 </ul>
 <p><strong>When to add a point.</strong> Check the midpoint once D0–D2 are run on the pilot branches. If D2 is within about 10 % of the linear prediction in every branch, three points are enough for the managers’ discussion. If it departs more, or the curvature differs strongly between climates, add one more uniform-scaling run (0.25 × or 0.75 ×, on the side where the curve bends) on a few branches. That is a smaller addition than any of the scenarios below, and the code supports it directly (a new code with <code>scale_Puarenga = scale_Utuhina = 0.25</code>).</p>
 </section>
@@ -699,7 +768,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Utuhina only (Puarenga off, as now)</td>
 <td style="text-align: right;">27.8</td>
 <td style="text-align: right;">27.8</td>
-<td style="text-align: right;">2,027</td>
+<td style="text-align: right;">2,026</td>
 <td style="text-align: right;">0.37</td>
 <td>What does the Puarenga plant buy? This repeats 2019–20 under future climates, and describes the present situation</td>
 </tr>
@@ -715,18 +784,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td>D5</td>
 <td>Seasonal: Sep–Mar only</td>
-<td style="text-align: right;">45.6</td>
-<td style="text-align: right;">45.6</td>
-<td style="text-align: right;">3,329</td>
-<td style="text-align: right;">0.61</td>
+<td style="text-align: right;">43.6</td>
+<td style="text-align: right;">43.6</td>
+<td style="text-align: right;">3,185</td>
+<td style="text-align: right;">0.58</td>
 <td>Does dosing ahead of and during stratification keep most of the benefit?</td>
 </tr>
 <tr class="even">
 <td>D6</td>
 <td>Linear phase-out to zero by Jun 2032 (PC10 target year)</td>
-<td style="text-align: right;">9.3</td>
+<td style="text-align: right;">9.4</td>
 <td style="text-align: right;">0</td>
-<td style="text-align: right;">224</td>
+<td style="text-align: right;">225</td>
 <td style="text-align: right;">0.12</td>
 <td>Can PC10 catchment reductions replace alum, and does the lake hold the target after exit?</td>
 </tr>
@@ -765,11 +834,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>Strongly concave curve</strong> (half the dose keeps most of the benefit): reduced-dose options are worth testing, starting with D3 (the present situation) and D7 or D5, which use the same alum as D2.</li>
 <li><strong>Managers ask about exit or the lowest dose that holds the target</strong>: D6 and D8.</li>
 </ul>
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><a href="images/alumfuture/alum_scenario_daily_dose.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Monthly mean dose under each scenario, July 2024 to June 2036 (both streams). The dashed line is 1 July 2026. D0, D1 and D2 are the initial runs; the others are future options. D8 is drawn with an illustrative alternate-year trigger."><img src="images/alumfuture/alum_scenario_daily_dose.png" class="img-fluid figure-img" alt="Monthly mean dose under each scenario, July 2024 to June 2036 (both streams). The dashed line is 1 July 2026. D0, D1 and D2 are the initial runs; the others are future options. D8 is drawn with an illustrative alternate-year trigger."></a></p>
-<figcaption>Monthly mean dose under each scenario, July 2024 to June 2036 (both streams). The dashed line is 1 July 2026. D0, D1 and D2 are the initial runs; the others are future options. D8 is drawn with an illustrative alternate-year trigger.</figcaption>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-dose-scenarios" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dose-scenarios-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="alum-future-scenarios_files/figure-html/fig-dose-scenarios-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Figure&nbsp;2: Monthly mean dose under each scenario, July 2024 to June 2044 (both streams). The dashed line is 1 July 2026: before it the dose record, then BAU from March 2026. Orange: the initial runs (D0, D1, D2). Grey: future options. D8 is drawn with an illustrative alternate-year trigger; its real dose depends on the simulated TLI4."><img src="alum-future-scenarios_files/figure-html/fig-dose-scenarios-1.png" class="img-fluid figure-img" width="864"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dose-scenarios-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Monthly mean dose under each scenario, July 2024 to June 2044 (both streams). The dashed line is 1 July 2026: before it the dose record, then BAU from March 2026. Orange: the initial runs (D0, D1, D2). Grey: future options. D8 is drawn with an illustrative alternate-year trigger; its real dose depends on the simulated TLI4.
+</figcaption>
 </figure>
+</div>
+</div>
 </div>
 <section id="the-trigger-scenario-d8" class="level3">
 <h3 class="anchored" data-anchor-id="the-trigger-scenario-d8">The trigger scenario (D8)</h3>
@@ -890,7 +967,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ul>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><a href="images/alumfuture/trigger_hindcast_tli4.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Model TLI4 under the recorded dose, no alum and the trigger rule, with the observed TLI4 (circles), and the alum applied."><img src="images/alumfuture/trigger_hindcast_tli4.png" class="img-fluid figure-img" alt="Model TLI4 under the recorded dose, no alum and the trigger rule, with the observed TLI4 (circles), and the alum applied."></a></p>
+<p><a href="images/alumfuture/trigger_hindcast_tli4.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="Model TLI4 under the recorded dose, no alum and the trigger rule, with the observed TLI4 (circles), and the alum applied."><img src="images/alumfuture/trigger_hindcast_tli4.png" class="img-fluid figure-img" alt="Model TLI4 under the recorded dose, no alum and the trigger rule, with the observed TLI4 (circles), and the alum applied."></a></p>
 <figcaption>Model TLI4 under the recorded dose, no alum and the trigger rule, with the observed TLI4 (circles), and the alum applied.</figcaption>
 </figure>
 </div>
@@ -975,7 +1052,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ul>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><a href="images/alumfuture/trigger_hindcast_tli4_t45.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="The 4.5 trigger rules: on/off and graded, against the recorded dose and no alum."><img src="images/alumfuture/trigger_hindcast_tli4_t45.png" class="img-fluid figure-img" alt="The 4.5 trigger rules: on/off and graded, against the recorded dose and no alum."></a></p>
+<p><a href="images/alumfuture/trigger_hindcast_tli4_t45.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6" title="The 4.5 trigger rules: on/off and graded, against the recorded dose and no alum."><img src="images/alumfuture/trigger_hindcast_tli4_t45.png" class="img-fluid figure-img" alt="The 4.5 trigger rules: on/off and graded, against the recorded dose and no alum."></a></p>
 <figcaption>The 4.5 trigger rules: on/off and graded, against the recorded dose and no alum.</figcaption>
 </figure>
 </div>
@@ -1000,7 +1077,97 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>These are transient runs, because the response to stopping (D0) is about timing and legacy, which time slices cannot show. The phases, branches and parameter members are set on the <a href="./climate-impact-strategy.html">Climate Impact Strategy</a>: D0, D1 and D2 in its P3; the future options only in P5, after the managers have seen the dose response.</p>
 <p>How to run a scenario:</p>
 <pre><code>ALUM_SCEN=D2 Rscript calibration/transient/run_one_transient.R ACCESS-CM2 ssp585 2015-07-01 2099-06-29</code></pre>
-<p>The run tag gains the code (<code>ACCESS-CM2_ssp585_D2</code>), the daily output gets an <code>alum_scen</code> column, and the annual dose is written to <code>runs/alumdose_&lt;tag&gt;.csv</code>. Without <code>ALUM_SCEN</code>, runs keep the old fixed 2021-22 concentration. The tables and the figure on this page come from <code>calibration/transient/alum_scenario_doses.R</code>.</p>
+<p>The run tag gains the code (<code>ACCESS-CM2_ssp585_D2</code>), the daily output gets an <code>alum_scen</code> column, and the annual dose is written to <code>runs/alumdose_&lt;tag&gt;.csv</code>. Without <code>ALUM_SCEN</code>, runs keep the old fixed 2021-22 concentration. The scenario doses and their figures on this page are computed with <code>alum_scenario_dose()</code> in <code>R/build_alum_scenarios.R</code>.</p>
+</section>
+<section id="sec-utuhina-rule" class="level2">
+<h2 class="anchored" data-anchor-id="sec-utuhina-rule">Sensitivity: the Utuhina in-stream rule</h2>
+<p><strong>Decision (22 Dec 2026): keep the flat rule.</strong> The model binds a fixed 45 % of the Utuhina’s FRP in the stream at any dose, so halving the dose (D2) causes no loss of in-stream binding there. This test asked whether that makes half dosing look better than it is. It does, but only slightly.</p>
+<p><strong>What the stream samples show.</strong> DRP measured below the plant was compared with the same day’s dose on 265 sampling days (June 2006 to 2025), against the PC10 estimate of untreated DRP. <code>R</code> is the Al:DRP ratio (mol/mol).</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>R</th>
+<th style="text-align: right;">0 (plant off)</th>
+<th style="text-align: right;">0–5</th>
+<th style="text-align: right;">5–8</th>
+<th style="text-align: right;">8–11</th>
+<th style="text-align: right;">11–15</th>
+<th style="text-align: right;">15–25</th>
+<th style="text-align: right;">&gt; 25</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Samples</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">37</td>
+<td style="text-align: right;">77</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">26</td>
+</tr>
+<tr class="even">
+<td>DRP removed</td>
+<td style="text-align: right;">2 %</td>
+<td style="text-align: right;">30 %</td>
+<td style="text-align: right;">41 %</td>
+<td style="text-align: right;">47 %</td>
+<td style="text-align: right;">51 %</td>
+<td style="text-align: right;">56 %</td>
+<td style="text-align: right;">70 %</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Removal rises with dose, by about 16 percentage points per doubling (90 % interval 9–20). An earlier fit found it flat, but used daily values interpolated between monthly samples.</li>
+<li>The dose-dependent rule fitted to these samples is <em>f</em> = 0.66 (1 − e<sup>−<em>R</em>/6.95</sup>). Its shape is uncertain: in years left out of the fit it predicts slightly worse than a flat rule on this estimate of untreated DRP (error 11.4 against 10.9 mg/m³), and better on estimates based on pre-dosing samples.</li>
+<li>In the scenario inflows it raises the Utuhina FRP reaching the lake at D2 by about 0.4 t P/yr relative to D1. The flat rule gives no difference.</li>
+</ul>
+<p><strong>What it does in the lake.</strong> D0, D1 and D2 were run on the control climate with each rule. Means over hydrological years 2027–2084:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th style="text-align: right;">D0</th>
+<th style="text-align: right;">D2</th>
+<th style="text-align: right;">D1</th>
+<th style="text-align: right;">TLI4 benefit kept at half dose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>TLI4, flat 0.45 (in use)</td>
+<td style="text-align: right;">4.72</td>
+<td style="text-align: right;">4.46</td>
+<td style="text-align: right;">4.36</td>
+<td style="text-align: right;">73 %</td>
+</tr>
+<tr class="even">
+<td>TLI4, dose-dependent</td>
+<td style="text-align: right;">4.72</td>
+<td style="text-align: right;">4.46</td>
+<td style="text-align: right;">4.35</td>
+<td style="text-align: right;">70 %</td>
+</tr>
+<tr class="odd">
+<td>Surface TP (mg/m³), flat 0.45</td>
+<td style="text-align: right;">44.7</td>
+<td style="text-align: right;">26.4</td>
+<td style="text-align: right;">21.4</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr class="even">
+<td>Surface TP (mg/m³), dose-dependent</td>
+<td style="text-align: right;">44.7</td>
+<td style="text-align: right;">26.6</td>
+<td style="text-align: right;">21.2</td>
+<td style="text-align: right;">–</td>
+</tr>
+</tbody>
+</table>
+<p>The rule changes TLI4 by less than 0.01 and TP by less than 0.3 mg/m³ at either dose, while halving the dose changes them by about 0.1 and 5 mg/m³. A likely reason is that alum left over from the stream still reaches the lake and can bind P there. The constant daily dose was tested in the same way and could not be told apart from the calendar-day dose (TLI4 within 0.005).</p>
+<p><strong>Limits.</strong> One parameter set (18 Dec 2026, alum parameters not yet calibrated), one climate and one weather sequence. If calibration makes alum less effective in the lake, the stream rule will matter more, so the test should be repeated once the alum parameters are calibrated. The absolute values are not results. Scripts: <code>calibration/alum/66_utuhina_dose_rule.R</code> (stream), <code>calibration/climate_alum/08_rule_test.R</code> and <code>09_rule_compare.R</code> (lake).</p>
 </section>
 <section id="sec-support" class="level2">
 <h2 class="anchored" data-anchor-id="sec-support">What the results can and cannot support</h2>
@@ -1655,7 +1822,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>It follows DRP load only weakly (0.22), and about as well as it follows flow (0.24), because DRP load is mostly flow.</span>
 <span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>The dosed Al:DRP ratio is a median 26 mol/mol (IQR 18–32). This is close to the ratio at which the model's in-stream binding rule reaches its maximum (R = 23).</span>
 <span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a>**Decision for the scenarios.** A fixed daily load, set by day of year, is the right encoding for business as usual: dosing has run at near-constant setpoints since about 2014. A flow-paced or DRP-paced dose would describe a different, automated way of running the plants. It could be added later as its own scenario, but not as BAU.</span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a>**Decision for the scenarios.** A fixed daily load, the same every day, is the right encoding for business as usual: dosing has run at near-constant setpoints since about 2014. A flow-paced or DRP-paced dose would describe a different, automated way of running the plants. It could be added later as its own scenario, but not as BAU.</span>
 <span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a><span class="al">![Daily flow and dose in HY2023: the dose changes in manual steps and does not respond to floods.](images/alumfuture/dose_pacing_hy2023.png)</span></span>
 <span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a></span>
@@ -1663,197 +1830,307 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a><span class="fu">## Scenarios</span></span>
 <span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a>All scenarios follow the dose record to its end (Feb 2026), then BAU until **1 Jul 2026**, then the scenario. BAU is the mean daily product volume by day of year over hydrological years 2022–2025. Days when the plant was off are included, so normal downtime is part of BAU. The dose is held as a load (L/day), so every climate branch receives the same tonnes of Al and the dose does not depend on climate. Flow scaling changes only the concentration in the stream.</span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a>All scenarios follow the dose record to its end (Feb 2026), then BAU until **1 Jul 2026**, then the scenario. BAU is the mean daily product volume of each stream over hydrological years 2022–2025, applied as the same volume every day. Days when the plant was off are included in the mean, so normal downtime is part of BAU. The dose is held as a load (L/day), so every climate branch receives the same tonnes of Al and the dose does not depend on climate. Flow scaling changes only the concentration in the stream.</span>
 <span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a><span class="fu">### Initial scenarios: the dose–response set {#sec-initial}</span></span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a><span class="fu">### Daily dose for each stream {#sec-dose-doy}</span></span>
 <span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a>These three are the only scenarios in the first round of climate runs.</span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a>@fig-dose-doy shows the dose the climate runs apply to each stream. Every day of every future year, on every climate branch, gets the same volume. The dose is not resampled with the source years that supply the inflows. D2 is half of D1, and D0 is zero.</span>
 <span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Code <span class="pp">|</span> Scenario <span class="pp">|</span> t Al/yr 2027–50 <span class="pp">|</span> t Al/yr 2051–99 <span class="pp">|</span> Cumulative t Al 2027–99 <span class="pp">|</span> Dose (× current) <span class="pp">|</span> Question <span class="pp">|</span></span>
-<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---:|---:|---:|---:|---|</span></span>
-<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **D0** <span class="pp">|</span> No dosing from Jul 2026 <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span> How large and how long is the legacy response, and where does the lake settle without alum? <span class="pp">|</span></span>
-<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **D1** <span class="pp">|</span> Current dosing: both streams as in HY2022–25 (BAU) <span class="pp">|</span> 75.1 <span class="pp">|</span> 75.1 <span class="pp">|</span> 5,481 <span class="pp">|</span> 1.00 <span class="pp">|</span> Reference <span class="pp">|</span></span>
-<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **D2** <span class="pp">|</span> 0.5 × current dosing, both streams <span class="pp">|</span> 37.5 <span class="pp">|</span> 37.5 <span class="pp">|</span> 2,740 <span class="pp">|</span> 0.50 <span class="pp">|</span> Shape of the dose–response curve: is the first or the second half of the dose worth more? <span class="pp">|</span></span>
-<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a>All three scale both plants by the same factor (0, 0.5, 1), so they lie on one line of dose and differ only in the amount of alum. That is what makes them a dose–response series. "Current dosing" means the HY2022–25 operation with both plants running; the Puarenga plant has been off since May 2026, so the dose in July 2026 is closer to D3 (below) than to D1.</span>
-<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>**Reading the curve.** For each climate branch, period and parameter member, plot the change in TLI4 (and TP, chl-a, anoxic days) against dose (× current), relative to D0. The curve answers the two decision questions directly:</span>
-<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Does water quality worsen? (question 1)** Compare each branch with the control at current dosing (D1 branch − D1 control). This is the climate effect if dosing continues as it is.</span>
-<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Can alum offset it? (question 2)** Compare the climate effect with the benefit of dosing (D0 − D1) on the same branch, and read off the dose that would return TLI4 to the control's level. If that dose lies within 0–1 ×, current dosing can offset the climate effect in that branch; if it lies above 1 ×, the runs show only that current dosing is not enough, not how much more would be (that needs D9).</span>
-<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Curvature** is how far D2 sits from the straight line between D0 and D1. If half the dose gives more than half the benefit, the curve is concave and the second half of the dose achieves less; if less than half, the first tonnes are the least effective.</span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: dose-setup</span></span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a><span class="co">#| include: false</span></span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyr)</span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(here<span class="sc">::</span><span class="fu">here</span>(<span class="st">"R"</span>, <span class="st">"read_alum_dosing.R"</span>))</span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(here<span class="sc">::</span><span class="fu">here</span>(<span class="st">"R"</span>, <span class="st">"build_alum_scenarios.R"</span>))</span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a>dosing <span class="ot">&lt;-</span> <span class="fu">read_alum_dosing</span>(here<span class="sc">::</span><span class="fu">here</span>(<span class="st">"data"</span>, <span class="st">"raw"</span>, <span class="st">"alum_dosing"</span>, <span class="st">"Rotorua alum dose data February 2026.xlsx"</span>))</span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a>bau <span class="ot">&lt;-</span> <span class="fu">alum_bau_climatology</span>(dosing, <span class="at">shape =</span> <span class="st">"constant"</span>)</span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a>Each of these is reported as a range across GCMs, SSPs and parameter members, with the share of branches that agree on the answer, not as a single best estimate.</span>
-<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a><span class="fu">### Are three points enough? {#sec-three-points}</span></span>
-<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a>For the purpose here, yes, with limits that should be stated alongside the curve.</span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Scenario <span class="pp">|</span> Puarenga (L/day) <span class="pp">|</span> Utuhina (L/day) <span class="pp">|</span> Puarenga (kg Al/day) <span class="pp">|</span> Utuhina (kg Al/day) <span class="pp">|</span></span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---:|---:|---:|---:|</span></span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D1 current <span class="pp">|</span> <span class="in">`r format(round(bau$Puarenga[1]), big.mark = ",")`</span> <span class="pp">|</span> <span class="in">`r format(round(bau$Utuhina[1]), big.mark = ",")`</span> <span class="pp">|</span> <span class="in">`r round(bau$Puarenga[1] * ALUM_KG_AL_PER_L)`</span> <span class="pp">|</span> <span class="in">`r round(bau$Utuhina[1] * ALUM_KG_AL_PER_L)`</span> <span class="pp">|</span></span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D2 half <span class="pp">|</span> <span class="in">`r format(round(bau$Puarenga[1] / 2), big.mark = ",")`</span> <span class="pp">|</span> <span class="in">`r format(round(bau$Utuhina[1] / 2), big.mark = ",")`</span> <span class="pp">|</span> <span class="in">`r round(bau$Puarenga[1] / 2 * ALUM_KG_AL_PER_L)`</span> <span class="pp">|</span> <span class="in">`r round(bau$Utuhina[1] / 2 * ALUM_KG_AL_PER_L)`</span> <span class="pp">|</span></span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D0 none <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span></span>
 <span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>**What three points can do.**</span>
-<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Fit a simple curve and test for curvature.** Two points give only a straight line. A third, in the middle, gives one test of whether the response bends: the midpoint's departure from linear. It supports a two-parameter curve (for example a saturating curve, benefit = *a*(1 − e^−*k*·dose^), or a quadratic through the origin) with one degree of freedom to spare for each branch.</span>
-<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Rely on pairing, not replication, for precision.** D0, D1 and D2 run on the same weather, inflows and model state for a given branch, so weather noise cancels in the differences between them. The curve for one branch is therefore far more precise than the year-to-year TLI4 spread suggests, and the 20-year period means average down what remains.</span>
-<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Use the ensemble as replication.** With 18 branches plus controls and several parameter members, there are dozens of three-point curves. How the curvature changes with warming and between members is itself a result, and a single mis-shaped curve stands out.</span>
-<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The prior evidence points to a near-linear curve.** In the historical trigger test (below), half the recorded alum gave −0.21 TLI4 against −0.38 for the full dose (each relative to no alum): 55 % of the benefit for 50 % of the alum. A gently concave curve like this is well described by three points.</span>
-<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a>**What three points cannot do.**</span>
-<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Tell apart curve shapes that agree at 0, 0.5 and 1.** A saturating curve, a quadratic and a threshold below 0.5 can all pass through the same three points. Between 0 and 0.5, where the curve is least constrained, any interpolated dose (for example "0.3 × is enough to hold TLI4 at 4.2") should be presented as approximate.</span>
-<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Extrapolate above current dosing.** Nothing constrains the curve above 1 ×, so the question "how much more alum would offset warming?" needs a point above it (D9, 1.5 ×) if the managers ask it.</span>
-<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Show anything except a uniform cut.** The curve is for scaling both plants together. Which plant to cut (D3, D4), when to dose (D5, D7) and trigger rules (D8) are different questions and lie off this curve.</span>
-<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Capture in-stream binding exactly.** The dose is passed through the in-stream reaction again at each level, so binding is recalculated, not halved. At current dosing the Puarenga Al:DRP ratio (median 26 mol/mol) is close to the point where the binding rule saturates (23); at half dose it falls to about 13, below it. This is one reason the response may be non-linear, and the reason D2 must be run rather than interpolated.</span>
-<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a>**When to add a point.** Check the midpoint once D0–D2 are run on the pilot branches. If D2 is within about 10 % of the linear prediction in every branch, three points are enough for the managers' discussion. If it departs more, or the curvature differs strongly between climates, add one more uniform-scaling run (0.25 × or 0.75 ×, on the side where the curve bends) on a few branches. That is a smaller addition than any of the scenarios below, and the code supports it directly (a new code with <span class="in">`scale_Puarenga = scale_Utuhina = 0.25`</span>).</span>
-<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a><span class="fu">## Potential future work: other scenarios {#sec-future-options}</span></span>
-<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a>::: {.callout-note}</span>
-<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a><span class="fu">## Not in the current runs</span></span>
-<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a>These scenarios are defined, coded (<span class="in">`ALUM_FUTURE_SCENARIOS`</span> in <span class="in">`R/build_alum_scenarios.R`</span>) and tested, but **will not be run** until the D0–D2 dose–response results have been presented to the managers. They are kept as options for follow-up questions on how dosing could be run, once the two main questions are answered.</span>
-<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Code <span class="pp">|</span> Scenario <span class="pp">|</span> t Al/yr 2027–50 <span class="pp">|</span> t Al/yr 2051–99 <span class="pp">|</span> Cumulative t Al 2027–99 <span class="pp">|</span> Dose (× current) 2027–50 <span class="pp">|</span> Question <span class="pp">|</span></span>
-<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---:|---:|---:|---:|---|</span></span>
-<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D3 <span class="pp">|</span> Utuhina only (Puarenga off, as now) <span class="pp">|</span> 27.8 <span class="pp">|</span> 27.8 <span class="pp">|</span> 2,027 <span class="pp">|</span> 0.37 <span class="pp">|</span> What does the Puarenga plant buy? This repeats 2019–20 under future climates, and describes the present situation <span class="pp">|</span></span>
-<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D4 <span class="pp">|</span> Puarenga only <span class="pp">|</span> 47.3 <span class="pp">|</span> 47.3 <span class="pp">|</span> 3,454 <span class="pp">|</span> 0.63 <span class="pp">|</span> What does the Utuhina plant buy? <span class="pp">|</span></span>
-<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D5 <span class="pp">|</span> Seasonal: Sep–Mar only <span class="pp">|</span> 45.6 <span class="pp">|</span> 45.6 <span class="pp">|</span> 3,329 <span class="pp">|</span> 0.61 <span class="pp">|</span> Does dosing ahead of and during stratification keep most of the benefit? <span class="pp">|</span></span>
-<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D6 <span class="pp">|</span> Linear phase-out to zero by Jun 2032 (PC10 target year) <span class="pp">|</span> 9.3 <span class="pp">|</span> 0 <span class="pp">|</span> 224 <span class="pp">|</span> 0.12 <span class="pp">|</span> Can PC10 catchment reductions replace alum, and does the lake hold the target after exit? <span class="pp">|</span></span>
-<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D7 <span class="pp">|</span> Pulsed: 2 years on, 2 years off <span class="pp">|</span> 37.6 <span class="pp">|</span> 38.3 <span class="pp">|</span> 2,780 <span class="pp">|</span> 0.50 <span class="pp">|</span> Does the sediment alum pool carry the lake through off years? (compare with D2, which uses the same alum) <span class="pp">|</span></span>
-<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D8 <span class="pp">|</span> Trigger: dose at BAU in a year when last year's model TLI4 &gt; 4.2, otherwise off <span class="pp">|</span> output <span class="pp">|</span> output <span class="pp">|</span> output <span class="pp">|</span> output <span class="pp">|</span> Lowest dose that keeps the target, for each climate <span class="pp">|</span></span>
-<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D9 <span class="pp">|</span> ×1.5 BAU from Jul 2040 <span class="pp">|</span> 90.7 <span class="pp">|</span> 112.6 <span class="pp">|</span> 7,695 <span class="pp">|</span> 1.21 <span class="pp">|</span> Upper bound: can more alum offset warming? Extends the dose–response curve above 1 × <span class="pp">|</span></span>
-<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a>Which of these to run follows from what the dose–response shows:</span>
-<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Current dosing does not offset the climate effect in many branches**: D9 shows whether more alum could.</span>
-<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Strongly concave curve** (half the dose keeps most of the benefit): reduced-dose options are worth testing, starting with D3 (the present situation) and D7 or D5, which use the same alum as D2.</span>
-<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Managers ask about exit or the lowest dose that holds the target**: D6 and D8.</span>
-<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a><span class="al">![Monthly mean dose under each scenario, July 2024 to June 2036 (both streams). The dashed line is 1 July 2026. D0, D1 and D2 are the initial runs; the others are future options. D8 is drawn with an illustrative alternate-year trigger.](images/alumfuture/alum_scenario_daily_dose.png)</span></span>
-<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a><span class="fu">### The trigger scenario (D8)</span></span>
-<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a>GLM-AED cannot change its own inflows during a run, so D8 is run in two passes by <span class="in">`calibration/transient/run_trigger_transient.R`</span>.</span>
-<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a>**Decision pass.** The model runs up to 1 July 2026, then one hydrological year at a time. Each year resumes from the previous year's GLM NetCDF restart file, which carries the full lake, water-quality and benthic state, including the alum pools. After each year:</span>
-<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Compute that year's model TLI4 from daily 0–5 m means of chl-a, TP, TN and the light extinction coefficient (Secchi = 1.7 / Kd). Refractory DOP and DON are added back, as in the calibration.</span>
-<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Set the next year's dose: BAU if TLI4 &gt; 4.2, otherwise off. This is done by zeroing or restoring ALU_ala in the Puarenga and Utuhina inflow files.</span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-dose-doy</span></span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a><span class="co">#| warning: false</span></span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a><span class="co">#| message: false</span></span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-width: 9</span></span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 7.5</span></span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Daily alum dose by day of year for each stream (hydrological year, July to June), as used in the climate runs. Orange: D1. Blue: D2. Black: D0. Grey: the recorded dose in each of the four years (HY2022–25) that D1 is the mean of. The two streams have different vertical scales."</span></span>
+<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a><span class="co"># plot every year on one July-June axis (2023-24, a leap year)</span></span>
+<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a>on_axis <span class="ot">&lt;-</span> <span class="cf">function</span>(md) <span class="fu">as.Date</span>(<span class="fu">paste0</span>(<span class="fu">ifelse</span>(<span class="fu">substr</span>(md, <span class="dv">1</span>, <span class="dv">2</span>) <span class="sc">&gt;=</span> <span class="st">"07"</span>, <span class="dv">2023</span>, <span class="dv">2024</span>), <span class="st">"-"</span>, md))</span>
+<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a>runs <span class="ot">&lt;-</span> bau <span class="sc">|&gt;</span></span>
+<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="sc">-</span>md, <span class="at">names_to =</span> <span class="st">"stream"</span>, <span class="at">values_to =</span> <span class="st">"L"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a>  <span class="fu">crossing</span>(<span class="fu">data.frame</span>(<span class="at">scen =</span> <span class="fu">c</span>(<span class="st">"D1 current"</span>, <span class="st">"D2 half"</span>, <span class="st">"D0 none"</span>), <span class="at">mult =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">0.5</span>, <span class="dv">0</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">L =</span> L <span class="sc">*</span> mult, <span class="at">x =</span> <span class="fu">on_axis</span>(md))</span>
+<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a>rec <span class="ot">&lt;-</span> dosing <span class="sc">|&gt;</span></span>
+<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">date =</span> <span class="fu">as.Date</span>(Date), <span class="at">Puarenga =</span> puarenga_alum_l_per_day, <span class="at">Utuhina =</span> utuhina_alum_l_per_day) <span class="sc">|&gt;</span></span>
+<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(date <span class="sc">&gt;=</span> <span class="fu">as.Date</span>(<span class="st">"2021-07-01"</span>), date <span class="sc">&lt;=</span> <span class="fu">as.Date</span>(<span class="st">"2025-06-30"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="sc">-</span>date, <span class="at">names_to =</span> <span class="st">"stream"</span>, <span class="at">values_to =</span> <span class="st">"L"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">hy =</span> <span class="fu">alum_hy</span>(date), <span class="at">x =</span> <span class="fu">on_axis</span>(<span class="fu">format</span>(date, <span class="st">"%m-%d"</span>)))</span>
+<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>() <span class="sc">+</span></span>
+<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> rec, <span class="fu">aes</span>(x, L, <span class="at">group =</span> hy, <span class="at">colour =</span> <span class="st">"Recorded, HY2022–25"</span>), <span class="at">linewidth =</span> <span class="fl">0.4</span>) <span class="sc">+</span></span>
+<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> runs, <span class="fu">aes</span>(x, L, <span class="at">colour =</span> scen), <span class="at">linewidth =</span> <span class="fl">1.3</span>) <span class="sc">+</span></span>
+<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>stream, <span class="at">ncol =</span> <span class="dv">1</span>, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span></span>
+<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">`</span><span class="at">D1 current</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"#D55E00"</span>, <span class="st">`</span><span class="at">D2 half</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"#0072B2"</span>, <span class="st">`</span><span class="at">D0 none</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"black"</span>, <span class="st">`</span><span class="at">Recorded, HY2022–25</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"grey72"</span>),</span>
+<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a>                      <span class="at">breaks =</span> <span class="fu">c</span>(<span class="st">"D1 current"</span>, <span class="st">"D2 half"</span>, <span class="st">"D0 none"</span>, <span class="st">"Recorded, HY2022–25"</span>), <span class="at">name =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_date</span>(<span class="at">date_breaks =</span> <span class="st">"1 month"</span>, <span class="at">date_labels =</span> <span class="st">"%b"</span>, <span class="at">expand =</span> <span class="fu">expansion</span>(<span class="at">mult =</span> <span class="fl">0.01</span>)) <span class="sc">+</span></span>
+<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="cn">NA</span>), <span class="at">labels =</span> scales<span class="sc">::</span>comma,</span>
+<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a>                     <span class="at">sec.axis =</span> <span class="fu">sec_axis</span>(<span class="sc">~</span> . <span class="sc">*</span> ALUM_KG_AL_PER_L, <span class="at">name =</span> <span class="st">"Aluminium (kg Al/day)"</span>)) <span class="sc">+</span></span>
+<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Liquid alum (L/day)"</span>) <span class="sc">+</span></span>
+<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>(<span class="at">base_size =</span> <span class="dv">14</span>) <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>, <span class="at">panel.grid.minor =</span> <span class="fu">element_blank</span>())</span>
+<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a>**Why a constant dose (22 Dec 2026).** The earlier runs used the mean of each calendar day over the four years. That repeated outages and setpoint changes from single years on the same dates every year to 2084, which has no physical meaning. Spreading the same annual amount evenly removes that noise. It changes the FRP the streams deliver to the lake by less than 0.1 t P/yr. It also drops a weak seasonal pattern (summer doses about 8–10 % above the mean), which rests on only four years of manual settings.</span>
+<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a>**What it represents.** The dose includes normal downtime, so it is the average amount delivered, below the setpoint used on running days. Alum concentration in the stream still varies from day to day with the flow. The climate × alum runs of 18 Dec 2026 used the earlier calendar-day dose.</span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a><span class="fu">### Initial scenarios: the dose–response set {#sec-initial}</span></span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a>These three are the only scenarios in the first round of climate runs.</span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Code <span class="pp">|</span> Scenario <span class="pp">|</span> t Al/yr 2027–50 <span class="pp">|</span> t Al/yr 2051–99 <span class="pp">|</span> Cumulative t Al 2027–99 <span class="pp">|</span> Dose (× current) <span class="pp">|</span> Question <span class="pp">|</span></span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---:|---:|---:|---:|---|</span></span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **D0** <span class="pp">|</span> No dosing from Jul 2026 <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span> How large and how long is the legacy response, and where does the lake settle without alum? <span class="pp">|</span></span>
+<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **D1** <span class="pp">|</span> Current dosing: both streams as in HY2022–25 (BAU) <span class="pp">|</span> 75.1 <span class="pp">|</span> 75.1 <span class="pp">|</span> 5,480 <span class="pp">|</span> 1.00 <span class="pp">|</span> Reference <span class="pp">|</span></span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **D2** <span class="pp">|</span> 0.5 × current dosing, both streams <span class="pp">|</span> 37.5 <span class="pp">|</span> 37.5 <span class="pp">|</span> 2,740 <span class="pp">|</span> 0.50 <span class="pp">|</span> Shape of the dose–response curve: is the first or the second half of the dose worth more? <span class="pp">|</span></span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a>All three scale both plants by the same factor (0, 0.5, 1), so they lie on one line of dose and differ only in the amount of alum. That is what makes them a dose–response series. "Current dosing" means the HY2022–25 operation with both plants running; the Puarenga plant has been off since May 2026, so the dose in July 2026 is closer to D3 (below) than to D1.</span>
 <span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a>The decisions are written to <span class="in">`runs/trigger_&lt;tag&gt;.csv`</span>.</span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a>**Reading the curve.** For each climate branch, period and parameter member, plot the change in TLI4 (and TP, chl-a, anoxic days) against dose (× current), relative to D0. The curve answers the two decision questions directly:</span>
 <span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a>**Test (control climate, 2025–2028, three chunks).**</span>
-<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Before the first restart:** the chunked run matched a continuous run exactly.</span>
-<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**After a restart:** the GLM restart is not bit-exact. Daily TP differed by at most 0.7 % and chl-a by up to 8 % on single days. Annual TLI3 differed by at most 0.01.</span>
-<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Effect:** this can only flip a decision when TLI4 is within about 0.01 of 4.2. The production check reports any such flip.</span>
-<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Run time:** about 10 s of GLM per year, so a 2026–2099 decision pass adds roughly 15–20 minutes to the production run.</span>
-<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a>**Options:**</span>
-<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The trigger compares the model's own TLI4. In the historical run (below) it reads 0.07 above the observed TLI4 on average, and it varies less from year to year. <span class="in">`TRIGGER_BIAS`</span> can correct the offset.</span>
-<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`TRIGGER_WINDOW=3`</span> gives the 3-year rolling mean that BOPRC reports, which makes the trigger slower and closer to practice.</span>
+<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Does water quality worsen? (question 1)** Compare each branch with the control at current dosing (D1 branch − D1 control). This is the climate effect if dosing continues as it is.</span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Can alum offset it? (question 2)** Compare the climate effect with the benefit of dosing (D0 − D1) on the same branch, and read off the dose that would return TLI4 to the control's level. If that dose lies within 0–1 ×, current dosing can offset the climate effect in that branch; if it lies above 1 ×, the runs show only that current dosing is not enough, not how much more would be (that needs D9).</span>
+<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Curvature** is how far D2 sits from the straight line between D0 and D1. If half the dose gives more than half the benefit, the curve is concave and the second half of the dose achieves less; if less than half, the first tonnes are the least effective.</span>
+<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a>Each of these is reported as a range across GCMs, SSPs and parameter members, with the share of branches that agree on the answer, not as a single best estimate.</span>
+<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a><span class="fu">### Are three points enough? {#sec-three-points}</span></span>
+<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a>For the purpose here, yes, with limits that should be stated alongside the curve.</span>
+<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>**What three points can do.**</span>
 <span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a>Non-default trigger settings are refused for now, because they would need their own run tag.</span>
-<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a>**Possible alternative: a graded or proportional dose.** D8 is kept as an on/off rule. An alternative is to set each year's dose by how far last year's TLI4 was from the target, rather than switching between full dose and none:</span>
-<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Stepped:** for example full dose, half dose or none, as tested in the historical demonstration below.</span>
-<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Proportional:** a dose that changes in proportion to the gap from the target.</span>
+<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Fit a simple curve and test for curvature.** Two points give only a straight line. A third, in the middle, gives one test of whether the response bends: the midpoint's departure from linear. It supports a two-parameter curve (for example a saturating curve, benefit = *a*(1 − e^−*k*·dose^), or a quadratic through the origin) with one degree of freedom to spare for each branch.</span>
+<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Rely on pairing, not replication, for precision.** D0, D1 and D2 run on the same weather, inflows and model state for a given branch, so weather noise cancels in the differences between them. The curve for one branch is therefore far more precise than the year-to-year TLI4 spread suggests, and the 20-year period means average down what remains.</span>
+<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Use the ensemble as replication.** With 18 branches plus controls and several parameter members, there are dozens of three-point curves. How the curvature changes with warming and between members is itself a result, and a single mis-shaped curve stands out.</span>
+<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The prior evidence points to a near-linear curve.** In the historical trigger test (below), half the recorded alum gave −0.21 TLI4 against −0.38 for the full dose (each relative to no alum): 55 % of the benefit for 50 % of the alum. A gently concave curve like this is well described by three points.</span>
+<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a>**What three points cannot do.**</span>
 <span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a>In the historical test at a target of 4.5, the stepped rule held TLI4 as well as on/off, with the same amount of alum and two changes of dose instead of 11. That would mean steadier plant operation and fewer restarts. For a rule like this to steer, rather than settle on one fixed dose, its band needs to be narrower than ±0.2 TLI4 (about ±0.1), because the model's TLI4 varies by only about 0.09 from year to year. The <span class="in">`graded`</span> mode of <span class="in">`calibration/alum/54_trigger_hindcast.R`</span> shows how such a rule is encoded. It would need to be ported to <span class="in">`run_trigger_transient.R`</span> to be used in the climate runs.</span>
-<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a><span class="fu">### Historical demonstration (TLI4)</span></span>
-<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>As a test, the trigger rule was applied to the past.</span>
-<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Model:** the 28 m forward-best model (<span class="in">`par_f28_best`</span>) on the 2026 PC10 inflows, with the recorded doses and the in-stream reaction, run from 1976 to 2025.</span>
-<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Rule:** from HY2007, each stream gets its *recorded* dose in a year only if the previous year's model TLI4 was above 4.2. Otherwise it gets no dose that year. The rule can only switch the real plants off; it never adds alum.</span>
-<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Two versions:**</span>
-<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>the raw model TLI4;</span>
-<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>the model TLI4 corrected by its mean offset from the observations (−0.07, HY2007–2025).</span>
-<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Scripts:** <span class="in">`calibration/alum/54_trigger_hindcast.R`</span> and <span class="in">`55_trigger_hindcast_summary.R`</span>.</span>
-<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> HY2007–2025 <span class="pp">|</span> Alum (t Al) <span class="pp">|</span> Saved <span class="pp">|</span> Years dosed <span class="pp">|</span> Mean TLI4 <span class="pp">|</span> Years TLI4 &gt; 4.2 <span class="pp">|</span> Largest TLI4 rise vs recorded <span class="pp">|</span></span>
-<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---:|---:|---:|---:|---:|---:|</span></span>
-<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Recorded dose (model) <span class="pp">|</span> 1,098 <span class="pp">|</span> – <span class="pp">|</span> 19 <span class="pp">|</span> 4.32 <span class="pp">|</span> 18 <span class="pp">|</span> – <span class="pp">|</span></span>
-<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> No alum (model) <span class="pp">|</span> 0 <span class="pp">|</span> 100 % <span class="pp">|</span> 0 <span class="pp">|</span> 4.70 <span class="pp">|</span> 19 <span class="pp">|</span> +0.51 <span class="pp">|</span></span>
-<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Trigger, model TLI4 <span class="pp">|</span> 1,034 <span class="pp">|</span> 6 % <span class="pp">|</span> 18 (off HY2013) <span class="pp">|</span> 4.35 <span class="pp">|</span> 18 <span class="pp">|</span> +0.21 <span class="pp">|</span></span>
-<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Trigger, bias-corrected <span class="pp">|</span> 888 <span class="pp">|</span> 19 % <span class="pp">|</span> 16 (off 2013, 2018, 2024) <span class="pp">|</span> 4.39 <span class="pp">|</span> 18 <span class="pp">|</span> +0.21 <span class="pp">|</span></span>
-<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Observed <span class="pp">|</span> 1,098 <span class="pp">|</span> – <span class="pp">|</span> 19 <span class="pp">|</span> 4.26 <span class="pp">|</span> 10 <span class="pp">|</span> – <span class="pp">|</span></span>
-<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a>**What it shows.**</span>
-<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Each year off raises TLI4 by about 0.2, and the effect lingers.** After the HY2018 gap, TLI4 was 0.18 higher that year, 0.20 higher the next, and still 0.08 higher two years on. The model carries one year of no dosing into the following one or two years.</span>
-<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The model rarely lets the trigger act.** Under the recorded dose, model TLI4 is above 4.2 in 18 of 19 years, so the trigger seldom switches off. The observed TLI4 was at or below 4.2 in 9 of the 19 years, so a trigger driven by monitoring would have switched off far more often.</span>
-<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The model cannot judge those extra off years.** It reproduces the observed year-to-year variation only weakly (r = 0.55) and has too little variability. It also misses the 2018–20 pause response (see Caveats), so if anything it understates the harm of each off year.</span>
-<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a><span class="al">![Model TLI4 under the recorded dose, no alum and the trigger rule, with the observed TLI4 (circles), and the alum applied.](images/alumfuture/trigger_hindcast_tli4.png)</span></span>
-<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a>**A looser target (TLI4 4.5): on/off versus graded.** The decision stays annual. Two rules were compared, both using the raw model TLI4:</span>
-<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**On/off:** the recorded dose when last year's TLI4 was above 4.5, otherwise none.</span>
-<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Graded:** the full dose when last year's TLI4 was at least 0.2 above 4.5. Half the dose when it was within 0.2 of 4.5. None when it was 0.2 or more below. A half dose is passed through the in-stream reaction again, so binding in the stream is recalculated rather than simply halved.</span>
-<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> HY2007–2025 <span class="pp">|</span> Alum (t Al) <span class="pp">|</span> Saved <span class="pp">|</span> Full / half / off years <span class="pp">|</span> Changes of dose <span class="pp">|</span> Mean TLI4 <span class="pp">|</span> Years &gt; 4.5 <span class="pp">|</span> Highest TLI4 <span class="pp">|</span></span>
-<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---:|---:|---|---:|---:|---:|---:|</span></span>
-<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Recorded dose (model) <span class="pp">|</span> 1,098 <span class="pp">|</span> – <span class="pp">|</span> 19 / 0 / 0 <span class="pp">|</span> – <span class="pp">|</span> 4.32 <span class="pp">|</span> 0 <span class="pp">|</span> 4.48 <span class="pp">|</span></span>
-<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> No alum (model) <span class="pp">|</span> 0 <span class="pp">|</span> 100 % <span class="pp">|</span> 0 / 0 / 19 <span class="pp">|</span> – <span class="pp">|</span> 4.70 <span class="pp">|</span> 19 <span class="pp">|</span> 4.86 <span class="pp">|</span></span>
-<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Trigger 4.5, on/off <span class="pp">|</span> 516 <span class="pp">|</span> 53 % <span class="pp">|</span> 10 / 0 / 9 <span class="pp">|</span> 11 <span class="pp">|</span> 4.50 <span class="pp">|</span> 10 <span class="pp">|</span> 4.61 <span class="pp">|</span></span>
-<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Trigger 4.5, graded <span class="pp">|</span> 517 <span class="pp">|</span> 53 % <span class="pp">|</span> 0 / 18 / 1 <span class="pp">|</span> 2 <span class="pp">|</span> 4.49 <span class="pp">|</span> 11 <span class="pp">|</span> 4.63 <span class="pp">|</span></span>
-<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a>What the comparison shows:</span>
-<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Both rules hold the target.** Each keeps the model's TLI4 at about 4.5 with half the recorded alum.</span>
-<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The on/off rule swings.** It switched 11 times in 19 years. It never stayed off more than two years running, because TLI4 rose above 4.5 within a year of stopping.</span>
-<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The graded rule is steady and does as well.** With the 0.2 band it settled on half dose in 18 of 19 years. It used the same alum and gave the same mean and year-to-year spread of TLI4 (standard deviation 0.09), with two changes instead of 11.</span>
-<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The band was too wide to steer.** The model's TLI4 varies by only about 0.09 a year, so a ±0.2 band rarely moved the rule off half dose. A narrower band, or a dose in proportion to the gap from the target, would be needed for real steering.</span>
-<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The response to dose is close to linear.** Half the alum gave about half the benefit: −0.21 TLI4 compared with −0.38 for the full dose (each measured against no alum).</span>
-<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a><span class="al">![The 4.5 trigger rules: on/off and graded, against the recorded dose and no alum.](images/alumfuture/trigger_hindcast_tli4_t45.png)</span></span>
-<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a><span class="fu">## What to report for each scenario</span></span>
-<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Dose:** t Al/yr, kL product and cumulative t Al for 2027–50 and 2027–99.</span>
-<span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Lake:** annual TLI3 and TLI4, and the share of years above 4.2. Also surface TP, FRP, chl-a, cyanobacteria days, anoxic days, and P export through the Ōhau Channel.</span>
-<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Dose response (D0, D2, D1):** change in TLI4 (and TP, chl-a, anoxic days) against dose for each branch and period, the midpoint's departure from linear, the benefit per 10 t Al for the first and second half of the dose, and the extra dose each climate needs to hold the control's TLI4 (interpolated, flagged when it falls outside 0–1 ×).</span>
-<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Timing (D0):**</span>
-<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>years until TLI4 first exceeds 4.2 after the stop;</span>
-<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>time for TP to reach 90 % of its no-alum level.</span>
-<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-262"><a href="#cb2-262" aria-hidden="true" tabindex="-1"></a>If future scenarios are run, add the full dose ladder (D0 → D3 → D2 → D1 → D9) and timing for D6, D7 and D8, including recovery time after dosing resumes.</span>
-<span id="cb2-263"><a href="#cb2-263" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-264"><a href="#cb2-264" aria-hidden="true" tabindex="-1"></a><span class="fu">## Run design</span></span>
-<span id="cb2-265"><a href="#cb2-265" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-266"><a href="#cb2-266" aria-hidden="true" tabindex="-1"></a>These are transient runs, because the response to stopping (D0) is about timing and legacy, which time slices cannot show. The phases, branches and parameter members are set on the <span class="co">[</span><span class="ot">Climate Impact Strategy</span><span class="co">](climate-impact-strategy.qmd)</span>: D0, D1 and D2 in its P3; the future options only in P5, after the managers have seen the dose response.</span>
+<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Tell apart curve shapes that agree at 0, 0.5 and 1.** A saturating curve, a quadratic and a threshold below 0.5 can all pass through the same three points. Between 0 and 0.5, where the curve is least constrained, any interpolated dose (for example "0.3 × is enough to hold TLI4 at 4.2") should be presented as approximate.</span>
+<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Extrapolate above current dosing.** Nothing constrains the curve above 1 ×, so the question "how much more alum would offset warming?" needs a point above it (D9, 1.5 ×) if the managers ask it.</span>
+<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Show anything except a uniform cut.** The curve is for scaling both plants together. Which plant to cut (D3, D4), when to dose (D5, D7) and trigger rules (D8) are different questions and lie off this curve.</span>
+<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Capture in-stream binding exactly.** The dose is passed through the in-stream reaction again at each level, so binding is recalculated, not halved. At current dosing the Puarenga Al:DRP ratio (median 26 mol/mol) is close to the point where the binding rule saturates (23); at half dose it falls to about 13, below it. This is one reason the response may be non-linear, and the reason D2 must be run rather than interpolated. The Utuhina rule binds a flat 45 % at any dose; a dose-dependent alternative changes the lake result very little (<span class="co">[</span><span class="ot">sensitivity test</span><span class="co">](#sec-utuhina-rule)</span>).</span>
+<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>**When to add a point.** Check the midpoint once D0–D2 are run on the pilot branches. If D2 is within about 10 % of the linear prediction in every branch, three points are enough for the managers' discussion. If it departs more, or the curvature differs strongly between climates, add one more uniform-scaling run (0.25 × or 0.75 ×, on the side where the curve bends) on a few branches. That is a smaller addition than any of the scenarios below, and the code supports it directly (a new code with <span class="in">`scale_Puarenga = scale_Utuhina = 0.25`</span>).</span>
+<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a><span class="fu">## Potential future work: other scenarios {#sec-future-options}</span></span>
+<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a>::: {.callout-note}</span>
+<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a><span class="fu">## Not in the current runs</span></span>
+<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a>These scenarios are defined, coded (<span class="in">`ALUM_FUTURE_SCENARIOS`</span> in <span class="in">`R/build_alum_scenarios.R`</span>) and tested, but **will not be run** until the D0–D2 dose–response results have been presented to the managers. They are kept as options for follow-up questions on how dosing could be run, once the two main questions are answered.</span>
+<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Code <span class="pp">|</span> Scenario <span class="pp">|</span> t Al/yr 2027–50 <span class="pp">|</span> t Al/yr 2051–99 <span class="pp">|</span> Cumulative t Al 2027–99 <span class="pp">|</span> Dose (× current) 2027–50 <span class="pp">|</span> Question <span class="pp">|</span></span>
+<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---:|---:|---:|---:|---|</span></span>
+<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D3 <span class="pp">|</span> Utuhina only (Puarenga off, as now) <span class="pp">|</span> 27.8 <span class="pp">|</span> 27.8 <span class="pp">|</span> 2,026 <span class="pp">|</span> 0.37 <span class="pp">|</span> What does the Puarenga plant buy? This repeats 2019–20 under future climates, and describes the present situation <span class="pp">|</span></span>
+<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D4 <span class="pp">|</span> Puarenga only <span class="pp">|</span> 47.3 <span class="pp">|</span> 47.3 <span class="pp">|</span> 3,454 <span class="pp">|</span> 0.63 <span class="pp">|</span> What does the Utuhina plant buy? <span class="pp">|</span></span>
+<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D5 <span class="pp">|</span> Seasonal: Sep–Mar only <span class="pp">|</span> 43.6 <span class="pp">|</span> 43.6 <span class="pp">|</span> 3,185 <span class="pp">|</span> 0.58 <span class="pp">|</span> Does dosing ahead of and during stratification keep most of the benefit? <span class="pp">|</span></span>
+<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D6 <span class="pp">|</span> Linear phase-out to zero by Jun 2032 (PC10 target year) <span class="pp">|</span> 9.4 <span class="pp">|</span> 0 <span class="pp">|</span> 225 <span class="pp">|</span> 0.12 <span class="pp">|</span> Can PC10 catchment reductions replace alum, and does the lake hold the target after exit? <span class="pp">|</span></span>
+<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D7 <span class="pp">|</span> Pulsed: 2 years on, 2 years off <span class="pp">|</span> 37.6 <span class="pp">|</span> 38.3 <span class="pp">|</span> 2,780 <span class="pp">|</span> 0.50 <span class="pp">|</span> Does the sediment alum pool carry the lake through off years? (compare with D2, which uses the same alum) <span class="pp">|</span></span>
+<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D8 <span class="pp">|</span> Trigger: dose at BAU in a year when last year's model TLI4 &gt; 4.2, otherwise off <span class="pp">|</span> output <span class="pp">|</span> output <span class="pp">|</span> output <span class="pp">|</span> output <span class="pp">|</span> Lowest dose that keeps the target, for each climate <span class="pp">|</span></span>
+<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D9 <span class="pp">|</span> ×1.5 BAU from Jul 2040 <span class="pp">|</span> 90.7 <span class="pp">|</span> 112.6 <span class="pp">|</span> 7,695 <span class="pp">|</span> 1.21 <span class="pp">|</span> Upper bound: can more alum offset warming? Extends the dose–response curve above 1 × <span class="pp">|</span></span>
+<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a>Which of these to run follows from what the dose–response shows:</span>
+<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Current dosing does not offset the climate effect in many branches**: D9 shows whether more alum could.</span>
+<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Strongly concave curve** (half the dose keeps most of the benefit): reduced-dose options are worth testing, starting with D3 (the present situation) and D7 or D5, which use the same alum as D2.</span>
+<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Managers ask about exit or the lowest dose that holds the target**: D6 and D8.</span>
+<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-dose-scenarios</span></span>
+<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a><span class="co">#| warning: false</span></span>
+<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-width: 9</span></span>
+<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 9</span></span>
+<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Monthly mean dose under each scenario, July 2024 to June 2044 (both streams). The dashed line is 1 July 2026: before it the dose record, then BAU from March 2026. Orange: the initial runs (D0, D1, D2). Grey: future options. D8 is drawn with an illustrative alternate-year trigger; its real dose depends on the simulated TLI4."</span></span>
+<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a>dt <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="fu">as.Date</span>(<span class="st">"2024-07-01"</span>), <span class="fu">as.Date</span>(<span class="st">"2044-06-30"</span>), <span class="st">"day"</span>)</span>
+<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a>trig <span class="ot">&lt;-</span> <span class="fu">setNames</span>(<span class="fu">rep</span>(<span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">TRUE</span>), <span class="at">length.out =</span> <span class="dv">18</span>), <span class="dv">2027</span><span class="sc">:</span><span class="dv">2044</span>)</span>
+<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a>sc <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(<span class="fu">lapply</span>(<span class="fu">names</span>(ALUM_FUTURE_SCENARIOS), <span class="cf">function</span>(k) {</span>
+<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a>  s <span class="ot">&lt;-</span> ALUM_FUTURE_SCENARIOS[[k]]</span>
+<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a>  <span class="fu">alum_scenario_dose</span>(dt, dosing, k, <span class="at">trigger_on =</span> <span class="cf">if</span> (<span class="fu">isTRUE</span>(s<span class="sc">$</span>trigger)) trig) <span class="sc">|&gt;</span></span>
+<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a>    <span class="fu">group_by</span>(<span class="at">month =</span> <span class="fu">as.Date</span>(<span class="fu">format</span>(Date, <span class="st">"%Y-%m-01"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(<span class="at">kg =</span> <span class="fu">mean</span>(Puarenga <span class="sc">+</span> Utuhina) <span class="sc">*</span> ALUM_KG_AL_PER_L, <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">code =</span> k, <span class="at">lab =</span> <span class="fu">paste</span>(k, s<span class="sc">$</span>label), <span class="at">initial =</span> s<span class="sc">$</span>phase <span class="sc">==</span> <span class="dv">1</span>)</span>
+<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a>})) <span class="sc">|&gt;</span> <span class="fu">arrange</span>(code) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">lab =</span> <span class="fu">factor</span>(lab, <span class="fu">unique</span>(lab)))</span>
+<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(sc, <span class="fu">aes</span>(month, kg, <span class="at">colour =</span> initial)) <span class="sc">+</span></span>
+<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> <span class="fu">as.Date</span>(<span class="st">"2026-07-01"</span>), <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">colour =</span> <span class="st">"grey50"</span>) <span class="sc">+</span></span>
+<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>lab, <span class="at">ncol =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">`</span><span class="at">TRUE</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"#D55E00"</span>, <span class="st">`</span><span class="at">FALSE</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"grey35"</span>), <span class="at">guide =</span> <span class="st">"none"</span>) <span class="sc">+</span></span>
+<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Monthly mean dose (kg Al/day, both streams)"</span>) <span class="sc">+</span></span>
+<span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>(<span class="at">base_size =</span> <span class="dv">13</span>) <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">panel.grid.minor =</span> <span class="fu">element_blank</span>())</span>
+<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a><span class="fu">### The trigger scenario (D8)</span></span>
+<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a>GLM-AED cannot change its own inflows during a run, so D8 is run in two passes by <span class="in">`calibration/transient/run_trigger_transient.R`</span>.</span>
+<span id="cb2-262"><a href="#cb2-262" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-263"><a href="#cb2-263" aria-hidden="true" tabindex="-1"></a>**Decision pass.** The model runs up to 1 July 2026, then one hydrological year at a time. Each year resumes from the previous year's GLM NetCDF restart file, which carries the full lake, water-quality and benthic state, including the alum pools. After each year:</span>
+<span id="cb2-264"><a href="#cb2-264" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-265"><a href="#cb2-265" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Compute that year's model TLI4 from daily 0–5 m means of chl-a, TP, TN and the light extinction coefficient (Secchi = 1.7 / Kd). Refractory DOP and DON are added back, as in the calibration.</span>
+<span id="cb2-266"><a href="#cb2-266" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Set the next year's dose: BAU if TLI4 &gt; 4.2, otherwise off. This is done by zeroing or restoring ALU_ala in the Puarenga and Utuhina inflow files.</span>
 <span id="cb2-267"><a href="#cb2-267" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-268"><a href="#cb2-268" aria-hidden="true" tabindex="-1"></a>How to run a scenario:</span>
+<span id="cb2-268"><a href="#cb2-268" aria-hidden="true" tabindex="-1"></a>The decisions are written to <span class="in">`runs/trigger_&lt;tag&gt;.csv`</span>.</span>
 <span id="cb2-269"><a href="#cb2-269" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-270"><a href="#cb2-270" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb2-271"><a href="#cb2-271" aria-hidden="true" tabindex="-1"></a><span class="in">ALUM_SCEN=D2 Rscript calibration/transient/run_one_transient.R ACCESS-CM2 ssp585 2015-07-01 2099-06-29</span></span>
-<span id="cb2-272"><a href="#cb2-272" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb2-273"><a href="#cb2-273" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-274"><a href="#cb2-274" aria-hidden="true" tabindex="-1"></a>The run tag gains the code (<span class="in">`ACCESS-CM2_ssp585_D2`</span>), the daily output gets an <span class="in">`alum_scen`</span> column, and the annual dose is written to <span class="in">`runs/alumdose_&lt;tag&gt;.csv`</span>. Without <span class="in">`ALUM_SCEN`</span>, runs keep the old fixed 2021-22 concentration. The tables and the figure on this page come from <span class="in">`calibration/transient/alum_scenario_doses.R`</span>.</span>
-<span id="cb2-275"><a href="#cb2-275" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-276"><a href="#cb2-276" aria-hidden="true" tabindex="-1"></a><span class="fu">## What the results can and cannot support {#sec-support}</span></span>
-<span id="cb2-277"><a href="#cb2-277" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-278"><a href="#cb2-278" aria-hidden="true" tabindex="-1"></a>Because downstream management decisions will rest on these runs, the limits below should travel with the results.</span>
-<span id="cb2-279"><a href="#cb2-279" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-280"><a href="#cb2-280" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Report changes, not forecasts.** Results are scenario − control differences on identical weather. Absolute TLI4 values are not forecasts, because the calibration of chl-a seasonality, TP and TN is weak.</span>
-<span id="cb2-281"><a href="#cb2-281" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The direction of the main bias matters for question 2.** The model understates the harm of stopping alum (below), so it is likely to understate the benefit of dosing. On its own this would bias the answer towards "alum cannot offset climate change" and towards lower doses being enough. It must be stated whenever the dose–response is shown.</span>
-<span id="cb2-282"><a href="#cb2-282" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Uncertainty is part of the answer.** Each result is a range across GCMs, SSPs and parameter members, with sign agreement. Where the range spans both "alum offsets the climate effect" and "it does not", say so rather than reporting the median.</span>
+<span id="cb2-270"><a href="#cb2-270" aria-hidden="true" tabindex="-1"></a>**Test (control climate, 2025–2028, three chunks).**</span>
+<span id="cb2-271"><a href="#cb2-271" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-272"><a href="#cb2-272" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Before the first restart:** the chunked run matched a continuous run exactly.</span>
+<span id="cb2-273"><a href="#cb2-273" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**After a restart:** the GLM restart is not bit-exact. Daily TP differed by at most 0.7 % and chl-a by up to 8 % on single days. Annual TLI3 differed by at most 0.01.</span>
+<span id="cb2-274"><a href="#cb2-274" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Effect:** this can only flip a decision when TLI4 is within about 0.01 of 4.2. The production check reports any such flip.</span>
+<span id="cb2-275"><a href="#cb2-275" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Run time:** about 10 s of GLM per year, so a 2026–2099 decision pass adds roughly 15–20 minutes to the production run.</span>
+<span id="cb2-276"><a href="#cb2-276" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-277"><a href="#cb2-277" aria-hidden="true" tabindex="-1"></a>**Options:**</span>
+<span id="cb2-278"><a href="#cb2-278" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-279"><a href="#cb2-279" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The trigger compares the model's own TLI4. In the historical run (below) it reads 0.07 above the observed TLI4 on average, and it varies less from year to year. <span class="in">`TRIGGER_BIAS`</span> can correct the offset.</span>
+<span id="cb2-280"><a href="#cb2-280" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`TRIGGER_WINDOW=3`</span> gives the 3-year rolling mean that BOPRC reports, which makes the trigger slower and closer to practice.</span>
+<span id="cb2-281"><a href="#cb2-281" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-282"><a href="#cb2-282" aria-hidden="true" tabindex="-1"></a>Non-default trigger settings are refused for now, because they would need their own run tag.</span>
 <span id="cb2-283"><a href="#cb2-283" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-284"><a href="#cb2-284" aria-hidden="true" tabindex="-1"></a>**Specific caveats.**</span>
+<span id="cb2-284"><a href="#cb2-284" aria-hidden="true" tabindex="-1"></a>**Possible alternative: a graded or proportional dose.** D8 is kept as an on/off rule. An alternative is to set each year's dose by how far last year's TLI4 was from the target, rather than switching between full dose and none:</span>
 <span id="cb2-285"><a href="#cb2-285" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-286"><a href="#cb2-286" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The model underestimates the harm of stopping.**</span>
-<span id="cb2-287"><a href="#cb2-287" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>It misses the 2018–20 pause response: simulated TP falls when the real lake rose by about 14 mg/m³.</span>
-<span id="cb2-288"><a href="#cb2-288" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>Sediment P release is a constant flux, and there is no legacy P pool.</span>
-<span id="cb2-289"><a href="#cb2-289" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>The benthic alum capacity recovers in about a year, where the real lake took about two.</span>
-<span id="cb2-290"><a href="#cb2-290" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>So D0 and D2 (and, if run, D3, D6, D7 and D8) are a **lower bound** on the deterioration, and the dose–response curve is likely too flat at the low-dose end. They should be read that way until the sediment structure is fixed, or until the staged28 recalibration fits the pause trajectory.</span>
-<span id="cb2-291"><a href="#cb2-291" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wait for the recalibration before final runs.** The alum parameters are being recalibrated (staged28 stage 3, not yet run). The current transient base is the older step-3 model on the old inflows.</span>
-<span id="cb2-292"><a href="#cb2-292" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Catchment loads are historical.** No future PC10 load pathway is applied yet, which matters most for D6. A PC10 load pathway (T2-full) is an open decision on the <span class="co">[</span><span class="ot">Climate Impact Strategy</span><span class="co">](climate-impact-strategy.qmd)</span>.</span>
-<span id="cb2-293"><a href="#cb2-293" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The dose is fixed as a load.** The record supports this (see *Is dosing paced to flow?*): there is no event or DRP pacing since about 2014, and only a weak tendency to raise setpoints in wet years. The scenarios may therefore slightly underestimate the dose in much wetter futures.</span>
-<span id="cb2-294"><a href="#cb2-294" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mar–Jun 2026 is assumed at BAU.** Between the end of the record (Feb 2026) and Jul 2026 the dose is set to BAU, although the Puarenga actually stopped in May 2026. The difference is negligible for the century-scale runs, but D3 effectively describes the current situation. D1 ("current dosing") therefore means both plants running as in HY2022–25, not the dose in late 2026.</span>
-<span id="cb2-295"><a href="#cb2-295" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The curve is defined by three points.** See *Are three points enough?*: shapes that agree at 0, 0.5 and 1 × cannot be told apart, and nothing constrains the response above 1 ×.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb2-286"><a href="#cb2-286" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Stepped:** for example full dose, half dose or none, as tested in the historical demonstration below.</span>
+<span id="cb2-287"><a href="#cb2-287" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Proportional:** a dose that changes in proportion to the gap from the target.</span>
+<span id="cb2-288"><a href="#cb2-288" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-289"><a href="#cb2-289" aria-hidden="true" tabindex="-1"></a>In the historical test at a target of 4.5, the stepped rule held TLI4 as well as on/off, with the same amount of alum and two changes of dose instead of 11. That would mean steadier plant operation and fewer restarts. For a rule like this to steer, rather than settle on one fixed dose, its band needs to be narrower than ±0.2 TLI4 (about ±0.1), because the model's TLI4 varies by only about 0.09 from year to year. The <span class="in">`graded`</span> mode of <span class="in">`calibration/alum/54_trigger_hindcast.R`</span> shows how such a rule is encoded. It would need to be ported to <span class="in">`run_trigger_transient.R`</span> to be used in the climate runs.</span>
+<span id="cb2-290"><a href="#cb2-290" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-291"><a href="#cb2-291" aria-hidden="true" tabindex="-1"></a><span class="fu">### Historical demonstration (TLI4)</span></span>
+<span id="cb2-292"><a href="#cb2-292" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-293"><a href="#cb2-293" aria-hidden="true" tabindex="-1"></a>As a test, the trigger rule was applied to the past.</span>
+<span id="cb2-294"><a href="#cb2-294" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-295"><a href="#cb2-295" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Model:** the 28 m forward-best model (<span class="in">`par_f28_best`</span>) on the 2026 PC10 inflows, with the recorded doses and the in-stream reaction, run from 1976 to 2025.</span>
+<span id="cb2-296"><a href="#cb2-296" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Rule:** from HY2007, each stream gets its *recorded* dose in a year only if the previous year's model TLI4 was above 4.2. Otherwise it gets no dose that year. The rule can only switch the real plants off; it never adds alum.</span>
+<span id="cb2-297"><a href="#cb2-297" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Two versions:**</span>
+<span id="cb2-298"><a href="#cb2-298" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>the raw model TLI4;</span>
+<span id="cb2-299"><a href="#cb2-299" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>the model TLI4 corrected by its mean offset from the observations (−0.07, HY2007–2025).</span>
+<span id="cb2-300"><a href="#cb2-300" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Scripts:** <span class="in">`calibration/alum/54_trigger_hindcast.R`</span> and <span class="in">`55_trigger_hindcast_summary.R`</span>.</span>
+<span id="cb2-301"><a href="#cb2-301" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-302"><a href="#cb2-302" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> HY2007–2025 <span class="pp">|</span> Alum (t Al) <span class="pp">|</span> Saved <span class="pp">|</span> Years dosed <span class="pp">|</span> Mean TLI4 <span class="pp">|</span> Years TLI4 &gt; 4.2 <span class="pp">|</span> Largest TLI4 rise vs recorded <span class="pp">|</span></span>
+<span id="cb2-303"><a href="#cb2-303" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---:|---:|---:|---:|---:|---:|</span></span>
+<span id="cb2-304"><a href="#cb2-304" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Recorded dose (model) <span class="pp">|</span> 1,098 <span class="pp">|</span> – <span class="pp">|</span> 19 <span class="pp">|</span> 4.32 <span class="pp">|</span> 18 <span class="pp">|</span> – <span class="pp">|</span></span>
+<span id="cb2-305"><a href="#cb2-305" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> No alum (model) <span class="pp">|</span> 0 <span class="pp">|</span> 100 % <span class="pp">|</span> 0 <span class="pp">|</span> 4.70 <span class="pp">|</span> 19 <span class="pp">|</span> +0.51 <span class="pp">|</span></span>
+<span id="cb2-306"><a href="#cb2-306" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Trigger, model TLI4 <span class="pp">|</span> 1,034 <span class="pp">|</span> 6 % <span class="pp">|</span> 18 (off HY2013) <span class="pp">|</span> 4.35 <span class="pp">|</span> 18 <span class="pp">|</span> +0.21 <span class="pp">|</span></span>
+<span id="cb2-307"><a href="#cb2-307" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Trigger, bias-corrected <span class="pp">|</span> 888 <span class="pp">|</span> 19 % <span class="pp">|</span> 16 (off 2013, 2018, 2024) <span class="pp">|</span> 4.39 <span class="pp">|</span> 18 <span class="pp">|</span> +0.21 <span class="pp">|</span></span>
+<span id="cb2-308"><a href="#cb2-308" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Observed <span class="pp">|</span> 1,098 <span class="pp">|</span> – <span class="pp">|</span> 19 <span class="pp">|</span> 4.26 <span class="pp">|</span> 10 <span class="pp">|</span> – <span class="pp">|</span></span>
+<span id="cb2-309"><a href="#cb2-309" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-310"><a href="#cb2-310" aria-hidden="true" tabindex="-1"></a>**What it shows.**</span>
+<span id="cb2-311"><a href="#cb2-311" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-312"><a href="#cb2-312" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Each year off raises TLI4 by about 0.2, and the effect lingers.** After the HY2018 gap, TLI4 was 0.18 higher that year, 0.20 higher the next, and still 0.08 higher two years on. The model carries one year of no dosing into the following one or two years.</span>
+<span id="cb2-313"><a href="#cb2-313" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The model rarely lets the trigger act.** Under the recorded dose, model TLI4 is above 4.2 in 18 of 19 years, so the trigger seldom switches off. The observed TLI4 was at or below 4.2 in 9 of the 19 years, so a trigger driven by monitoring would have switched off far more often.</span>
+<span id="cb2-314"><a href="#cb2-314" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The model cannot judge those extra off years.** It reproduces the observed year-to-year variation only weakly (r = 0.55) and has too little variability. It also misses the 2018–20 pause response (see Caveats), so if anything it understates the harm of each off year.</span>
+<span id="cb2-315"><a href="#cb2-315" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-316"><a href="#cb2-316" aria-hidden="true" tabindex="-1"></a><span class="al">![Model TLI4 under the recorded dose, no alum and the trigger rule, with the observed TLI4 (circles), and the alum applied.](images/alumfuture/trigger_hindcast_tli4.png)</span></span>
+<span id="cb2-317"><a href="#cb2-317" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-318"><a href="#cb2-318" aria-hidden="true" tabindex="-1"></a>**A looser target (TLI4 4.5): on/off versus graded.** The decision stays annual. Two rules were compared, both using the raw model TLI4:</span>
+<span id="cb2-319"><a href="#cb2-319" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-320"><a href="#cb2-320" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**On/off:** the recorded dose when last year's TLI4 was above 4.5, otherwise none.</span>
+<span id="cb2-321"><a href="#cb2-321" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Graded:** the full dose when last year's TLI4 was at least 0.2 above 4.5. Half the dose when it was within 0.2 of 4.5. None when it was 0.2 or more below. A half dose is passed through the in-stream reaction again, so binding in the stream is recalculated rather than simply halved.</span>
+<span id="cb2-322"><a href="#cb2-322" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-323"><a href="#cb2-323" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> HY2007–2025 <span class="pp">|</span> Alum (t Al) <span class="pp">|</span> Saved <span class="pp">|</span> Full / half / off years <span class="pp">|</span> Changes of dose <span class="pp">|</span> Mean TLI4 <span class="pp">|</span> Years &gt; 4.5 <span class="pp">|</span> Highest TLI4 <span class="pp">|</span></span>
+<span id="cb2-324"><a href="#cb2-324" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---:|---:|---|---:|---:|---:|---:|</span></span>
+<span id="cb2-325"><a href="#cb2-325" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Recorded dose (model) <span class="pp">|</span> 1,098 <span class="pp">|</span> – <span class="pp">|</span> 19 / 0 / 0 <span class="pp">|</span> – <span class="pp">|</span> 4.32 <span class="pp">|</span> 0 <span class="pp">|</span> 4.48 <span class="pp">|</span></span>
+<span id="cb2-326"><a href="#cb2-326" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> No alum (model) <span class="pp">|</span> 0 <span class="pp">|</span> 100 % <span class="pp">|</span> 0 / 0 / 19 <span class="pp">|</span> – <span class="pp">|</span> 4.70 <span class="pp">|</span> 19 <span class="pp">|</span> 4.86 <span class="pp">|</span></span>
+<span id="cb2-327"><a href="#cb2-327" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Trigger 4.5, on/off <span class="pp">|</span> 516 <span class="pp">|</span> 53 % <span class="pp">|</span> 10 / 0 / 9 <span class="pp">|</span> 11 <span class="pp">|</span> 4.50 <span class="pp">|</span> 10 <span class="pp">|</span> 4.61 <span class="pp">|</span></span>
+<span id="cb2-328"><a href="#cb2-328" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Trigger 4.5, graded <span class="pp">|</span> 517 <span class="pp">|</span> 53 % <span class="pp">|</span> 0 / 18 / 1 <span class="pp">|</span> 2 <span class="pp">|</span> 4.49 <span class="pp">|</span> 11 <span class="pp">|</span> 4.63 <span class="pp">|</span></span>
+<span id="cb2-329"><a href="#cb2-329" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-330"><a href="#cb2-330" aria-hidden="true" tabindex="-1"></a>What the comparison shows:</span>
+<span id="cb2-331"><a href="#cb2-331" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-332"><a href="#cb2-332" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Both rules hold the target.** Each keeps the model's TLI4 at about 4.5 with half the recorded alum.</span>
+<span id="cb2-333"><a href="#cb2-333" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The on/off rule swings.** It switched 11 times in 19 years. It never stayed off more than two years running, because TLI4 rose above 4.5 within a year of stopping.</span>
+<span id="cb2-334"><a href="#cb2-334" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The graded rule is steady and does as well.** With the 0.2 band it settled on half dose in 18 of 19 years. It used the same alum and gave the same mean and year-to-year spread of TLI4 (standard deviation 0.09), with two changes instead of 11.</span>
+<span id="cb2-335"><a href="#cb2-335" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The band was too wide to steer.** The model's TLI4 varies by only about 0.09 a year, so a ±0.2 band rarely moved the rule off half dose. A narrower band, or a dose in proportion to the gap from the target, would be needed for real steering.</span>
+<span id="cb2-336"><a href="#cb2-336" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The response to dose is close to linear.** Half the alum gave about half the benefit: −0.21 TLI4 compared with −0.38 for the full dose (each measured against no alum).</span>
+<span id="cb2-337"><a href="#cb2-337" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-338"><a href="#cb2-338" aria-hidden="true" tabindex="-1"></a><span class="al">![The 4.5 trigger rules: on/off and graded, against the recorded dose and no alum.](images/alumfuture/trigger_hindcast_tli4_t45.png)</span></span>
+<span id="cb2-339"><a href="#cb2-339" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-340"><a href="#cb2-340" aria-hidden="true" tabindex="-1"></a><span class="fu">## What to report for each scenario</span></span>
+<span id="cb2-341"><a href="#cb2-341" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-342"><a href="#cb2-342" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Dose:** t Al/yr, kL product and cumulative t Al for 2027–50 and 2027–99.</span>
+<span id="cb2-343"><a href="#cb2-343" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Lake:** annual TLI3 and TLI4, and the share of years above 4.2. Also surface TP, FRP, chl-a, cyanobacteria days, anoxic days, and P export through the Ōhau Channel.</span>
+<span id="cb2-344"><a href="#cb2-344" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Dose response (D0, D2, D1):** change in TLI4 (and TP, chl-a, anoxic days) against dose for each branch and period, the midpoint's departure from linear, the benefit per 10 t Al for the first and second half of the dose, and the extra dose each climate needs to hold the control's TLI4 (interpolated, flagged when it falls outside 0–1 ×).</span>
+<span id="cb2-345"><a href="#cb2-345" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Timing (D0):**</span>
+<span id="cb2-346"><a href="#cb2-346" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>years until TLI4 first exceeds 4.2 after the stop;</span>
+<span id="cb2-347"><a href="#cb2-347" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>time for TP to reach 90 % of its no-alum level.</span>
+<span id="cb2-348"><a href="#cb2-348" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-349"><a href="#cb2-349" aria-hidden="true" tabindex="-1"></a>If future scenarios are run, add the full dose ladder (D0 → D3 → D2 → D1 → D9) and timing for D6, D7 and D8, including recovery time after dosing resumes.</span>
+<span id="cb2-350"><a href="#cb2-350" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-351"><a href="#cb2-351" aria-hidden="true" tabindex="-1"></a><span class="fu">## Run design</span></span>
+<span id="cb2-352"><a href="#cb2-352" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-353"><a href="#cb2-353" aria-hidden="true" tabindex="-1"></a>These are transient runs, because the response to stopping (D0) is about timing and legacy, which time slices cannot show. The phases, branches and parameter members are set on the <span class="co">[</span><span class="ot">Climate Impact Strategy</span><span class="co">](climate-impact-strategy.qmd)</span>: D0, D1 and D2 in its P3; the future options only in P5, after the managers have seen the dose response.</span>
+<span id="cb2-354"><a href="#cb2-354" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-355"><a href="#cb2-355" aria-hidden="true" tabindex="-1"></a>How to run a scenario:</span>
+<span id="cb2-356"><a href="#cb2-356" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-357"><a href="#cb2-357" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-358"><a href="#cb2-358" aria-hidden="true" tabindex="-1"></a><span class="in">ALUM_SCEN=D2 Rscript calibration/transient/run_one_transient.R ACCESS-CM2 ssp585 2015-07-01 2099-06-29</span></span>
+<span id="cb2-359"><a href="#cb2-359" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-360"><a href="#cb2-360" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-361"><a href="#cb2-361" aria-hidden="true" tabindex="-1"></a>The run tag gains the code (<span class="in">`ACCESS-CM2_ssp585_D2`</span>), the daily output gets an <span class="in">`alum_scen`</span> column, and the annual dose is written to <span class="in">`runs/alumdose_&lt;tag&gt;.csv`</span>. Without <span class="in">`ALUM_SCEN`</span>, runs keep the old fixed 2021-22 concentration. The scenario doses and their figures on this page are computed with <span class="in">`alum_scenario_dose()`</span> in <span class="in">`R/build_alum_scenarios.R`</span>.</span>
+<span id="cb2-362"><a href="#cb2-362" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-363"><a href="#cb2-363" aria-hidden="true" tabindex="-1"></a><span class="fu">## Sensitivity: the Utuhina in-stream rule {#sec-utuhina-rule}</span></span>
+<span id="cb2-364"><a href="#cb2-364" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-365"><a href="#cb2-365" aria-hidden="true" tabindex="-1"></a>**Decision (22 Dec 2026): keep the flat rule.** The model binds a fixed 45 % of the Utuhina's FRP in the stream at any dose, so halving the dose (D2) causes no loss of in-stream binding there. This test asked whether that makes half dosing look better than it is. It does, but only slightly.</span>
+<span id="cb2-366"><a href="#cb2-366" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-367"><a href="#cb2-367" aria-hidden="true" tabindex="-1"></a>**What the stream samples show.** DRP measured below the plant was compared with the same day's dose on 265 sampling days (June 2006 to 2025), against the PC10 estimate of untreated DRP. <span class="in">`R`</span> is the Al:DRP ratio (mol/mol).</span>
+<span id="cb2-368"><a href="#cb2-368" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-369"><a href="#cb2-369" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> R <span class="pp">|</span> 0 (plant off) <span class="pp">|</span> 0–5 <span class="pp">|</span> 5–8 <span class="pp">|</span> 8–11 <span class="pp">|</span> 11–15 <span class="pp">|</span> 15–25 <span class="pp">|</span> &gt; 25 <span class="pp">|</span></span>
+<span id="cb2-370"><a href="#cb2-370" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---:|---:|---:|---:|---:|---:|---:|</span></span>
+<span id="cb2-371"><a href="#cb2-371" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Samples <span class="pp">|</span> 30 <span class="pp">|</span> 11 <span class="pp">|</span> 37 <span class="pp">|</span> 77 <span class="pp">|</span> 34 <span class="pp">|</span> 50 <span class="pp">|</span> 26 <span class="pp">|</span></span>
+<span id="cb2-372"><a href="#cb2-372" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> DRP removed <span class="pp">|</span> 2 % <span class="pp">|</span> 30 % <span class="pp">|</span> 41 % <span class="pp">|</span> 47 % <span class="pp">|</span> 51 % <span class="pp">|</span> 56 % <span class="pp">|</span> 70 % <span class="pp">|</span></span>
+<span id="cb2-373"><a href="#cb2-373" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-374"><a href="#cb2-374" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Removal rises with dose, by about 16 percentage points per doubling (90 % interval 9–20). An earlier fit found it flat, but used daily values interpolated between monthly samples.</span>
+<span id="cb2-375"><a href="#cb2-375" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The dose-dependent rule fitted to these samples is *f* = 0.66 (1 − e^−*R*/6.95^). Its shape is uncertain: in years left out of the fit it predicts slightly worse than a flat rule on this estimate of untreated DRP (error 11.4 against 10.9 mg/m³), and better on estimates based on pre-dosing samples.</span>
+<span id="cb2-376"><a href="#cb2-376" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>In the scenario inflows it raises the Utuhina FRP reaching the lake at D2 by about 0.4 t P/yr relative to D1. The flat rule gives no difference.</span>
+<span id="cb2-377"><a href="#cb2-377" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-378"><a href="#cb2-378" aria-hidden="true" tabindex="-1"></a>**What it does in the lake.** D0, D1 and D2 were run on the control climate with each rule. Means over hydrological years 2027–2084:</span>
+<span id="cb2-379"><a href="#cb2-379" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-380"><a href="#cb2-380" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="pp">|</span> D0 <span class="pp">|</span> D2 <span class="pp">|</span> D1 <span class="pp">|</span> TLI4 benefit kept at half dose <span class="pp">|</span></span>
+<span id="cb2-381"><a href="#cb2-381" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---:|---:|---:|---:|</span></span>
+<span id="cb2-382"><a href="#cb2-382" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> TLI4, flat 0.45 (in use) <span class="pp">|</span> 4.72 <span class="pp">|</span> 4.46 <span class="pp">|</span> 4.36 <span class="pp">|</span> 73 % <span class="pp">|</span></span>
+<span id="cb2-383"><a href="#cb2-383" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> TLI4, dose-dependent <span class="pp">|</span> 4.72 <span class="pp">|</span> 4.46 <span class="pp">|</span> 4.35 <span class="pp">|</span> 70 % <span class="pp">|</span></span>
+<span id="cb2-384"><a href="#cb2-384" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Surface TP (mg/m³), flat 0.45 <span class="pp">|</span> 44.7 <span class="pp">|</span> 26.4 <span class="pp">|</span> 21.4 <span class="pp">|</span> – <span class="pp">|</span></span>
+<span id="cb2-385"><a href="#cb2-385" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Surface TP (mg/m³), dose-dependent <span class="pp">|</span> 44.7 <span class="pp">|</span> 26.6 <span class="pp">|</span> 21.2 <span class="pp">|</span> – <span class="pp">|</span></span>
+<span id="cb2-386"><a href="#cb2-386" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-387"><a href="#cb2-387" aria-hidden="true" tabindex="-1"></a>The rule changes TLI4 by less than 0.01 and TP by less than 0.3 mg/m³ at either dose, while halving the dose changes them by about 0.1 and 5 mg/m³. A likely reason is that alum left over from the stream still reaches the lake and can bind P there. The constant daily dose was tested in the same way and could not be told apart from the calendar-day dose (TLI4 within 0.005).</span>
+<span id="cb2-388"><a href="#cb2-388" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-389"><a href="#cb2-389" aria-hidden="true" tabindex="-1"></a>**Limits.** One parameter set (18 Dec 2026, alum parameters not yet calibrated), one climate and one weather sequence. If calibration makes alum less effective in the lake, the stream rule will matter more, so the test should be repeated once the alum parameters are calibrated. The absolute values are not results. Scripts: <span class="in">`calibration/alum/66_utuhina_dose_rule.R`</span> (stream), <span class="in">`calibration/climate_alum/08_rule_test.R`</span> and <span class="in">`09_rule_compare.R`</span> (lake).</span>
+<span id="cb2-390"><a href="#cb2-390" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-391"><a href="#cb2-391" aria-hidden="true" tabindex="-1"></a><span class="fu">## What the results can and cannot support {#sec-support}</span></span>
+<span id="cb2-392"><a href="#cb2-392" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-393"><a href="#cb2-393" aria-hidden="true" tabindex="-1"></a>Because downstream management decisions will rest on these runs, the limits below should travel with the results.</span>
+<span id="cb2-394"><a href="#cb2-394" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-395"><a href="#cb2-395" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Report changes, not forecasts.** Results are scenario − control differences on identical weather. Absolute TLI4 values are not forecasts, because the calibration of chl-a seasonality, TP and TN is weak.</span>
+<span id="cb2-396"><a href="#cb2-396" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The direction of the main bias matters for question 2.** The model understates the harm of stopping alum (below), so it is likely to understate the benefit of dosing. On its own this would bias the answer towards "alum cannot offset climate change" and towards lower doses being enough. It must be stated whenever the dose–response is shown.</span>
+<span id="cb2-397"><a href="#cb2-397" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Uncertainty is part of the answer.** Each result is a range across GCMs, SSPs and parameter members, with sign agreement. Where the range spans both "alum offsets the climate effect" and "it does not", say so rather than reporting the median.</span>
+<span id="cb2-398"><a href="#cb2-398" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-399"><a href="#cb2-399" aria-hidden="true" tabindex="-1"></a>**Specific caveats.**</span>
+<span id="cb2-400"><a href="#cb2-400" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-401"><a href="#cb2-401" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The model underestimates the harm of stopping.**</span>
+<span id="cb2-402"><a href="#cb2-402" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>It misses the 2018–20 pause response: simulated TP falls when the real lake rose by about 14 mg/m³.</span>
+<span id="cb2-403"><a href="#cb2-403" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>Sediment P release is a constant flux, and there is no legacy P pool.</span>
+<span id="cb2-404"><a href="#cb2-404" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>The benthic alum capacity recovers in about a year, where the real lake took about two.</span>
+<span id="cb2-405"><a href="#cb2-405" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>So D0 and D2 (and, if run, D3, D6, D7 and D8) are a **lower bound** on the deterioration, and the dose–response curve is likely too flat at the low-dose end. They should be read that way until the sediment structure is fixed, or until the staged28 recalibration fits the pause trajectory.</span>
+<span id="cb2-406"><a href="#cb2-406" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wait for the recalibration before final runs.** The alum parameters are being recalibrated (staged28 stage 3, not yet run). The current transient base is the older step-3 model on the old inflows.</span>
+<span id="cb2-407"><a href="#cb2-407" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Catchment loads are historical.** No future PC10 load pathway is applied yet, which matters most for D6. A PC10 load pathway (T2-full) is an open decision on the <span class="co">[</span><span class="ot">Climate Impact Strategy</span><span class="co">](climate-impact-strategy.qmd)</span>.</span>
+<span id="cb2-408"><a href="#cb2-408" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The dose is fixed as a load.** The record supports this (see *Is dosing paced to flow?*): there is no event or DRP pacing since about 2014, and only a weak tendency to raise setpoints in wet years. The scenarios may therefore slightly underestimate the dose in much wetter futures.</span>
+<span id="cb2-409"><a href="#cb2-409" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mar–Jun 2026 is assumed at BAU.** Between the end of the record (Feb 2026) and Jul 2026 the dose is set to BAU, although the Puarenga actually stopped in May 2026. The difference is negligible for the century-scale runs, but D3 effectively describes the current situation. D1 ("current dosing") therefore means both plants running as in HY2022–25, not the dose in late 2026.</span>
+<span id="cb2-410"><a href="#cb2-410" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The curve is defined by three points.** See *Are three points enough?*: shapes that agree at 0, 0.5 and 1 × cannot be told apart, and nothing constrains the response above 1 ×.</span>
+</code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 <footer class="footer">

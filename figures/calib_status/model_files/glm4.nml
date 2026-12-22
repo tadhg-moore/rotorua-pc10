@@ -1,0 +1,161 @@
+&glm_setup
+   sim_name = 'RotoruaV4Simulation'
+   max_layers = 300
+   min_layer_vol = 83.27
+   min_layer_thick = 0.5
+   max_layer_thick = 1.5
+   density_model = 1
+   non_avg = .true.
+/
+&mixing
+   surface_mixing = 1
+   coef_mix_conv = 0.366873
+   coef_wind_stir = 0.23035
+   coef_mix_shear = 0.377816
+   coef_mix_turb = 0.669801
+   coef_mix_KH = 0.096132
+   coef_mix_shreq = 0
+   deep_mixing = 2
+   coef_mix_hyp = 2.37208
+/
+&morphometry
+   lake_name = 'rotorua'
+   latitude = -38.08672
+   longitude = 176.2719
+   base_elev = 251.38
+   crest_elev = 279.263
+   bsn_len = 10234.8
+   bsn_wid = 10137.5
+   bsn_vals = 74
+   H = 251.38, 252.38, 253.38, 254.38, 255.38, 256.38, 257.38, 258.38, 259.38, 259.88, 260.38, 260.88, 261.38, 261.88, 262.38, 262.88, 263.38, 263.88, 264.38, 264.88, 265.38, 265.88, 266.38, 266.88, 267.38, 267.88, 268.38, 268.88, 269.38, 269.88, 270.38, 270.88, 271.38, 271.88, 272.38, 272.88, 273.38, 273.88, 274.38, 274.58, 274.78, 274.98, 275.18, 275.38, 275.58, 275.78, 275.98, 276.18, 276.38, 276.58, 276.78, 276.98, 277.18, 277.38, 277.58, 277.78, 277.98, 278.18, 278.38, 278.58, 278.78, 278.98, 279.18, 279.38, 279.88, 280.38, 280.88, 281.38, 281.88, 282.38, 282.88, 283.38, 283.88, 284.38
+   A = 0, 165242, 193192, 398490, 881388, 1694484, 2600140, 3550126, 4866913.33, 5704202, 6912992, 8408740, 10060842, 11899770, 13866798, 15884954, 17777432, 19558292, 21281990, 23141484, 25104150, 27165874, 29346292, 31449394, 33420772, 35529590, 37614478, 39370068, 40950718, 42818172, 44808032, 46576006, 48622306, 50773964, 52735852, 54500816, 56292386, 58394680, 60391685.71, 61209120, 62026242, 62765192, 63471670, 64227974, 64967788, 65675110, 66360916, 67097414, 67832406, 68556566, 69370056, 70172178, 70918962, 71648744, 72407682, 73128928, 73930052, 74754458, 75540598, 76365826, 77197070, 78209728, 79242606, 80336620, 86299200, 86701408, 87220712, 87783004, 88405268, 89045360, 89698688, 90383984, 91198888, 92216772
+/
+&time
+   timefmt = 2
+   start = '1988-07-10 00:00:00'
+   stop = '2026-06-29 00:00:00'
+   dt = 3600
+   num_days = 200
+/
+&output
+   out_dir = 'output'
+   out_fn = 'output'
+   nsave = 24
+   csv_lake_fname = 'lake'
+   csv_point_nlevs = 1
+   csv_point_fname = 'WQ_'
+   csv_point_at = 2
+   csv_point_nvars = 2
+   csv_point_vars = 'temp','salt'
+/
+&init_profiles
+   lake_depth = 28
+   num_depths = 2
+   the_depths = 0, 28
+   the_temps = 10, 10
+   the_sals = 0, 0
+   num_wq_vars = 15
+   wq_names = 'ALU_ala','OGM_doc','OGM_poc','OXY_oxy','NIT_amm','OGM_don','NIT_nit','OGM_pon','OGM_dop','PHS_frp','OGM_pop','PHY_cyano','PHY_diatom','PHY_green','SIL_rsi'
+   wq_init_vals = 0, 0, 41.6285, 41.6285, 16.6514, 16.6514, 312.5, 312.5, 1.4279, 1.4279, 21.4183, 21.4183, 1.0709, 1.0709, 7.1394, 7.1394, 0.3229, 0.3229, 0.3229, 0.3229, 0.3229, 0.3229, 1, 1, 1, 1, 1, 1, 200, 200
+/
+&meteorology
+   met_sw = .true.
+   lw_type = 'LW_IN'
+   rain_sw = .false.
+   atm_stab = 0
+   albedo_mode = 1
+   cloud_mode = 2
+   fetch_mode = 0
+   subdaily = .true.
+   meteo_fl = 'bcs/meteo_glm.csv'
+   wind_factor = 1
+   sw_factor = 1
+   lw_factor = 1
+   at_factor = 1
+   rh_factor = 1.00073205598012
+   rain_factor = 1
+   ce = 0.000926813
+   ch = 0.00171323
+   cd = 0.00206993
+/
+&light
+   light_mode = 0
+   n_bands = 4
+   light_extc = 1, 0.5, 2, 4
+   energy_frac = 0.51, 0.45, 0.035, 0.005
+   Benthic_Imin = 10
+   Kw = 0.350373
+   albedo_mean = 0.08
+   albedo_amplitude = -0.02
+/
+&bird_model
+   AP = 973
+   Oz = 0.279
+   WatVap = 1.1
+   AOD500 = 0.033
+   AOD380 = 0.038
+   Albedo = 0.2
+/
+&inflow
+   num_inflows = 14
+   names_of_strms = 'Awahou','Hamurana','Ngongotaha','Puarenga','Utuhina','Waingaehe','Waiohewa','Waiowhiro','Waiteti','Geothermal','Ungauged-Slow','Ungauged-Quick','WWTP','precip'
+   strm_hf_angle = 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80
+   strmbd_slope = 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5
+   strmbd_drag = 0.016, 0.016, 0.016, 0.016, 0.016, 0.016, 0.016, 0.016, 0.016, 0.016, 0.016, 0.016, 0.016, 0.016
+   inflow_factor = 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+   inflow_fl = 'bcs/inflow_Awahou.csv','bcs/inflow_Hamurana.csv','bcs/inflow_Ngongotaha.csv','bcs/inflow_Puarenga.csv','bcs/inflow_Utuhina.csv','bcs/inflow_Waingaehe.csv','bcs/inflow_Waiohewa.csv','bcs/inflow_Waiowhiro.csv','bcs/inflow_Waiteti.csv','bcs/inflow_Geothermal.csv','bcs/inflow_Ungauged-Slow.csv','bcs/inflow_Ungauged-Quick.csv','bcs/inflow_WWTP.csv','bcs/inflow_precip.csv'
+   inflow_varnum = 22
+   inflow_vars = 'flow','ALU_ala','OGM_doc','OGM_poc','OXY_oxy','salt','temp','NCS_ss1','NCS_ss2','NIT_amm','OGM_don','NIT_nit','OGM_pon','OGM_dop','PHS_frp','PHS_frp_ads','OGM_pop','PHY_cyano','PHY_diatom','PHY_green','SIL_rsi','ALU_alp'
+   coef_inf_entrain = 0
+   subm_flag = .false., .false., .false., .false., .false., .false., .false., .false., .false., .false., .false., .false., .false., .true.
+   subm_elev = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 27.9
+/
+&outflow
+   num_outlet = 0
+   outlet_type = 2
+   flt_off_sw = .true.
+   outl_elvs = 27
+   bsn_len_outl = 460.88
+   bsn_wid_outl = 456.5
+   crest_width = 26
+   crest_factor = 0.423368
+   seepage = .true.
+   seepage_rate = 0
+/
+&sediment
+   benthic_mode = 2
+   n_zones = 5
+   zone_heights = 11, 15.5, 20.5, 25, 39.35
+   sed_reflectivity = 0.01, 0.01, 0.01, 0.01, 0.01
+   sed_roughness = 0.01, 0.01, 0.01, 0.01, 0.01
+   sed_heat_model = 1
+   n_sed_layers = 8
+   sed_layer_depth = 0, 0.02, 0.05, 0.1, 0.2, 0.4, 0.8, 1.5
+   sed_vwc = 0.4
+   sed_spinup_days = 30
+   sed_temp_mean = 15.331, 15.408, 15.512, 15.684, 15.873
+   sed_temp_amplitude = 4.903, 4.987, 5.1, 5.244, 5.361
+   sed_temp_peak_doy = 43, 42, 41, 40, 39
+   sed_temp_deep = 10, 10, 10, 10, 10
+   sed_heat_Ksoil = 1.2, 1.2, 1.2, 1.2, 1.2
+   sed_temp_depth = 0.2, 0.2, 0.2, 0.2, 0.2
+/
+&snowice
+   snow_albedo_factor = 1
+   snow_rho_max = 300
+   snow_rho_min = 50
+/
+&wq_setup
+   wq_lib = 'api'
+   wq_nml_file = 'aed/aed.nml'
+   ode_method = 1
+   split_factor = 1
+   bioshade_feedback = .true.
+   repair_state = .true.
+/
+&mass_balance
+   balance_file = 'mass_balance'
+   balance_varnum = 20
+   balance_vars = 'NIT_nit','NIT_amm','OGM_don','OGM_pon','PHY_cyano_IN','PHY_green_IN','PHY_diatom_IN','PHS_frp','OGM_dop','OGM_pop','PHY_cyano_IP','PHY_green_IP','PHY_diatom_IP','OGM_doc','OGM_poc','PHY_cyano','PHY_green','PHY_diatom','NCS_ss1','NCS_ss2'
+   timezone = 0
+/
