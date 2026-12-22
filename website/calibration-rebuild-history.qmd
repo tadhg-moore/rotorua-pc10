@@ -1,6 +1,6 @@
 ---
 title: "Lake Rotorua GLM-AED calibration: status and history"
-subtitle: "Model output, drawbacks and questions for the GLM-AED developers, then the step-by-step history (22 December 2026)"
+subtitle: "Model output, drawbacks and questions for the GLM-AED developers, then the step-by-step history (23 December 2026)"
 author: "Tadhg Moore"
 date: today
 format:
@@ -24,7 +24,7 @@ Part 1 summarises where the calibration stands, for colleagues and for the GLM-A
 Run logs and scripts are in `calibration/rebuild_m29/` (`NOTE.md` is the running log); figures are made by `60_status_figures.R` there.
 :::
 
-# Part 1: status summary (22 December 2026) {#sec-status}
+# Part 1: status summary (23 December 2026) {#sec-status}
 
 ## In brief
 
@@ -34,17 +34,19 @@ dosing of two inflowing streams offset that?
 
 | | Status |
 |---|---|
-| **Works** | Temperature, stratification and bottom-water oxygen (stage 1; split-sample test passes). Pre-alum annual means of TP, TN, DRP and chlorophyll-a (stage 2j, member 232). |
-| **Does not yet work** | Seasonal cycles of nutrients and chlorophyll. Cyanobacteria: near-absent, and bistable in one loss rate. Too much ammonium. The alum-era falls in TP, TN and chlorophyll are under-predicted. |
-| **Next** | Stage 3b (alum parameters only, physically bounded) is set up and smoke-tested, not run. Stage 4 (joint ensemble) to follow. |
+| **Works** | Temperature, stratification and bottom-water oxygen (stage 1; split-sample test passes). Pre-alum annual means of TP, TN and DRP (stage 2k, member 243). Phytoplankton temperature traits ordered (diatoms < greens < cyanobacteria), so the timing of the groups through the year is better than in 2j. |
+| **Does not yet work** | Chlorophyll-a too low (14 vs 19 µg/L before alum) and its late-summer peak missed. Cyanobacteria too scarce (8 % of the summer community, observed 23 %); greens and cyanobacteria tend to exclude each other. Too much ammonium. The alum-era falls in TP, TN and chlorophyll are under-predicted. |
+| **Next** | Stage 3b (alum parameters only, physically bounded) on member 243 is running (started 23 December). Stage 4 (joint ensemble) to follow. |
 
 The phytoplankton weaknesses limit what the model can say about algal blooms under climate change and alum, which is why we are asking the
 developers for advice (@sec-asks).
 
 ## Model output {#sec-performance}
 
-All figures compare Site 2 observations with two runs of the current best member (2j member 232): **alum off** (orange, to 2022; the
-stage 2 calibration run) and **alum on** (blue, to 2026; stage 3b start alum values, TP including suspended alum-floc P). Model values are
+All figures compare Site 2 observations with two runs of the current best member (2k member 243, the stage 3b base): **alum off**
+(orange; the stage 2 calibration run, extended from June 2022 to June 2026) and **alum on** (blue; TP including suspended alum-floc P). The alum-on run uses
+the alum values carried in the stage 2 parameter table (from the earlier calibration: `w_ala` 0.30 m/d, `K_P` 1.45), which stage 3b is
+now refitting, so the dosed-era values are not a calibrated result. Model values are
 0–6 m means unless stated. HY = hydrological year, July–June, labelled by its end year.
 
 ### Long-term behaviour
@@ -54,76 +56,124 @@ stage 2 calibration run) and **alum on** (blue, to 2026; stage 3b start alum val
 ![Annual means on the observed dates (open circles: observed).](figures/calib_status/annual.png){#fig-status-annual}
 
 - **Physics and oxygen** follow the observations closely, including summer bottom-water anoxia.
-- **Before alum** (HY1997–2006) annual TP, TN, DRP and chlorophyll-a are close to observed.
-- **Under alum** modelled TP falls, but not far enough; TN and chlorophyll-a hardly fall at all. Observed TN fell from about 450 to 320 mg/m³.
+- **Before alum** (HY1997–2006) annual TP, TN and DRP are close to observed. Chlorophyll-a is too low (14 vs 19 µg/L) and Secchi depth
+  correspondingly too deep (about 3.1 vs 2.6 m).
+- **Under alum** modelled TP falls, but not far enough, and chlorophyll-a hardly falls. Observed TN fell from about 450 to 320 mg/m³; in
+  the model, TN and DIN are *higher* with alum on than off (HY2012–17 TN about 470 vs 380 mg/m³), which is the wrong direction.
 - **Ammonium** is too high throughout, and most of all in the dosed era.
 
 ### Seasonal cycle
 
 ![Monthly climatology before alum (alum-off run) and in the dosed era (alum-on run), model sampled on the observed dates; points are observed means ± 2 SE.](figures/calib_status/climatology.png){#fig-status-clim}
 
-- **Chlorophyll-a:** the model makes a spring (October) diatom bloom of about 27 µg/L that is not observed (about 10), and its summer peak
-  fades by April, while the observed peak is in March–April (about 33 µg/L).
+- **Chlorophyll-a:** the spring diatom bloom of 2j (about 27 µg/L in October) is gone (now about 13–15, observed about 10), but the
+  late-summer peak is too small: model about 18 µg/L in February–March, observed 26–34 µg/L from January to April.
 - **DRP:** too high in winter; the March–April peak, as stratification breaks down, is missed.
-- **NH₄:** too high in winter before alum, and about 50–120 mg/m³ against 10–40 observed in the dosed era.
+- **NH₄:** too high in winter before alum, and about 60–130 mg/m³ against 10–40 observed from December to August in the dosed era.
 - **Near bed:** January NH₄ and DRP peaks are several times the observed values (model bed layer).
 
 ### Phytoplankton community
 
 ![Seasonal group shares against the 2003–11 counts (A), chlorophyll by group through the year (B), and the summer community by year (C).](figures/calib_status/phyto_groups.png){#fig-status-phyto}
 
-- **Cyanobacteria** are 16 % of the summer community on the 31 sampling dates (observed 23 %), about 5 % over all summer days of HY1997–2006,
-  and near zero from March to November (observed 7–26 %). They appear in some summers only.
-- **Diatoms** make up nearly all of the model community from June to November (observed about 60 %). **Greens** are absent then.
+- **Cyanobacteria** are 14 % of the summer community on the 31 sampling dates (observed 23 %), about 8 % over all summer days of
+  HY1997–2006, and near zero from March to November (observed 7–26 %). They are present in most summers, with large swings between years,
+  and form a larger part of the summer community in the dosed era than before alum (panel B).
+- **Greens** now dominate in autumn (75 % in March–May, observed 56 %), but are nearly absent in spring.
+- **Diatoms** make up nearly all of the model community from September to November (99 %, observed about 64 %) and most of it in winter.
 
 ### What limits growth
 
 ![Growth limitation by group in the top 6 m: the most limiting resource (A) and monthly mean limitation factors (B).](figures/calib_status/limitation.png){#fig-status-lim}
 
-- **Before alum:** greens are mostly light-limited, cyanobacteria N-limited in summer, diatoms Si-limited in summer.
-- **Dosed era:** P becomes the most frequent limit for every group, yet chlorophyll falls by only 3.5 µg/L (observed 8.6).
+- **Before alum:** greens are mostly light-limited, cyanobacteria N-limited in summer and spring, diatoms Si-limited in summer.
+- **Dosed era:** P becomes the most frequent limit for cyanobacteria and diatoms and a common one for greens (50 %, 52 % and 32 % of days),
+  yet chlorophyll falls by only 3.0 µg/L (observed 8.6).
+
+### Response to warming {#sec-warming}
+
+A sensitivity test, not a climate scenario: does the 2k biology respond to warming differently from the 2j biology? Each member's alum-off
+run (HY1997–2022) was repeated with air temperature raised by 2 °C and incoming longwave by 9 W/m² (the clear-sky change for +2 °C).
+Shortwave, humidity, wind, rain and the inflows (flow, temperature and loads) were left unchanged, so the lake warms only through its
+surface heat budget.
+
+![Monthly 0–6 m means, HY1997–2022, alum off: historical forcing (blue, dashed) and +2 °C (orange). Left: 2j member 232; right: 2k member 243. Phytoplankton groups in mmol C/m³.](figures/calib_status/warming.png){#fig-status-warming}
+
+In both members the top 6 m warms by 1.4 °C (15.4 to 16.8 °C) and the lake is stratified (top–bottom difference over 1 °C) on about 50
+more days a year (126 to 176). The biology responds differently:
+
+| Change with +2 °C | 232 (2j) | 243 (2k) |
+|---|---|---|
+| Mean chlorophyll-a | +0.7 µg/L (+4 %) | +1.6 µg/L (+12 %) |
+| Summer (Dec–Feb) chlorophyll-a | +15 % | +33 % |
+| Chlorophyll-a peaks (90th percentile) | +6 % | +24 % |
+| Cyanobacteria biomass | −73 % | +22 % |
+| Diatom share | 0.59 to 0.50 | 0.59 to 0.46 |
+| Green share | 0.38 to 0.49 | 0.34 to 0.47 |
+| TP | −18 % | −5 % |
+| DRP | −26 % | +6 % |
+
+- **In 232, warming almost removes cyanobacteria** and changes chlorophyll little. Its diatoms had the steepest temperature response
+  (`theta_growth` 1.116, cyanobacteria 1.08), so every degree of warming favoured diatoms and greens over cyanobacteria.
+- **In 243, warming raises summer chlorophyll and bloom peaks, cyanobacteria increase and diatoms decline**, in line with the observed
+  temperature niches (biomass-weighted centres: diatoms 14.3 °C, greens 16.5 °C, cyanobacteria 17.6 °C).
+- **The choice of biology reverses the cyanobacteria response to warming**, not just its size. This is the main reason the ordered
+  temperature traits of 2k are preferred for the climate scenarios, even though 232 matched mean chlorophyll better.
+- **Limits:** one member each; surface heat budget only; alum off. 243 still under-represents cyanobacteria (annual share 0.07), so its
+  cyanobacteria response is probably understated. Script `68_warming_compare.R`; numbers in `warming_compare.csv` and
+  `warming_compare_change.csv`.
 
 ### Key numbers
 
-Member 232; 0–6 m means on the observed dates. Pre-alum = HY1997–2006 (alum off); dosed = HY2012–17 (alum on).
+Member 243; 0–6 m means on the observed dates. Pre-alum = HY1997–2006 (alum off); dosed = HY2012–17 (alum on). In brackets: 2j member
+232, the previous base, for comparison.
 
-| Quantity | Observed | Model |
+| Quantity | Observed | Model, 243 (232) |
 |---|---|---|
-| TP, pre-alum / dosed (mg/m³) | 37.3 / 16.3 | 37.9 / 24.0 |
-| TN, pre-alum / dosed (mg/m³) | 464 / 322 | 432 / 444 |
-| DIN, pre-alum / dosed (mg/m³) | 41 / 63 | 69 / 87 |
-| DRP, pre-alum (mg/m³) | 7.6 | 8.9 |
-| Chlorophyll-a, pre-alum (µg/L) | 19.3 | 19.5 |
-| Chlorophyll-a drop with alum (µg/L) | 8.6 (pre-alum minus dosed) | 3.5 (alum off minus on, dosed years) |
-| Cyanobacteria share, summer | 0.23 | 0.05 (N fixation about 9 t N/yr) |
+| TP, pre-alum / dosed (mg/m³) | 37.3 / 16.3 | 37.1 / 26.6 (37.9 / 24.0) |
+| TN, pre-alum / dosed (mg/m³) | 464 / 322 | 432 / 468 (432 / 444) |
+| DIN, pre-alum / dosed (mg/m³) | 41 / 63 | 67 / 104 (69 / 87) |
+| DRP, pre-alum (mg/m³) | 7.6 | 6.0 (8.9) |
+| Chlorophyll-a, pre-alum (µg/L) | 19.3 | 14.0 (19.5) |
+| Chlorophyll-a drop with alum (µg/L) | 8.6 (pre-alum minus dosed) | 3.0 (3.5) (alum off minus on, dosed years) |
+| Cyanobacteria share, summer | 0.23 | 0.08 (0.05) |
+| N fixation, pre-alum (t N/yr) | not measured | 1.2 (8.8) |
 
-Stage 2j objective: phi 95.8 (re-run 100.2), validation mean z² 5.2. Largest residuals: seasonal shape of NH₄, DRP and NOx (z 3.4–3.5) and
-chlorophyll (2.8); spring diatoms (+3.1) and greens (−2.8); autumn cyanobacteria (−2.5); validation annual NH₄ HY1991–96 (6.3). The dosed-era
-values use alum parameters that are not yet calibrated.
+Stage 2k objective (2k weights): phi 103.2 on the forward re-run (112.1 in the PEST run; 232 scores 116 on the same weights), validation
+mean z² 3.0 (232: 5.2 on the 2j weights). Largest residuals: validation annual NH₄ HY1991–96 (z 5.1); spring diatoms (+3.1) and greens
+(−2.8); seasonal shape of NH₄ and DRP (2.9, 2.7) and chlorophyll (2.2); autumn cyanobacteria (−2.3); chlorophyll level (annual −1.8,
+Jan–Apr −1.9, Jun–Aug −2.0). Logged and re-run phi differ by up to 9 between the leading members, from the bottom-water NH₄ terms, so the
+top four 2k members (phi 101–112) are equivalent fits. The dosed-era values use alum parameters that are not yet calibrated.
 
 ### Alum calibration so far
 
-- **Stage 3, first fit** (stopped after iteration 2): phi fell from 240 to about 170, but by holding P in slow-settling suspended alum floc
-  (`ALU_alp` about 31 mg P/m³, 59 % of water-column P; settling at its 0.05 m/d bound, against 0.3–1.5 m/d in laboratory work), which AED's
-  `TOT_tp` leaves out. Counted, model TP would have been about three times observed. Rejected.
-- **Stage 3b** (redesign: laboratory-range bounds, floc P counted in TP, pause response weight 0). Smoke run: phi 149.7, validation mean z² 5.5;
-  repeated on the corrected 2026 dose record: phi 149.8. Largest parts: `tp_alum_ratio` (z 5.1: model alum-era TP about 0.66 of pre-alum,
-  observed 0.40), `phy_MAM_cyano` (−2.5), `seas_nh4`, `seas_drp`, `seas_nnn` (3.4–3.5), `tp_int_alum` (3.1: about 24 vs 16.4 mg/m³).
-  Unweighted tests: `tn_int_alum` 4.9, `chl_int_alum` 2.0, `tp_pause_response` −8.9.
+- **Stage 3, first fit** (on 2j member 232; stopped after iteration 2): phi fell from 240 to about 170, but by holding P in slow-settling
+  suspended alum floc (`ALU_alp` about 31 mg P/m³, 59 % of water-column P; settling at its 0.05 m/d bound, against 0.3–1.5 m/d in
+  laboratory work), which AED's `TOT_tp` leaves out. Counted, model TP would have been about three times observed. Rejected.
+- **Stage 3b** (redesign: laboratory-range bounds, floc P counted in TP, pause response weight 0). Smoke run on 232: phi 149.8. Rebuilt on
+  2k member 243 (green and diatom share weights 0.67 to 1, as in 2k): smoke phi 214.6, validation mean z² 6.9. The difference from 232 is
+  in the alum-era TP terms the seven alum parameters are fitted to (`tp_alum_ratio` z 8.7, 232 5.0; `tp_int_alum` 4.6, 232 3.0); the
+  pre-alum seasonal terms are better (`seas_drp` 2.7, `seas_nh4` 2.9, `seas_nnn` 2.0; 232 3.4, 3.5, 3.4), and dosed-era chlorophyll now
+  matches (`chl_int_alum` −0.5, unweighted). `tp_pause_response` −8.9 (unweighted). The PEST run started on 23 December.
 
 ## Main drawbacks {#sec-issues}
 
-1. **Cyanobacteria are near-absent and bistable.** Lowering their loss rate `R_resp` from 0.177 to 0.15 /d flips the lake to 72 %
-   cyanobacteria, N fixation about 170 t N/yr, chlorophyll 38 µg/L and TP 96 mg/m³ (observed 37). Earlier tests: 0.16 gave 4 %, 0.12 gave
-   81 %. No single rate gives a moderate share. This is the group most favoured by warmer, longer stratification, so climate results must be
-   tested for their sensitivity to it.
-2. **Weak seasonal cycle and misplaced blooms** (@fig-status-clim): a spring diatom bloom that is not observed, a late-summer peak that ends
-   too early. Before stage 2f a zooplankton grazing threshold held chlorophyll flat at about 17–20 µg/L; switching zooplankton off removed
-   that floor but not the seasonal mismatch.
-3. **Nitrogen form.** TN is about right before alum but partly as surplus DIN, mostly ammonium (69 vs 41 mg/m³). Observed TN fell with dosing
-   while nitrate built up; modelled TN does not fall.
+1. **Cyanobacteria are too scarce, and the groups switch rather than coexist.** In 2j a cyanobacteria loss rate (`R_resp`) of 0.177 /d
+   gave about 5 % cyanobacteria and 0.15 /d flipped the lake to 72 %, with N fixation about 170 t N/yr and TP 96 mg/m³ (observed 37). Before
+   2k, forward tests showed the same switch between greens and cyanobacteria: raising the green growth rate from 0.71 to 0.85 /d moved the
+   community from cyanobacteria-dominated with no greens to greens with almost no cyanobacteria. The 2k members have both groups, but
+   cyanobacteria at only 8 % of the summer community (observed 23 %) and N fixation about 1 t N/yr. Cyanobacteria are the group most
+   favoured by warmer, longer stratification, so climate results must be tested for their sensitivity to this: a +2 °C test already
+   shows the 2j and 2k biology giving opposite cyanobacteria responses (@sec-warming).
+2. **Chlorophyll too low in late summer** (@fig-status-clim). Ordering the temperature traits in 2k removed the false spring diatom bloom
+   of 2j and improved the timing (monthly correlation 0.55, was 0.46), but at the cost of mean chlorophyll (14 vs 19 µg/L) and of the
+   January–April peak (about 18 vs 26–34 µg/L). Before stage 2f a zooplankton grazing threshold held chlorophyll flat at about 17–20 µg/L;
+   switching zooplankton off removed that floor but not the seasonal mismatch.
+3. **Nitrogen form.** TN is about right before alum but partly as surplus DIN, mostly ammonium (67 vs 41 mg/m³; dosed era 104 vs 63). Observed TN fell with dosing
+   while nitrate built up; modelled TN rises with alum on (about 470 vs 380 mg/m³ with alum off, HY2012–17), mostly as ammonium. We have
+   not yet traced why.
 4. **Weak chlorophyll response to alum.** In an earlier member (253), alum cut phytoplankton P uptake by about 60 % but biomass by only 9 %:
-   the groups lowered their internal P quota (C:P 303 to 391) instead of their biomass. In 232, P limits most often in the dosed era, yet the
+   the groups lowered their internal P quota (C:P 303 to 391) instead of their biomass. In 243, as in 232, P limits most often in the dosed era, yet the
    chlorophyll drop is less than half the observed one. The model therefore understates the chlorophyll benefit of alum.
 5. **Zooplankton is off.** With `aed_zooplankton` on, cladocerans and copepods died out from P stoichiometry, and we found code issues
    (zooplankton prey passing no N or P to the predator; grazers credited with their full demand when a prey is below its threshold;
@@ -135,19 +185,22 @@ values use alum parameters that are not yet calibrated.
    alum parameter set reproduces it, so it is unweighted for now.
 8. **Observations.** In HY2007–18, 159 of 276 DRP samples are reported as 0 (lowest non-zero 0.5–1 mg/m³); DRP terms are floored at
    1 mg/m³. Community data are 31 dates (2003–11), as biovolume, and observed "greens" are every taxon that is not a diatom or cyanobacterium.
-9. **Other.** The organic-matter breakdown temperature factor sits at its 1.12 cap, which partly sets how recycling responds to warming.
+9. **Other.** The organic-matter breakdown temperature factor sits at its 1.12 cap and the dissolved organic matter breakdown rate at its
+   lower bound (0.03 /d); together they partly set how recycling responds to warming. The diatom growth temperature factor sits at its lower
+   bound (1.048), the lowest value for which AED can solve its temperature function with these `T_opt` and `T_max` (@sec-asks).
    Near-bed silica is about 5 times the single observed value. Bottom-water terms carry a noise floor of about 1–4 z, and several members fit
    about equally well, so scenarios should use an ensemble, not one member.
 
 ## Questions for the GLM-AED developers {#sec-asks}
 
-We would value advice on the phytoplankton configuration before running stage 3b and the stage 4 ensemble. The model files are on this page
+We would value advice on the phytoplankton configuration before the stage 4 ensemble. The model files are on this page
 (@sec-files); we can share the forcing on request.
 
-1. **A stable, moderate cyanobacteria share.** With N fixation on (`simNFixation` = 1, `k_nfix` 0.24, `R_nfix` 0.0076), cyanobacteria are
-   near-absent or dominant, with a tipping point in `R_resp` between 0.15 and 0.18 /d. What do you recommend for a cyanobacterial group in a
+1. **A stable, moderate cyanobacteria share.** With N fixation on (`simNFixation` = 1; in 243 `k_nfix` 0.15, `R_nfix` 0.0023),
+   cyanobacteria are near-absent or dominant: in 2j with a tipping point in `R_resp` between 0.15 and 0.18 /d, and in the 2k screens as a
+   switch with the green growth rate. What do you recommend for a cyanobacterial group in a
    warm, polymictic, eutrophic lake: buoyancy (fixed `w_p` or a density-based option), temperature (`fT_Method`, `T_std`, `T_opt`, `T_max`),
-   light (`I_K` is at its lower bound of 3), or a different loss formulation? Is a moderate share usually reached through a niche rather than
+   light (`I_K` 3.7, near its lower bound of 3), or a different loss formulation? Is a moderate share usually reached through a niche rather than
    through rates?
 2. **Losses without zooplankton.** Grazing is folded into the linear `R_resp`. Is there a recommended density-dependent loss, to damp the
    bistability and restore a seasonal chlorophyll cycle?
@@ -163,6 +216,11 @@ We would value advice on the phytoplankton configuration before running stage 3b
    zooplankton back on if a configuration avoids both the chlorophyll floor and the P-stoichiometry die-off.
 7. **Alum module.** Is the exclusion of `ALU_alp` from `aed_totals` TP intended? Is there guidance on `w_ala`, `K_P` and `k_w` for in-stream
    dosing, where most binding happens before the water reaches the lake?
+8. **Temperature function (`fT_Method` 1).** In 2k about 38 % of the first prior members stopped with "Cannot solve for fT": the
+   Newton solve in `aed_bio_temp_function` converges to the trivial root k = 0 when `theta_growth` is low (diatoms below about 1.04) or
+   `T_max − T_opt` is small. We narrowed the bounds so every corner of the box solves, which puts the diatom `theta_growth` at its new
+   lower bound (1.048). Is there a recommended way to give a flatter cold-water response, or to start the solve so it finds the
+   non-trivial root?
 
 ## Calibration design {#sec-targets}
 
@@ -173,21 +231,22 @@ weighted z-scores against tolerances. Each stage starts from the previous best m
 | Stage | Free parameters | Scored on | Status |
 |---|---|---|---|
 | 1 Physics and oxygen | mixing, heat-flux and light coefficients; sediment O₂ demand | temperature, stratification, bottom DO, 2001–2026 | Done |
-| 2 Pre-alum biogeochemistry | 43 in 2j: phytoplankton, organic-matter breakdown and settling, sediment NH₄ and Si release | HY1997–2006, alum off (dosing began 2006); validation HY1991–96 | 2j member 232 accepted |
-| 3 Alum (3b) | 7 `aed_alum` parameters; biology fixed | alum-era P terms HY2007–22; biology terms unweighted; validation HY2023–26 | Smoke-tested, not run |
+| 2 Pre-alum biogeochemistry | 52 in 2k: phytoplankton (including ordered temperature traits), organic-matter breakdown and settling, sediment NH₄ and Si release | HY1997–2006, alum off (dosing began 2006); validation HY1991–96 | 2k member 243 chosen as the stage 3b base (2j member 232 before) |
+| 3 Alum (3b) | 7 `aed_alum` parameters; biology fixed | alum-era P terms HY2007–22; biology terms unweighted; validation HY2023–26 | Running on 243 (started 23 December) |
 | 4 Joint polish (planned) | about 50, in narrow windows | all terms | To be rebuilt on the 3b result; gives the ensemble for the scenarios |
 
 ::: {.callout-note collapse="true"}
-## Stage 2j objective terms (46 calibration terms, `pest_s2j/obs_terms.csv`)
+## Stage 2k objective terms (47 calibration terms, `pest_s2k/obs_terms.csv`)
 
 | Group | Terms | Definition (HY1997–2006 unless stated) | Weight |
 |---|---|---|---|
 | Annual means | `ann_tp`, `ann_tn`, `ann_drp`, `ann_nh4`, `ann_nnn`, `ann_chla` | mean of annual 0–6 m means on the observed dates; z = log(sim/obs) / log(1 + tol), tol 0.10 (TN) to 0.40 (NOx) | 2 (TP, TN), 1.5 (NOx), 1 |
 | Seasonal shape | `seas_tp`, `seas_drp`, `seas_nh4`, `seas_nnn`, `seas_chla`, `seas_chla_amp`, `aut_drp`, `chl_jfma`, `chl_jja`, `chl_p10` | monthly climatology RMSE of anomalies / (0.3 × mean obs); chlorophyll amplitude; Feb–May DRP; Jan–Apr and Jun–Aug chlorophyll; chlorophyll 10th percentile | 1 |
-| Community | `phy_<season>_<group>` (12) | model carbon share (0–8 m) vs observed biovolume share, 31 dates 2003–11 | 1.5 (cyanobacteria), 0.67 |
+| Community | `phy_<season>_<group>` (12) | model carbon share (0–8 m) vs observed biovolume share, 31 dates 2003–11 | 1.5 (cyanobacteria), 1 (0.67 in 2j) |
 | Clarity | `secchi_mean`, `secchi_seas` | model Secchi = 1.94 / Kd (0–6 m) | 1 |
 | Bottom water, oxygen | `pre_bot_*`, `pre_exc_*`, `ctd_do_*`, `wq_*` (buoy HY2008–18), `surf_do_*` | bottom DRP and NH₄ maxima and Jan–Feb excess; bottom DO; anoxic share; DO decline; areal hypolimnetic O₂ demand; hypolimnetic NH₄ flux | 1 |
 | Silica | `si_bot` | near-bed Si vs one sediment-core value (Pearson et al. 2016), factor-3 tolerance | 0.5 |
+| N fixation | `nfix_guard` (new in 2k) | one-sided: penalises N fixation above 60 t N/yr (about 10 % of the stream N load; an assumption, there are no Rotorua N-fixation data) | 1 |
 | Validation | `val_ann_*` HY1991–96, `val_wq_*` HY2019–22 | as above | 0 |
 :::
 
@@ -220,35 +279,40 @@ weighted z-scores against tolerances. Each stage starts from the previous best m
 | Streams | PC10 (Plan Change 10) 2026 inflow set to June 2026: 9 gauged streams, geothermal, two ungauged components, the WWTP record. No-alum stream loads plus the recorded Puarenga and Utuhina alum dose, with the in-stream binding reaction (rule V1; checked against 2025–26 sampling in [Alum dosing data](alum-dosing-data.qmd#sec-field-lab)). Measured stream silica since stage 2g. |
 | Observations | BOPRC monthly sampling at Site 2 (0–6 m tube and near-bed); CTD and buoy temperature and oxygen; BOPRC phytoplankton counts 2003–11. |
 
-### Phytoplankton parameters of member 232
+### Phytoplankton parameters of member 243
 
-Fitted in stage 2j. In brackets: position between the 2j bounds (0 = lower, 1 = upper; log scale for log-transformed parameters), shown where
-the value is near a bound; **bold** = position below 0.05 or above 0.95. AED units: rates per day, concentrations mmol/m³, quotas mol per
-mol C.
+Fitted in stage 2k, starting from 2j member 232. In brackets: position between the 2k bounds (0 = lower, 1 = upper; log scale for
+log-transformed parameters), shown where the value is near a bound; **bold** = position below 0.05 or above 0.95. AED units: rates per day,
+concentrations mmol/m³, quotas mol per mol C.
 
-| Parameter | Meaning | Cyanobacteria | Greens | Diatoms | 2j bounds |
+| Parameter | Meaning | Cyanobacteria | Greens | Diatoms | 2k bounds |
 |---|---|---|---|---|---|
-| `R_growth` | maximum growth rate at 20 °C (/d) | 0.83 | 0.71 | **2.34** (0.96) | 0.6–1.4 (cyano), 0.5–2.5 |
-| `R_resp` | respiration and loss, includes grazing (/d) | 0.177 | 0.037 | 0.145 | 0.10–0.30 (cyano), 0.01–0.40 |
-| `T_opt` | optimum temperature (°C) | 23.4 | **24.0** (0.00) | 24.9 | 20–32, 24–34, 18–27 |
-| `I_K` | light half-saturation (µE/m²/s) | **3.2** (0.02) | 13.2 | 9.1 | 3–200 |
-| `K_P` | P half-saturation | 0.085 | 0.17 | 0.16 | 0.05–0.5 |
-| `K_N` | N half-saturation | 1.06 | 2.37 | 1.76 (fixed) | 0.5–30 |
-| `X_pmin` | minimum P quota | 0.00130 (0.87) | 0.00132 (0.88) | 0.00134 (0.90) | 0.0005–0.0015 |
-| `X_pmax` | maximum P quota | **0.00985** (0.99) | 0.00335 | 0.00281 | 0.002–0.01 |
-| `Xcc` | carbon to chlorophyll-a (mg C/mg chl) | 28.6 | 56.3 | 47.9 | 20–80 |
-| `KePHY` | specific light attenuation | 0.00111 | **0.00081** (0.01) | 0.00135 | 0.0008–0.006 |
-| `w_p` | sinking (−) or rising (+) (m/d) | +0.25 (fixed) | −0.59 | **−0.14** (0.95) | −1–0, −3–0 |
-| `k_nfix`, `R_nfix` | N-fixation growth factor, rate | 0.24, 0.0076 | – | – | 0.05–1, 0.002–0.03 |
-| `X_sicon` | Si:C | – | – | 0.36 | 0.08–0.5 |
+| `R_growth` | maximum growth rate at 20 °C (/d) | 0.87 | 0.71 | 2.07 (0.88) | 0.6–1.4 (cyano), 0.5–2.5 |
+| `R_resp` | respiration and loss, includes grazing (/d) | 0.217 | 0.039 (0.10) | 0.208 | 0.05–0.30, 0.03–0.40, 0.01–0.40 |
+| `T_std` | standard temperature (°C) | 20.2 | 17.5 | 12.2 | 18.5–21, 13–18.5, 8–13 |
+| `T_opt` | optimum temperature (°C) | 27.6 | 23.3 | 18.0 (0.90) | 25.5–29, 20.5–24.5, 14–18.5 |
+| `T_max` | maximum temperature (°C) | 35.1 | 32.0 | 26.4 | 34–36, 31–34, 25.5–28 |
+| `theta_growth` | growth temperature factor | 1.090 | 1.069 | **1.048** (0.00) | 1.075–1.12, 1.055–1.10, 1.048–1.08 |
+| `I_K` | light half-saturation (µE/m²/s) | **3.6** (0.05) | 13.1 | 6.6 | 3–200 |
+| `K_P` | P half-saturation | 0.080 | 0.20 | 0.20 | 0.05–0.5 |
+| `K_N` | N half-saturation | 0.74 (0.09) | 3.34 | 1.76 (fixed) | 0.5–30 |
+| `X_pmin` | minimum P quota | 0.00126 (0.84) | 0.00140 (0.94) | 0.00124 (0.83) | 0.0005–0.0015 |
+| `X_pmax` | maximum P quota | **0.00972** (0.98) | 0.00336 | 0.00314 | 0.002–0.01 |
+| `Xcc` | carbon to chlorophyll-a (mg C/mg chl) | 26.7 | 60.1 | 48.7 | 20–80 |
+| `KePHY` | specific light attenuation | 0.00118 | **0.00081** (0.01) | 0.00163 | 0.0008–0.006 |
+| `w_p` | sinking (−) or rising (+) (m/d) | +0.25 (fixed) | −0.54 | −0.38 (0.87) | −1–0, −3–0 |
+| `k_nfix`, `R_nfix` | N-fixation growth factor, rate | 0.15 (0.10), 0.0023 (0.06) | – | – | 0.05–1, 0.002–0.03 |
+| `X_sicon` | Si:C | – | – | 0.33 | 0.08–0.5 |
 
-Also fitted: `rdom_minerl` 0.035 /d; `theta_minerl` **1.119** (upper bound 1.12); `w_pom` −0.048 m/d (0.92, slow end); zone `fsed_amm`
-(mid-range); `fsed_rsi` 0.86. Cyanobacteria `I_K` and greens `T_opt` were already at their bounds in earlier stages. The top five 2j members
-score phi 95.8–107, so these values are one point on a ridge, not a unique optimum.
+Also fitted: `rdom_minerl` **0.030** /d (at its lower bound); `theta_minerl` **1.12** (0.97; upper bound 1.12); `w_pom` −0.049 m/d (0.91,
+slow end); zone `fsed_amm` (mid-range); `fsed_rsi` 0.94. The temperature-trait bounds do not overlap between groups (diatoms < greens <
+cyanobacteria) and were narrowed so that AED's temperature function solves at every corner of the box. Main moves from 232: diatoms sink
+faster (−0.14 to −0.38 m/d), diatom `I_K` 9.1 to 6.6, diatom `R_resp` 0.145 to 0.21, cyanobacteria `K_N` 1.06 to 0.74. The top four 2k
+members score phi 101–112, so these values are one point on a ridge, not a unique optimum.
 
 ### Model files and paths {#sec-files}
 
-The configuration of member 232 as used for stage 3b (2j biology, stage 3b start alum values). In `aed.nml`, `aed_zooplankton` and
+The configuration of member 243 as used for stage 3b (2k biology, stage 3b start alum values: `w_ala` 0.67 m/d, `K_P` 0.3). In `aed.nml`, `aed_zooplankton` and
 `aed_macrophyte` have parameter blocks but are not in the `models` list, so they are not run. Forcing files are not included.
 
 Download: [glm4.nml](figures/calib_status/model_files/glm4.nml){download="glm4.nml"} ·
@@ -285,10 +349,10 @@ Download: [glm4.nml](figures/calib_status/model_files/glm4.nml){download="glm4.n
 | What | Where |
 |---|---|
 | Running log and scripts | `calibration/rebuild_m29/NOTE.md`; scripts `01_` to `60_` |
-| Member 232, all parameters (AEME table format) | `calibration/rebuild_m29/pest_s2/par_s2j_log232.csv` |
-| Stage 2j set-up (free parameters, bounds, weights) | `calibration/rebuild_m29/pest_s2j/` |
+| Member 243, all parameters (AEME table format) | `calibration/rebuild_m29/pest_s2/par_s2k_log243.csv` (232: `par_s2j_log232.csv`) |
+| Stage 2k set-up (free parameters, bounds, weights) | `calibration/rebuild_m29/pest_s2k/` (2j: `pest_s2j/`) |
 | Stage 3b set-up and model template | `calibration/rebuild_m29/pest_s3/`, `pest_s3/template/LID11133_rotorua/glm_aed/` |
-| Forward runs on this page | `calibration/rebuild_m29/runs/s2j_log232` (alum off), `runs/s3j_s3b_start` (alum on) |
+| Forward runs on this page | `calibration/rebuild_m29/runs/s2k_log243_to2026` (alum off; `61_alum_off_to2026.R`), `runs/s3k_log243` (alum on) |
 | Objective functions | `calibration/rebuild_m29/lib/`; management targets in `R/wq_target_metrics.R` |
 | Zooplankton code issues | `calibration/rebuild_m29/AED_zooplankton_issues.md` |
 :::
@@ -354,6 +418,7 @@ Each step starts from the previous accepted or best member and keeps its targets
 | **2h** (Dec 20) | Diatom P sensitivity had drifted to extreme values | Bounded the P quota and half-saturation for all groups with literature-based priors | Diatoms now P-sensitive under alum, but chlorophyll still barely fell: light and N held them. TP was 1.8× observed. |
 | **2i** (Dec 20–21) | TP too high: three-quarters of it was dissolved organic P made in the lake and hardly broken down | Set a lower bound on the breakdown rate of dissolved organic matter and freed its temperature factor; doubled the weight on annual TP | Pre-alum TP and DRP now fit (TP 39.5 vs 37.3 observed). Remaining problems: TN too low, cyanobacteria absent, weak chlorophyll response to alum. |
 | **2j** (Dec 21) | Model too short of N; no cyanobacteria | Freed sediment NH₄ release by zone and organic-matter settling; narrowed cyanobacteria loss and N fixation to a realistic range; weighted TN, nitrate and cyanobacteria shares up | Accepted as the stage 3 base (member 232). Pre-alum TN 432 vs 464 observed (was 289); TP and DRP still fit; chlorophyll drop with alum 3.5 µg/L (was 1.3; observed about 8.6). TN rose mainly through slower organic-matter settling, and partly as excess DIN (69 vs 41). Cyanobacteria only 5% of the summer community (observed 23%). |
+| **2k** (Dec 22–23) | Group timing wrong: in 2j the diatoms had the highest optimum temperature, so they bloomed in October and dominated most of the year | Freed the four temperature traits of each group with non-overlapping bounds (diatoms < greens < cyanobacteria), started from faster diatom sinking (a forward screen showed that diatom sinking, not N fixation, set TP once cyanobacteria grew); added a guard against N fixation above 60 t N/yr; green and diatom share weights 0.67 to 1. 52 free parameters, 272 runs | Member 243 chosen as the stage 3b base (phi 103 vs 116 for 232 on the same weights; validation better). Pre-alum TP, TN and DRP on target; greens and cyanobacteria both present; October chlorophyll 15 µg/L (232: 27; observed 10); monthly chlorophyll correlation 0.55 (232: 0.46). Costs: mean chlorophyll 14 µg/L (observed 19), March–April 16 (observed 33); cyanobacteria still 8% of the summer community; diatoms still dominate 8 months. In a +2 °C test, cyanobacteria increase in 243 (+22%) but almost vanish in 232 (−73%) (@sec-warming). |
 
 ### The diagnostics behind 2j
 
@@ -379,7 +444,8 @@ After 2i, four checks pointed to nitrogen, not phosphorus:
 | Dec 20 (on 2g) | Alum only | Not run: the phytoplankton check showed diatoms insensitive to P (led to 2h). |
 | Dec 21 (on 2i) | Alum only (7 parameters), fitted to alum-era P targets; chlorophyll, Secchi and TN response scored but given zero weight | Stopped part-way: the N diagnostics showed the biology would change (2j). Partial result: phi 310 to about 157. |
 | Dec 21–22 (on 2j, member 232) | Alum only, as above, now with the 2j target weights | Stopped after iteration 2 (phi about 170). The fit lowered TP by holding P in slow-settling suspended floc (settling speed at its 0.05 m/d bound) that model TP leaves out. Not credible. |
-| Dec 22, stage 3b (on 232) | Alum only; settling speed and half-saturation bounded to the laboratory (thesis) range; suspended floc P counted in scored TP; DRP:TP term added; pause response weight 0 | Set up and smoke-tested (phi 149.8 on the corrected inflows); not launched. |
+| Dec 22, stage 3b (on 232) | Alum only; settling speed and half-saturation bounded to the laboratory (thesis) range; suspended floc P counted in scored TP; DRP:TP term added; pause response weight 0 | Set up and smoke-tested (phi 149.8 on the corrected inflows); not launched, because 2k changed the base. |
+| Dec 23, stage 3b (on 2k member 243) | As above; green and diatom share weights 1, as in 2k | Smoke phi 214.6 (the alum-era TP terms are worse than on 232, the pre-alum seasonal terms better). PEST run started 23 December. |
 
 Before stage 3 started, criteria for "2j improved" were set in advance (TN, TP and DRP, cyanobacteria, validation, alum chlorophyll drop). 2j met four of five; the cyanobacteria share fell short.
 
