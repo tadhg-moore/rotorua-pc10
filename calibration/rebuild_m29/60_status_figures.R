@@ -1,7 +1,10 @@
 # Figures for the status summary at the top of website/calibration-rebuild-history.qmd (Dec 22; for a colleague and the GLM-AED developers).
 # Reads two existing forward runs (no model runs):
-#   off = s2j_log232      accepted 2j biology (member 232), alum OFF, 1988-07 to 2022-06 (the stage 2 run)
-#   on  = s3j_s3b_start   same biology, alum ON with the stage 3b start alum values (thesis-range w_ala 0.67, K_P 0.3), 1988-07 to 2026-06
+#   off = s2k_log243_to2026  2k member 243 (stage 3b base, Dec 23), alum OFF, 1988-07 to 2026-06 (as the stage 2 run s2k_log243, which
+#                            stops 2022-06; built by 61_alum_off_to2026.R)
+#   on  = s3k_log243      same biology, alum ON with the alum values carried in the stage 2 table (earlier calibration: w_ala 0.30, K_P 1.45;
+#                         not refitted), 1988-07 to 2026-06. No 243 forward run with the stage 3b start alum values exists yet.
+#   Earlier version (Dec 22): 2j member 232, runs s2j_log232 / s3j_s3b_start. Override: STATUS_OFF=<run> STATUS_ON=<run> STATUS_LAB="<label>"
 #   Rscript calibration/rebuild_m29/60_status_figures.R          (from the repository root)
 #   -> website/figures/calib_status/{timeseries,climatology,annual,phyto_groups,limitation}.png (git-ignored: push to OneDrive with
 #      Rscript website/scripts/push_assets.R; the site build downloads them via the website_assets_figures_dir target)
@@ -12,12 +15,13 @@
 .libPaths(c(.libPaths(), "C:/Users/tadhg/AppData/Local/R/win-library/4.6"))
 suppressPackageStartupMessages({ library(ggplot2); library(patchwork) })
 RB <- "calibration/rebuild_m29"; OUT <- "website/figures/calib_status"; dir.create(OUT, showWarnings = FALSE)
-# Model files shown (collapsed) and offered for download on the page: the stage 3b template = 2j member 232 + stage 3b start alum values
+# Model files shown (collapsed) and offered for download on the page: the stage 3b template = 2k member 243 + stage 3b start alum values
 MF <- file.path(OUT, "model_files"); dir.create(MF, showWarnings = FALSE)
 TPL <- file.path(RB, "pest_s3/template/LID11133_rotorua/glm_aed")
 file.copy(file.path(TPL, c("glm4.nml", "aed/aed.nml", "aed/aed_phyto_pars.csv")), MF, overwrite = TRUE)
-TAGS <- c(off = "s2j_log232", on = "s3j_s3b_start")
-RUNLAB <- c(off = "2j member 232, alum off", on = "2j member 232, alum on (stage 3b start alum values)")
+TAGS <- c(off = Sys.getenv("STATUS_OFF", "s2k_log243_to2026"), on = Sys.getenv("STATUS_ON", "s3k_log243"))
+LAB <- Sys.getenv("STATUS_LAB", "2k member 243")
+RUNLAB <- c(off = paste0(LAB, ", alum off"), on = paste0(LAB, ", alum on (alum values not yet calibrated)"))
 G <- c(cyano = "Cyanobacteria", green = "Greens", diatom = "Diatoms")
 COLR <- setNames(c("#D55E00", "#0072B2"), RUNLAB)
 th <- theme_bw(base_size = 16) + theme(panel.grid.minor = element_blank(), strip.background = element_blank(),
@@ -183,7 +187,7 @@ Cy <- do.call(rbind, lapply(names(G), function(g) data.frame(hy = Dj$hy, group =
 Cy <- stats::aggregate(chl ~ hy + group, Cy, mean); Cy$group <- factor(Cy$group, G)
 pC <- ggplot(Cy, aes(hy, chl, fill = group)) + geom_col(width = 0.85) + scale_fill_manual(values = COLG, name = NULL) +
   scale_x_continuous(breaks = seq(1992, 2026, 2)) + labs(x = "Hydrological year", y = "Chl-a (µg/L)",
-  title = "C. Summer (Dec-Feb) model chl-a by group, alum-on run: cyanobacteria appear in some summers only") + th
+  title = "C. Summer (Dec-Feb) model chl-a by group, alum-on run: cyanobacteria in most summers, varying strongly between years") + th
 g4 <- (pA / pB / pC) + plot_layout(heights = c(1, 1, 1))
 ggsave(file.path(OUT, "phyto_groups.png"), g4, width = 15, height = 18, dpi = 100, bg = "white")
 
