@@ -136,6 +136,7 @@ write_vcsn_portal_csv <- function(daily, raw_dir, out_dir, digits = 1) {
 #' @param raw_dir raw VCSN portal folder (metadata template)
 #' @param dir parent output folder
 #' @param name package folder and zip name; an existing one is replaced
+#' @param claude_md guide copied into the package as CLAUDE.md
 #' @param lapply_fun `lapply`, or a parallel equivalent (one call per run)
 #' @return paths written (CSVs, README, run list, year map, zip)
 write_catchment_vcsn_package <- function(vcsn_daily, cells, year_map, deltas, rain_factors,
@@ -143,7 +144,8 @@ write_catchment_vcsn_package <- function(vcsn_daily, cells, year_map, deltas, ra
                                          control_scenario = "control",
                                          dir = here::here("data", "processed", "catchment_climate"),
                                          name = "vcsn_climate_scenarios",
-                                         from = as.Date("2026-07-01"), lapply_fun = lapply) {
+                                         from = as.Date("2026-07-01"), lapply_fun = lapply,
+                                         claude_md = here::here("calibration", "catchment_forcing", "package_CLAUDE.md")) {
   pkg <- file.path(dir, name)
   unlink(pkg, recursive = TRUE)
   br <- expand.grid(scenario = scenarios, gcm = gcms, stringsAsFactors = FALSE)
@@ -216,10 +218,14 @@ write_catchment_vcsn_package <- function(vcsn_daily, cells, year_map, deltas, ra
   ), readme)
   runs_csv <- file.path(pkg, "runs.csv")
   utils::write.csv(runs, runs_csv, row.names = FALSE)
+  # guide for a Claude agent working from the package alone; its reader check values
+  # (control, cell 27327) must be updated if the control or the year map changes
+  guide <- file.path(pkg, "CLAUDE.md")
+  if (!file.copy(claude_md, guide, overwrite = TRUE)) stop("cannot copy ", claude_md, call. = FALSE)
   ym <- file.path(pkg, "year_map.csv")
   utils::write.csv(year_map, ym, row.names = FALSE)
   zip <- file.path(dir, paste0(name, ".zip"))
   unlink(zip)
   zip::zip(zip, name, root = dir, mode = "mirror")
-  c(unlist(lapply(res, `[[`, "csv")), readme, runs_csv, ym, zip)
+  c(unlist(lapply(res, `[[`, "csv")), readme, guide, runs_csv, ym, zip)
 }
