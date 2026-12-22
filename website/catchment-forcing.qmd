@@ -1,0 +1,342 @@
+---
+title: "Catchment forcing under climate change"
+subtitle: "What drives the catchment model, how it changes, and what that may do to the inflows"
+author: "Tadhg Moore"
+date: 2026-12-23
+bibliography: references.bib
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+execute:
+  cache: false   # inline values need the packages loaded on every render
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(dplyr); library(tidyr); library(readr); library(ggplot2); library(knitr); library(patchwork)
+# Tables written by calibration/catchment_forcing/01_forcing_change.R and 02_observed_sensitivity.R
+d <- function(f) read_csv(file.path("data", "catchment_forcing", f), show_col_types = FALSE)
+theme_set(theme_bw(base_size = 13) + theme(legend.position = "top", panel.grid.minor = element_blank()))
+ssp_lab <- c(ssp126 = "SSP1-2.6", ssp245 = "SSP2-4.5", ssp370 = "SSP3-7.0")
+ssp_col <- c("SSP1-2.6" = "#0072B2", "SSP2-4.5" = "#E69F00", "SSP3-7.0" = "#D55E00")
+var_lab <- c(rain = "Rain", pet = "PET", "yield:central" = "Water yield (screening)")
+win_lab <- function(w) sub("-", "–", w)
+
+cs <- d("change_summary.csv")
+ch <- cs |> filter(scenario != "control") |>
+  left_join(cs |> filter(scenario == "control") |> select(window, season, variable, ctrl = mm),
+            by = c("window", "season", "variable")) |>
+  mutate(pct = 100 * (mm / ctrl - 1), diff = mm - ctrl, ssp = unname(ssp_lab[scenario]))
+# "median (min to max)" across the six GCMs, for text and tables
+sg <- function(x, k = 0) { x <- round(x, k) + 0; paste0(ifelse(x > 0, "+", ifelse(x < 0, "−", "")), formatC(abs(x), format = "f", digits = k)) }
+rng <- function(x, k = 0) paste0(sg(median(x), k), " (", sg(min(x), k), " to ", sg(max(x), k), ")")
+g <- function(v, s = "ssp370", w = "2065-84", se = "Annual") ch |> filter(variable == v, scenario == s, window == w, season == se) |> pull(pct)
+late <- ch |> filter(window == "2065-84", season == "Annual")
+ndown <- function(v) sum(late$pct[late$variable == v] < 0)
+bc <- d("bucket_check.csv") |> filter(hy >= 1997)
+fe <- d("flow_elasticity.csv"); le <- d("load_elasticity.csv"); st <- d("stream_table.csv")
+E2 <- function(v) sprintf("%.1f", with(le[le$term == v, ], elasticity + prev_year))   # this year + last year
+E <- function(v) formatC(le$elasticity[le$term == v], format = "f", digits = 1)
+ow <- d("observed_monthly.csv")
+```
+
+::: {.callout-important}
+## Hypotheses, not results
+The catchment model has not been run with this forcing yet. @sec-forcing and @sec-change describe the forcing files as delivered. @sec-hyp sets out what we **expect** them to do to the inflows, from a simple water balance and from how the streams have responded to past wet and dry years. Its numbers are there to be tested by the catchment model, not quoted as projections.
+:::
+
+# Summary {.unnumbered}
+
+- **What drives the catchment model:** two daily inputs, rain and potential evapotranspiration (PET), on 21 VCSN cells, for 18 climate scenarios and one control, from July 2026 to June 2084.
+- **PET rises in every scenario.** By 2065–84 it is `r rng(g("pet", "ssp126"))` % above the control under SSP1-2.6 and `r rng(g("pet"))` % under SSP3-7.0 (median and range of six climate models).
+- **Rain probably falls, but the models disagree.** It is below the control in `r ndown("rain")` of 18 scenarios. Under SSP3-7.0 the change is `r rng(g("rain"))` %. The wettest days get wetter even where the total falls.
+- **Main hypothesis: less water reaches the lake.** A simple water balance gives less water leaving the land in `r ndown("yield:central")` of 18 scenarios: `r rng(g("yield:central", "ssp126"))` % under SSP1-2.6 and `r rng(g("yield:central"))` % under SSP3-7.0 by 2065–84. One climate model, ACCESS-CM2, gives more.
+- **Nutrients should not all follow the water.** We expect nitrogen loads to fall at least as much as flow (separately from the long-term nitrate rise), dissolved phosphorus to fall less than flow, and particulate phosphorus to depend on storms, so its direction is uncertain.
+- **Flow should respond within a few years, nitrate over decades.** Measured flows follow the rain of the current and previous two years, even though the water itself is decades old.
+
+# The forcing data {#sec-forcing}
+
+## What the catchment model receives
+
+| Item | Detail |
+|---|---|
+| Variables | Daily rain (mm) and daily Penman PET (mm) |
+| Grid | 21 VCSN cells (about 5 km) inside the catchment |
+| Period | 1 July 2026 to 30 June 2084 (hydrological years 2027–2084) |
+| Climate models | ACCESS-CM2, AWI-CM-1-1-MR, CNRM-CM6-1, EC-Earth3, GFDL-ESM4, NorESM2-MM (CMIP6, downscaled by NIWA) |
+| Emissions | SSP1-2.6, SSP2-4.5, SSP3-7.0 |
+| Runs | 18 scenarios + 1 control = 19 |
+| Format | VCSN portal CSVs, one folder per run (`vcsn_climate_scenarios.zip`; `R/catchment_export.R`) |
+| Known gap | Cell 27344 has PET but no rain: its raw rain file is a copy of cell 27343 |
+
+Temperature, wind, radiation and humidity are not passed to the catchment model directly. Their effect reaches it through PET.
+
+## Observed climate
+
+```{r}
+#| label: fig-observed
+#| fig-cap: "Observed VCSN climate, hydrological years 1997–2026. Left: mean monthly rain and PET, averaged over the 20 cells that have both. Right: mean annual rain by cell (mm). The gap inside the grid is cell 27344, which has no rain."
+#| fig-width: 10
+#| fig-height: 4.4
+a <- ow |> pivot_longer(c(rain, pet)) |>
+  mutate(name = var_lab[name], month = factor(month.abb[month], levels = month.abb[c(7:12, 1:6)])) |>
+  ggplot(aes(month, value, fill = name)) + geom_col(position = "dodge") +
+  scale_fill_manual(values = c(Rain = "#0072B2", PET = "#D55E00")) +
+  labs(x = NULL, y = "mm per month", fill = NULL) + theme(axis.text.x = element_text(angle = 45, hjust = 1))
+b <- d("observed_cells.csv") |> ggplot(aes(longitude, latitude, fill = rain)) +
+  geom_tile(width = 0.05, height = 0.05, colour = "white") + geom_text(aes(label = rain), size = 3.1, colour = "white") +
+  scale_fill_gradient(low = "#7FB3D5", high = "#0B3C5D") + coord_quickmap() +
+  scale_x_continuous(breaks = c(176.15, 176.25, 176.35)) + scale_y_continuous(breaks = c(-38.2, -38.1, -38)) +
+  labs(x = NULL, y = NULL, fill = "Rain (mm/yr)") + guides(fill = "none")
+a + b + plot_layout(widths = c(1.35, 1))
+```
+
+- **Rain** averages `r round(mean(d("observed_cells.csv")$rain))` mm a year. It ranges from `r min(d("observed_cells.csv")$rain)` to `r max(d("observed_cells.csv")$rain)` mm between cells.
+- **PET** averages `r round(mean(d("observed_cells.csv")$pet))` mm a year and varies little between cells.
+- **Timing:** PET is close to rain from November to February, and far below it from April to September. Most groundwater recharge therefore happens in the cooler half of the year, so changes in autumn, winter and spring rain matter more for the streams than changes in summer rain.
+
+## How the future series are made
+
+The method is described in the [climate impact strategy](climate-impact-strategy.qmd#sec-catchment). In short:
+
+1. **Real weather, reordered.** Each future year takes the VCSN weather of one observed year (July–June). The order is chosen so that every reporting period has a normal mix of El Niño and La Niña years. All 19 runs use the same order.
+2. **Climate change added by month.** For each cell, rain and PET are multiplied by the climate model's own change for that month, taken from a 30-year window centred on the simulated year.
+3. **Heavier storms.** Rain is also scaled by intensity, so the wettest days take the climate model's change for its wettest days.
+4. **Control.** The same weather years, with the climate held at the average of 1997–2026.
+
+Every change on this page is **scenario minus control**. The weather sequence is the same in both, so it cancels.
+
+::: {.callout-note collapse="true"}
+## What this method cannot show
+- The order, number and length of dry spells come from the observed record. Scenarios change how much rain falls on wet days, not how often it rains.
+- Changes in El Niño and La Niña frequency are not included.
+- PET does not allow for plants using less water at higher CO₂, so its rise may overstate the rise in actual evapotranspiration.
+:::
+
+# How the forcing changes {#sec-change}
+
+## Annual totals
+
+```{r}
+#| label: fig-annual
+#| fig-cap: "Change in mean annual rain and PET from the control. Each point is one climate model; the bar is the median of the six."
+#| fig-width: 10
+#| fig-height: 4.6
+dots <- function(x) ggplot(x, aes(xv, pct, colour = ssp)) + geom_hline(yintercept = 0, colour = "grey40") +
+  geom_point(position = position_dodge(width = 0.65), size = 2.3, alpha = 0.7) +
+  stat_summary(aes(group = ssp), fun = median, geom = "crossbar", width = 0.55, linewidth = 0.45, position = position_dodge(width = 0.65), show.legend = FALSE) +
+  scale_colour_manual(values = ssp_col) + labs(x = NULL, y = "Change from control (%)", colour = NULL)
+ch |> filter(season == "Annual", variable %in% c("rain", "pet")) |>
+  mutate(xv = win_lab(window), variable = factor(var_lab[variable], levels = c("Rain", "PET"))) |>
+  dots() + facet_wrap(~variable)
+```
+
+```{r}
+#| label: tbl-annual
+#| tbl-cap: "Change in annual rain and PET from the control: median (range) of the six climate models."
+ch |> filter(season == "Annual", variable %in% c("rain", "pet")) |>
+  group_by(Variable = var_lab[variable], Period = win_lab(window), ssp) |> summarise(v = paste(rng(pct), "%"), .groups = "drop") |>
+  pivot_wider(names_from = ssp, values_from = v) |> arrange(desc(Variable), Period) |> kable()
+```
+
+- **PET** rises with warming, and the models agree on the direction. The one small exception is a single model under SSP2-4.5 in 2027–46.
+- **Rain** shows no clear change before mid-century. By 2065–84 most models are drier under SSP2-4.5 and SSP3-7.0.
+- **ACCESS-CM2** is the only model that is wetter under all three pathways. It is also the hottest, so its PET rises most as well.
+
+## Seasons
+
+```{r}
+#| label: fig-season
+#| fig-cap: "Change in seasonal rain and PET, 2065–84 against the control. Points are climate models; bars are medians."
+#| fig-width: 10
+#| fig-height: 7
+s4 <- c("Winter (JJA)", "Spring (SON)", "Summer (DJF)", "Autumn (MAM)")
+ch |> filter(window == "2065-84", season %in% s4, variable %in% c("rain", "pet")) |>
+  mutate(xv = factor(season, levels = s4), variable = factor(var_lab[variable], levels = c("Rain", "PET"))) |>
+  dots() + facet_wrap(~variable, ncol = 1, scales = "free_y")
+```
+
+- **Spring dries most consistently.** Under SSP3-7.0 spring rain changes by `r rng(g("rain", se = "Spring (SON)"))` %: every model is drier.
+- **Autumn, winter and spring rain fall together in most models.** Rain in the main recharge season (May–October) changes by `r rng(g("rain", se = "Recharge season (May-Oct)"))` % under SSP3-7.0.
+- **Summer is the most uncertain.** Under SSP3-7.0 summer rain changes by `r rng(g("rain", se = "Summer (DJF)"))` %.
+
+## Heavy rain
+
+```{r}
+#| label: fig-heavy
+#| fig-cap: "Change in heavy rain, 2065–84 against the control, as a mean over cells. Control values are given under each label. Days over 100 mm are rare, so their percentage changes are large but uncertain."
+#| fig-width: 10
+#| fig-height: 4.8
+hv <- d("heavy_rain.csv") |> filter(window == "2065-84") |> pivot_longer(wet_days:max1day)
+hc <- hv |> filter(scenario == "control") |> select(name, ctrl = value)
+hn <- c(days25 = "Days ≥ 25 mm", days50 = "Days ≥ 50 mm", days100 = "Days ≥ 100 mm", max1day = "Wettest day of the year")
+hx <- hv |> filter(scenario != "control", name %in% names(hn)) |> left_join(hc, by = "name") |>
+  mutate(pct = 100 * (value / ctrl - 1), ssp = unname(ssp_lab[scenario]),
+         lab = paste0(hn[name], "\n(", ifelse(name == "max1day", paste0(round(ctrl), " mm"), paste0(signif(ctrl, 2), " a year")), ")"),
+         xv = factor(lab, levels = unique(lab[order(match(name, names(hn)))])))
+dots(hx)
+hq <- function(k, s = "ssp370") hx |> filter(name == k, scenario == s) |> pull(pct)
+```
+
+- **Moderately heavy days become fewer** in most models under SSP2-4.5 and SSP3-7.0: days over 25 mm change by `r rng(hq("days25"))` % under SSP3-7.0.
+- **Extreme days become more frequent and larger.** Days over 100 mm rise in every scenario, from about one every two years in each cell. The wettest day of the year changes by `r rng(hq("max1day"))` % under SSP3-7.0.
+
+So the drier scenarios are not simply calmer. They combine less total rain with larger extremes.
+
+# What this may do to the inflows {#sec-hyp}
+
+## Evidence used
+
+**A screening water balance.** A single soil store (100 mm) is filled by the daily rain and emptied by evapotranspiration, which slows as the soil dries. What overflows is the water leaving the land, as recharge or runoff: the **water yield**. It has no groundwater, land use or routing.
+
+- On observed weather (1997–2026) it yields `r round(mean(bc$yield))` mm a year, against a PC10 inflow of `r round(mean(bc$inflow_mm))` mm over the 455 km² groundwater catchment. The store was not tuned to match. Part of the agreement may be luck, since the catchment area is uncertain.
+- Smaller and larger stores (60 and 150 mm) and 20 % less evapotranspiration move the SSP3-7.0 median only between `r sg(max(sapply(c("yield:small store","yield:large store","yield:low ET"), function(v) median(g(v)))))` and `r sg(min(sapply(c("yield:small store","yield:large store","yield:low ET"), function(v) median(g(v)))))` %. The climate model matters far more than these choices.
+
+**How the streams have behaved.** Measured flow at three gauges, and PC10 loads without alum, were compared with rain from year to year.
+
+```{r}
+#| label: fig-elastic
+#| fig-cap: "How much annual flow changes for a 1 % change in annual rain, in the same year and the two years after (regression on log values with a linear trend; bars are ±1 standard error)."
+#| fig-width: 9
+#| fig-height: 3.8
+nm <- c("Ngongotaha at SH5" = "Ngongotahā (SH5)", "Puarenga at SH30" = "Puarenga (SH30)", "Waingaehe at SH30" = "Waingaehe (SH30)")
+fe |> filter(part == "total") |> mutate(site = paste0(nm[site_name], ", ", n, " years"), lag = factor(c("Same year", "1 year later", "2 years later")[lag + 1], levels = c("Same year", "1 year later", "2 years later"))) |>
+  ggplot(aes(lag, elasticity)) + geom_col(fill = "#0072B2", width = 0.6) + geom_errorbar(aes(ymin = elasticity - se, ymax = elasticity + se), width = 0.15) +
+  facet_wrap(~site) + labs(x = NULL, y = "% flow per 1 % rain") + theme(axis.text.x = element_text(size = 10))
+sm <- fe |> filter(part == "total") |> group_by(site_name) |> summarise(e = sum(elasticity)) |> tibble::deframe()
+```
+
+- **Flow is sensitive to rain.** Added over three years, 1 % less rain has meant about `r sprintf("%.1f", sm[["Waingaehe at SH30"]])` % (Waingaehe), `r sprintf("%.1f", sm[["Puarenga at SH30"]])` % (Puarenga) and `r sprintf("%.1f", sm[["Ngongotaha at SH5"]])` % (Ngongotahā) less flow.
+- **Particulates are the most sensitive load.** In the same year, 1 % more rain has gone with about `r E("pp")` % more particulate P and `r E("tn")` % more total N, but only `r E("frp")` % more dissolved reactive P (DRP). These loads are partly calculated from modelled flow, so treat the values as indicative.
+- **Compared with flow,** nitrogen has moved a little more and DRP less. Counting this year's and last year's rain, 1 % more rain has gone with `r E2("flow")` % more flow, `r E2("tn")` % more total N and `r E2("frp")` % more DRP.
+
+## Hypotheses
+
+### H1. Total inflow falls in most scenarios {#sec-h1}
+
+```{r}
+#| label: fig-yield
+#| fig-cap: "Change in screening water yield from the control. Left: annual, by period. Right: by season, 2065–84. Points are climate models; bars are medians."
+#| fig-width: 11
+#| fig-height: 4.8
+y <- ch |> filter(variable == "yield:central")
+p1 <- y |> filter(season == "Annual") |> mutate(xv = win_lab(window)) |> dots()
+p2 <- y |> filter(window == "2065-84", season %in% s4) |> mutate(xv = factor(sub(" .*", "", season), levels = sub(" .*", "", s4))) |> dots() + labs(y = NULL)
+p1 + p2 + plot_layout(guides = "collect") & theme(legend.position = "top")
+```
+
+```{r}
+#| label: tbl-yield
+#| tbl-cap: "Change in annual screening water yield from the control, by climate model, 2065–84 (%)."
+late |> filter(variable == "yield:central") |> mutate(v = sg(pct)) |> select(`Climate model` = gcm, ssp, v) |> pivot_wider(names_from = ssp, values_from = v) |> kable(align = "lrrr")
+```
+
+Yield is what is left after evapotranspiration, so it changes by more than rain does. Higher PET also removes water where rain hardly changes: EC-Earth3 under SSP3-7.0 has `r sg(late$pct[late$variable=="rain" & late$gcm=="EC-Earth3" & late$scenario=="ssp370"], 1)` % rain but `r sg(late$pct[late$variable=="yield:central" & late$gcm=="EC-Earth3" & late$scenario=="ssp370"], 1)` % yield. For the median SSP3-7.0 climate the change is about `r sg(median(late$diff[late$variable=="yield:central" & late$scenario=="ssp370"]))` mm a year.
+
+*Confidence: moderate on direction, low on size. The evidence is the water balance and the observed flow response, but six climate models are a small sample and one of them points the other way.*
+
+### H2. The streams respond as lower baseflow, not mainly as smaller floods {#sec-h2}
+
+Groundwater supplies about 90 % of average flow in a typical Rotorua stream, and about half of the rain becomes recharge [@morgenstern2015]. Our own separation of measured flow gives 85–96 % baseflow. Less recharge from autumn to spring should therefore show up as lower flow all year, including summer.
+
+*Confidence: moderate to high, given H1.*
+
+### H3. Flow responds within years; nitrate responds over decades {#sec-h3}
+
+These two lags are often confused:
+
+- **Flow** follows changes in groundwater pressure, which travel quickly. @fig-elastic shows the response within about three years. Adding rain from three to five years back does not improve the fit at any of the three gauges (p = 0.11 to 0.39).
+- **Water chemistry** follows the water itself. The mean age of water in the main streams is about 30 to 145 years [@morgenstern2015].
+
+If H3 holds, the change in flow will largely be complete by 2084, while the change in nitrate leaching will not. The large springs (Hamurana, Awahou) may respond more slowly than the three gauged streams, and we have no continuous measured flow to test that.
+
+*Confidence: moderate for the gauged streams, low for the springs.*
+
+### H4. Climate lowers nitrogen load at least in step with flow, on top of a rising trend {#sec-h4}
+
+Most nitrogen arrives as nitrate in groundwater, and its concentration rises only slightly with flow ([concentration–flow slopes](lake-water-quality-synthesis.qmd#tbl-cq)). Less water should therefore carry less nitrogen, by the same percentage as flow or a little more.
+
+This is separate from **legacy nitrogen**. Nitrate from past land use is still working through the aquifer. At Hamurana the load is expected to roughly double once the old water is fully replaced [@morgenstern2015]. The total nitrogen load could therefore keep rising even if climate change lowers it relative to the control.
+
+Warmer soils may also change how much nitrate is leached, in either direction. The forcing carries no information on that.
+
+*Confidence: moderate for the flow effect, low for the net load.*
+
+### H5. Dissolved phosphorus falls less than flow {#sec-h5}
+
+DRP in these streams comes mainly from the rock, and is higher in older groundwater [@morgenstern2015]. It is diluted at high flow in most streams. If quick runoff and young water shrink first, DRP **concentration** should hold or rise slightly while its **load** falls less than flow.
+
+*Confidence: moderate.*
+
+### H6. Particulate phosphorus and sediment follow storms, so their direction is uncertain {#sec-h6}
+
+Two effects compete: fewer moderately heavy days, and larger extremes (@fig-heavy). The wetter ACCESS-CM2 scenarios should raise particulate loads. The drier scenarios could go either way: a lower load in ordinary years, with more of it arriving in a few large events.
+
+*Confidence: low on direction, moderate that loads become more concentrated in a few events.*
+
+### H7. Storm-fed streams warm more than spring-fed streams {#sec-h7}
+
+Measured stream temperature follows air temperature by about 0.6 °C per °C at the Puarenga, but only 0.1 at Hamurana and Awahou ([strategy page](climate-impact-strategy.qmd#sec-catchment)). Warmer inflows hold less oxygen. This is applied to the lake inflows separately and does not need the catchment model.
+
+*Confidence: high for the ranking.*
+
+## Which streams matter for what
+
+```{r}
+#| label: tbl-streams
+#| tbl-cap: "Inflows ranked by flow, mean of hydrological years 2017–2026 (PC10 loads, no alum, geothermal excluded). Baseflow share is from daily PC10 flow. The last column is the share of particulate P carried on the 5 % of days with the highest flow."
+st |> arrange(desc(flow)) |> transmute(Inflow = recode(inflow, Ngongotaha = "Ngongotahā", `Ungauged-Quick` = "Ungauged (quick)", `Ungauged-Slow` = "Ungauged (slow)"),
+  `Flow (Mm³/yr)` = round(flow), `Baseflow (%)` = round(100 * bfi), `TN (t/yr)` = round(tn), `DRP (t/yr)` = sprintf("%.1f", frp),
+  `Particulate P (t/yr)` = sprintf("%.1f", pp), `Particulate P in top 5 % of days (%)` = round(100 * pp_hi)) |> kable(align = "lrrrrrr")
+```
+
+- **Hamurana and Awahou** carry the most dissolved P and are almost all baseflow. They matter most for H1, H3 and H5.
+- **Puarenga, Utuhina and Ngongotahā** carry `r round(100 * sum(st$pp[st$inflow %in% c("Puarenga","Utuhina","Ngongotaha")]) / sum(st$pp))` % of the particulate P in these streams. They matter most for H6.
+- **Puarenga and Utuhina** are the two streams dosed with alum, so changes there also affect what dosing can bind.
+
+## What it could mean for the lake
+
+These are questions for the lake model, not findings:
+
+- **Smaller external loads could partly offset** the effect of warming on stratification and on phosphorus release from the lake bed. The present lake scenarios change stream temperature but not stream flow, so they do not include this.
+- **Less inflow means slower flushing**, which gives nutrients released inside the lake longer to act.
+- **Alum is dosed as a fixed daily load.** If stream flow and P fall, the same dose is spread over less P.
+
+An earlier Rotorua study that linked a catchment and a lake model for 2090 found that climate change affected the lake mainly through internal nutrient loading, with external loads mattering less [@wang2018].
+
+# Testing the hypotheses {#sec-test}
+
+Compare each scenario with the control, for 2027–46, 2041–60 and 2065–84.
+
+| | Expected from the catchment model | Evidence against |
+|---|---|---|
+| H1 | Total inflow below the control in most scenarios and above it for ACCESS-CM2, in the same order as @tbl-yield | Little change where yield falls by 10 % or more |
+| H2 | Low flows (e.g. the 10th percentile) fall by a similar percentage to mean flow | Floods shrink but low flows hold |
+| H3 | Flow follows rain within about three years at the gauged streams | Flow still drifting decades after the forcing changes |
+| H4 | TN load changes by about 1 to 1.5 times the change in flow | TN load holds or rises against the control where flow falls |
+| H5 | DRP concentration equal to or above the control where flow falls | DRP load falls by more than flow |
+| H6 | A larger share of particulate P on the top 5 % of days | Share unchanged despite larger extreme days |
+| H7 | Not tested by the catchment model | Not applicable |
+
+**Most useful first runs:** the control, plus ACCESS-CM2 (wettest) and CNRM-CM6-1 (driest) under SSP3-7.0. They bracket the range in @tbl-yield.
+
+# Limits {#sec-limits}
+
+- **The 18 scenarios are not 18 independent votes.** Three pathways share each climate model, so counts such as "`r ndown("yield:central")` of 18" describe this set and are not probabilities.
+- **The rainfall signal is weak early on.** Before about 2060 the spread between models is larger than the median change.
+- **The water balance is a screening tool.** It treats all land alike and ignores forest, irrigation, groundwater storage and flow across the catchment boundary.
+- **Past responses may not carry over.** The observed sensitivities come from year-to-year swings, not from a lasting change in climate.
+- **Extreme rain is the least certain part.** The highest daily rain in any run is 370 mm (ACCESS-CM2, SSP3-7.0), against 230 mm in the observed days it is scaled from.
+- **Land use is not considered** here. PC10 reductions would act at the same time.
+
+# Reproducing this page {.unnumbered}
+
+The tables are written by `calibration/catchment_forcing/01_forcing_change.R` and `02_observed_sensitivity.R` into `website/data/catchment_forcing/`. The first reads the package sent to the catchment modellers, so the page describes exactly what they received.
+
+# References {.unnumbered}
