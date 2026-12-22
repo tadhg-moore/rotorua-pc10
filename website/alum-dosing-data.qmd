@@ -433,9 +433,24 @@ The model does not resolve the reach between the dosing point and the lake (abou
 
 ```{r}
 #| label: stream-rule-stats
+# The calibration inflow files (calibration/rebuild_m29/inflows_2026, ~40 MB) are local only. Where they exist, the columns used here
+# (dosed streams, from HY2006) are copied to website/data/alum/stream_rule_inflows.csv, which goes to OneDrive with
+# website/scripts/push_assets.R; the site build (no inflow files) reads that copy.
 inf_dir <- here::here("calibration", "rebuild_m29", "inflows_2026")
+inf_cache <- here::here("website", "data", "alum", "stream_rule_inflows.csv")
+if (file.exists(file.path(inf_dir, "inflow_Puarenga.csv"))) {
+  inf_use <- purrr::map_dfr(c("Puarenga", "Utuhina"), function(nm) {
+    x <- read.csv(file.path(inf_dir, paste0("inflow_", nm, ".csv")))[, c("time", "flow", "PHS_frp", "ALU_ala", "ALU_alp")]
+    x$time <- as.Date(x$time); x$stream <- nm; x[x$time >= as.Date("2005-07-01"), ]
+  })
+  dir.create(dirname(inf_cache), showWarnings = FALSE, recursive = TRUE)
+  write.csv(inf_use, inf_cache, row.names = FALSE)
+} else {
+  inf_use <- read.csv(inf_cache); inf_use$time <- as.Date(inf_use$time)
+}
+get_inflow <- \(nm) inf_use[inf_use$stream == nm, ]
 rule_stats <- purrr::map_dfr(c("Puarenga", "Utuhina"), function(nm) {
-  x <- read.csv(file.path(inf_dir, paste0("inflow_", nm, ".csv"))); x$time <- as.Date(x$time)
+  x <- get_inflow(nm)
   d <- x[x$ALU_ala + x$ALU_alp > 0, ]; frp0 <- d$PHS_frp + d$ALU_alp; cap0 <- d$ALU_ala + d$ALU_alp
   q <- d$flow * 86400; z <- d$time >= as.Date("2010-07-01") & d$time < as.Date("2017-07-01")
   tibble(stream = nm, first = min(d$time), last = max(d$time), days = nrow(d),
@@ -501,7 +516,7 @@ The paired compliance samples are the only direct, independent check on the Puar
 ```{r}
 #| label: tbl-rule-vs-obs
 #| tbl-cap: "Observed FRP removal between the upstream and downstream Puarenga sites against the model inflow on the same day. The model's untreated FRP is the PC10 no-alum series, and its 'downstream' FRP is what enters the lake after the stream step. R (obs) uses the portal dose, the model flow and the observed upstream DRP."
-pu <- read.csv(file.path(inf_dir, "inflow_Puarenga.csv")); pu$time <- as.Date(pu$time)
+pu <- get_inflow("Puarenga")
 rv <- uptake |>
   mutate(m = match(Date, pu$time), flow = pu$flow[m],
          frp0_mod = (pu$PHS_frp[m] + pu$ALU_alp[m]) * mw_P, frp_ds_mod = pu$PHS_frp[m] * mw_P,
