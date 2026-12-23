@@ -11,6 +11,7 @@ State on 24 December 2026. **Not yet from public sources alone:** the source of 
 | **Linux build of GLM** | **Not public** | The exe is known by its SHA-256 only. The public `limnotrack/GLM` has a workflow for the Windows build, not for this one |
 | Packages that prepare the inputs (Windows) | Yes | `renv.lock`; AEME, metscale and bathytools are public on GitHub |
 | **Packed inputs** | **Not deposited** | checksums in `inputs.csv` of each archive. The right to republish the VCSN rain, the climate-model data and the PC10 loads has to be checked first |
+| **Run outputs** | **On request only** | kept on OneDrive (`rotorua-pc10/transient_runs/`; decision of 24 December 2026); summary tables are in this repository |
 | **Calibration scripts** | **Partly** | The 10 parameter files are here. Not in the repository: `04_build_runs.R`, `05_run.sh`, `15_calib_s2.R`, `74_pest_s4l_setup.R`, `75_calib_s4l.R` and other steps of `calibration/rebuild_m29/` |
 
 The exe also contains other private AED+ modules (riparian, light). They are not in this set-up's `models` list, so a public build can leave them out.
@@ -20,7 +21,8 @@ The exe also contains other private AED+ modules (riparian, light). They are not
 1. Ask the AED developers to release `aed_alum.F90` (or agree to its release) under GPL-3, for example in `limnotrack/libaed-water`.
 2. Build GLM from public repositories only, with a public Linux workflow, and pass `compare_reference.R` with that build.
 3. Add the missing calibration scripts to this repository.
-4. Deposit the packed inputs, the GLM build and the run archive with a DOI, once the data licences allow it.
+4. Give others access to the packed inputs, the GLM build and the run archive, once the data licences allow it. OneDrive is not open: publication may
+   need a public copy, and the archives are already in a form that can be deposited as they are.
 
 ## What repeats exactly
 

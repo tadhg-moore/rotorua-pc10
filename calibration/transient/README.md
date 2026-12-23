@@ -79,5 +79,18 @@ Tests: `Rscript --vanilla tests/test_transient_runner.R` (no GLM needed).
 Rscript --vanilla calibration/transient/collect_runs.R --inputs <folder> --out <runs> --to <archive folder> --name <run set> --commit <commit the runs used>
 ```
 
+Run sets are kept on OneDrive in `rotorua-pc10/transient_runs/<run set>/`. The cloud machine has no OneDrive login, so the archive is downloaded from the
+session to a computer that has one, into one folder, and stored from there (repository root):
+
+```r
+source("R/transient_runs.R")
+store_transient_runs("<folder with the downloaded files>")                 # checks every file, uploads, checks again
+d <- get_transient_runs("<run set>", daily = "ens01")                      # tables, and daily results of the members named
+x <- read_transient_daily(d, "ens01", "ACCESS-CM2_ssp370", "D1")
+```
+
+A run set is never overwritten. For the website or a target, use `sync_onedrive_file()` on the table needed, for example
+`rotorua-pc10/transient_runs/<run set>/ensemble_climate_effect.csv`. Summary tables and `RESULTS.md` are also committed to this repository.
+
 Cloud machines are temporary: archive a run set and copy it off the machine as soon as it finishes. What others need to repeat the runs, and what is
 still missing, is in `REPRODUCIBILITY.md`.
