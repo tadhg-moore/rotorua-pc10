@@ -5,7 +5,7 @@ State on 24 December 2026. **Not yet from public sources alone:** the source of 
 | Part | Open and available? | Where, and which version |
 |---|---|---|
 | Runner, checks and summaries | Yes, GPL-3 | this repository; each archive names the commit and checks it against the code hash stored with every run |
-| R 4.6 and libraries on Linux | Yes | `environment-linux-64.lock`: exact conda-forge builds with checksums, installed by `setup_linux.sh` |
+| R 4.5.3 and libraries on Linux | Yes | `environment-linux-64.lock`: exact conda-forge builds with checksums, installed by `setup_linux.sh` |
 | GLM and the public AED modules | Yes, GPL-3 | `limnotrack/GLM` 2b2ee31, `limnotrack/libaed-water` 6d5d297 (`glm_sources.csv`) |
 | **Alum module `aed_alum`** | **No** | `AquaticEcoDynamics/libaed-dev` efcf1ff, a private repository. Every run uses it, D0 included (the alum dosed before July 2026) |
 | **Linux build of GLM** | **Not public** | The exe is known by its SHA-256 only. The public `limnotrack/GLM` has a workflow for the Windows build, not for this one |
