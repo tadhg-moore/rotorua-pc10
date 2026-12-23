@@ -8,12 +8,38 @@ format:
     number-sections: true
     code-fold: true
     df-print: kable
+    format-links: false
+    code-tools: false
+    css: [www/styles.css, www/report/report.css]
+    include-after-body:
+      text: |
+        <script src="www/report/report-data.js"></script>
+        <script src="www/report/report.js"></script>
+  typst:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    papersize: a4
+    margin:
+      x: 2.2cm
+      y: 2.2cm
+    fontsize: 10pt
+    include-in-header:
+      text: |
+        #show figure.where(kind: "quarto-float-tbl"): set block(breakable: true)
+        #show table: set text(size: 8pt, hyphenate: false)
+        #show table: set par(justify: false)
+        #show link: underline
+    filters:
+      - report-links.lua
+      - pdf-tables.lua
   docx:
     toc: false
     number-sections: true
     reference-doc: report-template.docx
     filters:
       - docx-tables.lua
+      - report-links.lua
     execute:
       echo: false
 ---
