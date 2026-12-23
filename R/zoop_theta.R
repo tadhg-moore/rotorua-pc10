@@ -8,9 +8,11 @@
 #   .zoop_theta_new        put there by hand (or a set-up script) for a parameter set already in the new meaning (Rule 2): never exchange
 
 # "new" if the GLM build at `exe` has the swapped theta meanings, else "old" (new builds carry the new aed_zooplankton options).
+# Shared libraries next to a Linux build are searched too: AED may be in a libaed*.so instead of the executable.
 zoop_theta_meaning <- function(exe) {
-  b <- readBin(exe, "raw", file.size(exe))
-  if (length(grepRaw("fexcr_inorg", b, fixed = TRUE)) > 0) "new" else "old"
+  files <- c(exe, list.files(dirname(exe), "\\.so(\\.[0-9]+)*$", full.names = TRUE))
+  new <- vapply(files, function(f) length(grepRaw("fexcr_inorg", readBin(f, "raw", file.size(f)), fixed = TRUE)) > 0, NA)
+  if (any(new)) "new" else "old"
 }
 
 zoop_theta_csv <- function(glm_dir) file.path(glm_dir, "aed", "aed_zoop_pars.csv")

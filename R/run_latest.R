@@ -9,7 +9,7 @@ args <- commandArgs(TRUE); latest <- normalizePath(if (length(args)) args[1] els
 work <- normalizePath(Sys.getenv("RUN_WORK", "calibration/all_stage/work_latest"), mustWork = FALSE); lake_dir <- file.path(work, "LID11133_rotorua", "glm_aed")
 # GLM build: the logged build named in metadata.json (glm_exe_version, see R/glm_exe.R; GLM_EXE_VERSION overrides), else the folder's own exe/
 meta <- jsonlite::read_json(file.path(latest, "metadata.json"))
-exe <- if (!is.null(meta$glm_exe_version) || nzchar(Sys.getenv("GLM_EXE_VERSION"))) { source("R/glm_exe.R"); as.character(glm_exe(meta$glm_exe_version)) } else file.path(latest, "exe", "glm.exe")
+exe <- if (!is.null(meta$glm_exe_version) || nzchar(Sys.getenv("GLM_EXE_VERSION"))) { source("R/glm_exe.R"); as.character(glm_exe(meta$glm_exe_version)) } else file.path(latest, "exe", if (.Platform$OS.type == "windows") "glm.exe" else "glm")
 stopifnot(file.exists(exe), dir.exists(file.path(latest, "setup")))
 options(AEME.glm_exec = exe)
 
