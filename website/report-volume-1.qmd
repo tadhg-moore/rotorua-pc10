@@ -1,0 +1,861 @@
+---
+title: "Modelling the response of Lake Rotorua to changes in external nutrient loading, alum dosing and climate"
+subtitle: "Volume I. 2027 Lake Rotorua Plan Change 10 Science Review (working draft)"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    df-print: kable
+  docx:
+    toc: false
+    number-sections: true
+    reference-doc: report-template.docx
+    filters:
+      - docx-tables.lua
+    execute:
+      echo: false
+---
+
+<!--
+Drafting notes
+- Split from report.qmd on 23 Dec 2026, following _report-outline.qmd. Volume II is report-volume-2.qmd.
+- Text from the 18 Dec 2026 Word draft was merged in on 23 Dec 2026. Where the two disagreed, the current configuration was used.
+- Section numbers match the outline and the 18 Dec 2026 Word drafts. Do not add or remove headings without checking them.
+- Numbers are static text, taken from the website pages named in the `src:` comments.
+- Site numbers (volume, catchment area, residence time, alum totals) come from
+  calibration/report/01_site_numbers.R -> calibration/report/site_numbers.csv, alum_annual.csv.
+- [TBC] marks missing values. *[To write: ...]* marks sections with no text yet.
+-->
+
+::: {.callout-note}
+## Working draft
+This volume covers the scenarios and what they mean for Plan Change 10. The model itself is documented in [Volume II](report-volume-2.qmd). Text in square brackets is still to be written. Model results are provisional until the calibration is final.
+:::
+
+# Report details {.unnumbered}
+
+**Prepared for:** Bay of Plenty Regional Council. **ERI report number:** [to be assigned]. ISSN 2463-6029 (print), 2350-3432 (online).
+
+**Suggested citation:** [Authors]. [Year]. Modelling the response of Lake Rotorua to changes in external nutrient loading, alum dosing and climate. Volume I. 2027 Lake Rotorua Plan Change 10 Science Review. ERI Report [number]. Environmental Research Institute, The University of Waikato, Hamilton, New Zealand.
+
+**Status:** Working draft for discussion within the modelling team. Text in square brackets identifies outstanding analyses, figures and matters to be resolved before review. Preliminary simulations are included to indicate the comparisons proposed for the final report. They should not be used to infer nutrient load requirements or to recommend changes to alum dosing.
+
+**Disclaimer:** The information and opinions provided in the Report have been prepared for the Client and its specified purposes. Accordingly, any person other than the Client uses the information and opinions in this report entirely at their own risk. The Report has been provided in good faith and on the basis that reasonable endeavours have been made to be accurate and not misleading and to exercise reasonable care, skill and judgment in providing such information and opinions.
+
+Neither The University of Waikato nor any of its employees, officers, contractors, agents or other persons acting on its behalf or under its control accept any responsibility or liability to third parties in respect of any information or opinions provided in this report.
+
+*[Confirm authors and affiliations, cover photograph credit, reviewer and approval for release.]*
+
+# Plain-language summary {.unnumbered}
+
+*[To write once the scenarios are complete: one page for council, partners and the public. The questions, what the model can and cannot say, and the main findings.]*
+
+# Executive summary {.unnumbered}
+
+::: {.callout-warning}
+## Based on an earlier calibration
+The approach and model findings below describe the one-stage calibration of November 2026 ([Volume II, Appendix K](report-volume-2.qmd#sec-app-history)). The model has since been recalibrated in stages, so they will be rewritten with the final results. The observations are current.
+:::
+
+## Purpose and context {.unnumbered}
+
+The Lake Rotorua water quality target is a Trophic Level Index (TLI) of 4.2. Interpretation of progress towards this target is complicated by changes in the supply of nutrients from the catchment and by alum dosing in the Utuhina and Puarenga streams. The extent to which the water quality achieved in recent years could be sustained with reduced alum dosing is of particular interest to the 2027 science review of Plan Change 10 (PC10).
+
+The General Lake Model, coupled with the Aquatic EcoDynamics library (GLM-AED), was applied to Lake Rotorua to examine the response of the lake to changes in nitrogen and phosphorus loads, alum dosing and climate. The assessment considers both the magnitude of the response and the time over which changes in catchment management might be reflected in lake water quality. It addresses the PC10 requirement to rerun the lake model with recent data and to assess the efficacy and risks of alum dosing.
+
+## Approach {.unnumbered}
+
+Lake Rotorua was simulated from 1976 to 2022 with the one-dimensional hydrodynamic–biogeochemical model GLM-AED. The model included a purpose-built aluminium (alum) module, and its inputs were the 2026 PC10 catchment loads. It was calibrated against more than 30 years of lake monitoring data using an ensemble data-assimilation method (ES-MDA). The lake biology was first calibrated on the pre-alum period (before June 2006) with the alum module switched off. The alum parameters were then fitted on the alum era (2006–2018), so that they target the change that dosing caused rather than compensating for biological error. The years 2018–2022 were held out to test the model on conditions it had not seen. Model skill was scored against 30 observation-based targets, grouped by the Concept–State–Process–System (CSPS) framework. The calibrated ensemble was then used to estimate what the lake would have been like without alum dosing, to screen which parameters control the model's predictions, and to provide the basis for PC10 load scenarios and CMIP6 climate projections.
+
+## Key findings {.unnumbered}
+
+Lake water quality improved markedly after alum dosing began. Total phosphorus (TP) fell from about 40 mg/m³ in 2006 to 11–20 mg/m³ from 2011/12, and the three-year TLI3 fell from a peak of 5.0 (2004–2006) to about 4.1–4.25 (2013–2021). When Puarenga dosing paused from September 2018 to November 2020, lake TP roughly doubled, to 27–33 mg/m³ in 2021–22, and recovered only after about two summers of renewed dosing. External loads were low at the time, so the response points to internal (sediment) phosphorus release.
+
+The calibrated model reproduces water temperature, stratification, bottom-water oxygen and the long-term TP decline. It does not reproduce the 2021–22 TP rebound, which is a structural limitation of the fixed sediment phosphorus flux. Without alum, modelled 2007–2022 mean surface TP would have been nearly three times as high as with alum (0.050 vs 0.018 g P/m³, so 64% lower with alum; member range 54–69%), whereas the effect on chlorophyll-a is smaller and not robust (−10%) [TBC: final ensemble values]. Modelled external loads vary widely between years (TN 380–815 t/yr, TP 28–60 t/yr), and wet years exceed both the 435 t N/yr and 37 t P/yr targets. [TBC: climate change findings from the transient climate ensemble on the final members.]
+
+*[Summarise performance for the variables used below. Identify where model errors affect a management comparison, particularly the response to the interruption in Puarenga dosing and the timing of the subsequent increase in lake phosphorus.]*
+
+## Implications for PC10 {.unnumbered}
+
+[TBC once the load and climate scenarios are complete.] The implications to be drawn out are that the lake's current state depends on continuous alum dosing, which combination of N and P loads meets TLI 4.2 without alum, and how far climate warming shifts that target.
+
+| Catchment loads | Alum dose | TN / TP (t/yr) | TLI4 | Chl-a (mg/m³) | Response time |
+|---|---|---|---|---|---|
+| Reference | Reference | [TBC] | [TBC] | [TBC] | [TBC] |
+| Reference | Half | [TBC] | [TBC] | [TBC] | [TBC] |
+| Reference | None | [TBC] | [TBC] | [TBC] | [TBC] |
+| PC10 | Reference | [TBC] | [TBC] | [TBC] | [TBC] |
+| PC10 | Half | [TBC] | [TBC] | [TBC] | [TBC] |
+| PC10 | None | [TBC] | [TBC] | [TBC] | [TBC] |
+
+: Table ES1. Summary of management scenarios. TN / TP are realised external loads, with the stormflow contribution identified. [Complete with paired simulations for the same climate and reporting period. Give the range across parameter sets and the time taken for the response to develop.]
+
+*[Report which combinations of loads and dosing achieve the target and whether the outcome persists across climates. Give the corresponding lake TN, TP and Secchi depth. Distinguish the benefits attributable to interventions already undertaken from those projected for future reductions.]*
+
+*[Conclude with the implications for the timing and allocation of restoration effort, and one sentence on fitness for purpose for each management question. State where the available simulations do not resolve a comparison.]*
+
+# Introduction
+
+## Lake Rotorua restoration
+
+Lake Rotorua became eutrophic during the 20th century, as wastewater discharge (until 1991) and pastoral intensification of the catchment raised nutrient loads. Because much of the catchment drains through groundwater, nitrogen loads respond to changes in land use only after a delay of years to decades. The TLI peaked in the early 2000s at about 4.8–5.0, accompanied by cyanobacterial blooms, low water clarity and summer bottom-water anoxia.
+
+Efforts to improve water quality in Lake Rotorua have included diversion of treated municipal wastewater from the lake in 1991, changes in land management and, since 2006, dosing of alum in tributary streams. These interventions differ considerably in the time over which a response in lake water quality might be expected. A reduction in phosphorus availability following treatment of a stream may be evident over a relatively short period, whereas a reduction in nitrogen losses from land may take several decades to be fully reflected in the loads entering the lake via groundwater.
+
+Bay of Plenty Regional Council (BOPRC) began dosing aluminium sulphate (alum) into two inflowing streams as an interim measure: the Utuhina from 2006 and the Puarenga from 2010. The lake improved quickly, and since about 2012 the TLI has been close to the 4.2 target. That improvement, however, depends on ongoing dosing rather than on reduced catchment loads alone, and the dosing pause of 2018–2020 showed how quickly the lake responds when dosing stops.
+
+*[Identify the interventions and dates needed to interpret the historical simulation. Refer to the lake loads report for the reconstruction of external inputs.]*
+
+## Plan Change 10 and the science review
+
+The 2027 science review considers progress towards the water quality and nutrient load targets for Lake Rotorua. The sustainable nitrogen load of 435 t N/yr and the nominal phosphorus load of 37 t P/yr provide reference points for the modelling. The extent to which these loads are consistent with a TLI of 4.2 depends, amongst other things, on the availability of phosphorus in the lake and the contribution of nutrients recycled from the sediments.
+
+Policy WL 3B(c) of the Bay of Plenty Regional Policy Statement sets a sustainable catchment nitrogen load for Lake Rotorua of 435 t N/yr, to be reached by 2032. That load was derived as the level needed to return the lake to its target trophic level index (TLI) of 4.2. PC10 gives effect to this through the Lake Rotorua nutrient management rules. Nitrogen losses from pastoral land are reduced in stages (Table LR 1), with reductions measured from the 755 t N/yr load estimated by the ROTAN catchment model in 2011 and allocated using Overseer. Phosphorus, which is mostly lost diffusely and from critical source areas, is managed through discharge rules, non-regulatory programmes and farm Nutrient Management Plans. The policy framework also sets a nominal external phosphorus load of 37 t P/yr.
+
+An increase in lake water quality associated with alum dosing may occur in the absence of an equivalent reduction in the supply of phosphorus from the catchment. It follows that the nutrient loads associated with a particular TLI during a period of dosing may differ from those required to maintain the same TLI if dosing were discontinued.
+
+PC10 is explicitly adaptive. It recognises that the targets rest on models and on data that keep changing, and it therefore requires a review of the 435 t N/yr target, the 37 t P/yr nominal load, and any other N and P load combinations that modelling shows would meet a TLI of 4.2. That review may include (i) rerunning the lake model and testing its ability to reproduce recent years, (ii) reviewing ROTAN and Overseer, (iii) reviewing the assumptions and inputs behind the lake and catchment models, (iv) assessing the efficacy and risks of alum dosing and of land-based P mitigation, and (v) scenario and sensitivity runs.
+
+This work addresses four of those items. For item (i), a new lake model (GLM-AED) is calibrated in stages against the monitoring record and evaluated on years held out from calibration (@tbl-stages). For item (iii), the lake inputs are reviewed, including the 2026 PC10 catchment loads, the meteorological forcing, the bathymetry and corrections to the lake monitoring record. For item (iv), the alum effect is quantified with an explicit alum module and a no-alum counterfactual, and the risks of interrupted dosing are examined. For item (v), a sensitivity analysis is carried out and the model is set up for load and climate scenarios. Reviewing the catchment models (ROTAN and Overseer; item ii) is outside the scope of this report, and their outputs enter here only through the PC10 2026 load sets.
+
+*[Describe Method LR M2, the basis of the load targets, the 2032 timeframe and the previous science reviews. Check the status and accounting basis of each load against the operative provisions. Relate the modelling to the magnitude and timing of changes requested in item (i) of the 2027 Terms of Reference.]*
+
+## Previous modelling of Lake Rotorua
+
+Previous applications of DYRESM-CAEDYM to Lake Rotorua have examined the contribution of internal nutrient loading to lake water quality and the response to changes in catchment loads, lake management and climate (Hamilton et al. 2012, McBride et al. 2019). A particular difficulty in comparing these applications is that estimates of the loads entering the lake have also been revised as additional monitoring data have become available. The main applications are listed in @tbl-previous.
+
+| Study | Period | Model | Principal application |
+|------------------------|----------------|-------------|--------------------------------|
+| Burger and subsequent studies | [Confirm] | DYRESM-CAEDYM | Sediment nutrient exchange and water column processes |
+| Hamilton et al. (2012) | [Confirm] | DYRESM-CAEDYM | Nutrient loads, management regimes and climate change |
+| Hamilton et al. (2015) | [Confirm] | DYRESM-CAEDYM | Effects of alum dosing and inflow nutrient speciation |
+| McBride et al. (2019) | July 2000 to June 2007 (36 load scenarios); historical simulations of alum effects to 2017 | DYRESM-CAEDYM | Combinations of N and P loads and sensitivity to internal loading |
+| Subsequent work and 2022 review | [Confirm] | [Confirm] | [Identify new simulations and findings carried forward] |
+| Present study | Calibration to June 2026; scenarios to June 2084 | GLM-AED | Updated inflows, alum, ensemble simulations and climate change |
+
+: Previous modelling applications and their relevance to the 2027 review. [Complete the simulation periods and source details from the original studies.] {#tbl-previous}
+
+PC10 requires the lake model behind the 435 t N/yr target to be reviewed against recent data. Earlier lake modelling for Rotorua (DYRESM-CAEDYM; ERI reports 49, 123 and 128) supported the original targets. The most recent of these (McBride et al. 2019, ERI 128) calibrated DYRESM-CAEDYM on the pre-alum years 2001–2007 and ran a 6 × 6 matrix of 36 catchment N and P load scenarios. Across the 36 scenarios the TLI ranged from 4.29 to 5.08, and only combined N and P reductions came close to the 4.2 target. The lowest value was obtained at loads of 382 t N/yr and 29.4 t P/yr, excluding stormflow particulates. Both loads were below those used for the target scenario. The authors considered that the TLI target may have been within the uncertainty of the model predictions at the lower loads. Running the pre-alum calibration through the alum era over-predicted lake nutrients and chlorophyll-a, and the alum effect was estimated as equivalent to a reduction of about 50% in sediment nutrient release. That report recommended five priorities for the next round of modelling: climate change effects on load delivery and in-lake processes; an ensemble of models with different representations of internal loading, including dynamic sediment models; additional food-web groups; more rigorous uncertainty analysis carried through to the scenarios; and coupled catchment–lake modelling. Since then, high-frequency buoy records (2007–present), a corrected lake TP record, new PC10 catchment load estimates (McBride 2026) and jar-test and field data on alum (Sanila MSc 2026) have become available. An integrated model that combines catchment loads, lake physics, sediment–water exchange and the alum treatment is needed to separate the effects of external loads, internal loads, alum and climate.
+
+*[Describe how sediment nutrient release and oxygen demand were adjusted in the previous scenarios. Return to the implications of those adjustments in Sections 5.3 and 5.4. Confirm whether McBride et al. (2019) is ERI report 124 or 128.]*
+
+## Scope and objectives {#sec-objectives}
+
+The purpose of this study was to assess the response of Lake Rotorua to changes in external nutrient loading and alum dosing, and the extent to which changes in climate may influence the magnitude and timing of these responses. The study forms part of the 2027 science review of Plan Change 10 and builds on previous applications of coupled hydrodynamic and ecological models to Lake Rotorua.
+
+An important consideration in the present assessment is that much of the improvement in water quality in Lake Rotorua over the past two decades coincided with the commencement and subsequent increase in alum dosing of the Utuhina and Puarenga streams. Over the same period, there have been changes in nutrient inputs from the catchment, including those associated with land management and wastewater treatment, as well as considerable interannual variability in meteorological and hydrological conditions. The relative contribution of these changes to the observed improvement in lake water quality is difficult to establish from the monitoring record alone.
+
+The study has six objectives:
+
+1. Assess the ability of a coupled hydrodynamic and ecological model to reproduce historical changes in the physical, chemical and biological characteristics of Lake Rotorua.
+2. Quantify the contribution of alum dosing to changes in lake water quality and assess the implications of alternative dosing regimes.
+3. Assess the response of lake water quality to changes in external nitrogen and phosphorus loading, including the combinations of nutrient loads associated with achievement of the lake TLI target of 4.2.
+4. Examine the extent to which internal nutrient loading influences the magnitude and timing of the response to changes in external nutrient loading.
+5. Assess the effects of projected changes in climate on lake water quality and the implications for nutrient management.
+6. Evaluate the uncertainty associated with model predictions and the implications of this uncertainty for interpretation of the management scenarios.
+
+The assessment draws on companion studies undertaken as part of the 2027 science review, including the reconstruction of historical nutrient loads to Lake Rotorua, an assessment of internal nutrient loading and an analysis of long-term changes in lake and stream water quality. Detailed descriptions of model development, parameterisation, calibration and evaluation are provided in [Volume II](report-volume-2.qmd).
+
+*[Reconcile the catchment scenarios with the revised proposal of 11 August 2026. Include a separate objective on historical land management changes if supported by the simulations.]*
+
+## Intended use and limits of the modelling
+
+*[To write: the decisions the results are meant to inform, uses they are not suited to, and how they sit beside the companion reports and the cultural review.]*
+
+# Lake Rotorua
+
+## Lake and catchment characteristics
+
+<!-- src: calibration/report/site_numbers.csv; alum-dosing-sanila-msc-thesis.qmd; ohau-weir-glm-setup.qmd; ph-data.qmd -->
+
+Lake Rotorua is a relatively shallow, eutrophic, polymictic lake in the Bay of Plenty, Aotearoa New Zealand (LERNZmp lake ID 11133). The hypsograph from the latest high-resolution bathymetric survey gives a surface area of 80.3 km², a volume of about 833 Mm³ (0.83 km³) at the median lake level of 279.86 m (Moturiki datum) and a mean depth of 10.4 m. Most of the lake is shallower than 25 m, but a small, deep hole near the hydrothermal vents reaches 53.5 m. Mokoia Island lies in the centre of the lake. The lake and its catchment are shown in @fig-map.
+
+![Lake Rotorua catchment, principal tributaries, lake monitoring sites, alum dosing plants and the Ōhau Channel. Map layers from the Lake Rotorua modelling project. Areas on the map are rounded from different layers, so they differ slightly from the text. *[Add bathymetric contours and check the basemap attribution.]*](figures/rotorua_catchment_map.jpg){#fig-map}
+
+The lake drains north through the Ōhau Channel to Lake Rotoiti. Lake level is controlled by the Ōhau Channel weir, which has a 4.6 m-wide low section at 278.17 m and a 21.4 m-wide high section at 279.32 m; the high section carries 0–3 removable stoplogs, operated to keep the lake within its consented range. Lake water has low alkalinity (about 19 mg CaCO₃/L) and is poorly buffered, so pH can swing during algal blooms, which matters for alum chemistry.
+
+The surface-water catchment covers about 418 km² of land, or about 500 km² including the lake. The groundwater catchment (GNS groundwater sub-catchments) is about 455 km², reflecting groundwater divides that do not match the topographic ones. Inflows to the lake (streams, groundwater and geothermal) average about 477 Mm³/yr over 2007/08–2025/26, excluding rain on the lake. The water residence time (V/inflow) is therefore about 1.7 years, ranging from about 1.3 years in the wettest year to 2.3 years in the driest. The mean Ōhau outflow is about 561 Mm³/yr, which includes the net rain–evaporation surplus and gives a flushing time of about 1.5 years.
+
+*[Refer to the catchment modelling report for stream-specific groundwater travel times.]*
+
+### Catchment dynamics
+
+<!-- src: rotorua-inflows-alum.qmd; pc10-loads-2026.qmd; lake-water-quality-synthesis.qmd (inflow sections); enso-lake-rotorua.qmd -->
+
+Nine major streams drain into Lake Rotorua. Their shares of mean inflow over 2007/08–2025/26 are:
+
+| Inflow | Share of inflow |
+|---|---|
+| Hamurana | 17.5% |
+| Puarenga | 14.6% |
+| Ngongotaha | 12.4% |
+| Utuhina | 12.1% |
+| Awahou | 10.7% |
+| Waiteti | 8.6% |
+| Waiohewa | 3.0% |
+| Waiowhiro | 2.4% |
+| Waingaehe | 1.7% |
+
+Ungauged inflows make up the rest. They are split into a slow (groundwater) component (3.6%) and a quick (minor streams and stormflow) component (9.4%), and there is also a geothermal inflow of about 0.6 m³/s (4.0%).
+
+The relative contributions of groundwater and surface runoff differ amongst the tributaries. This has implications for the timing of changes in nutrient delivery to the lake, particularly for nitrate in spring-fed streams. The streams are dominated by groundwater, with baseflow carrying most of the water and most of the dissolved nutrients. Groundwater residence times are long, so stream nitrate reflects land use decades ago. Nitrate (NOx) makes up 85–95% of stream TN, and NOx and TN are still rising at about 0.5–1%/yr at Awahou, Hamurana, Waingaehe, Waiteti and Utuhina. Phosphorus comes from two contrasting sources. Dissolved reactive P comes mainly from the groundwater-fed northern streams (Hamurana, Awahou), which drain phosphate-rich ignimbrite, whereas particulate P comes mainly from the Puarenga and Utuhina, especially during storms.
+
+## Historical changes in water quality
+
+### Lake water quality
+
+<!-- src: lake-water-quality-synthesis.qmd -->
+
+Lake TP was 30–48 mg/m³ from the 1990s to 2006. It fell steeply after alum dosing began, from about 40 mg/m³ in 2006 to 11–20 mg/m³ from 2011/12, while surface DRP fell from 5–15 mg/m³ to 2 mg/m³ or less. TP rose again to 27–33 mg/m³ in 2021–22, after a period of reduced alum dosing in the Puarenga Stream, and returned to 18–21 mg/m³ in 2023–26. A short, mostly algal TP peak of 33–40 mg/m³ occurred in March–April 2026. TN peaked at about 450–575 mg/m³ in 2000–2007 (Site 2). It stepped down to about 300 mg/m³ over 2011–2021, with a change point in August 2009 that partly coincides with a change in analytical method, and has been 340–365 mg/m³ since 2022. Chlorophyll-a fell from 20–30 mg/m³ (2001–07) to 8–13 mg/m³ after 2012, and Secchi depth improved from about 2.5 to about 3 m. In 2026, chlorophyll-a was 12–16 mg/m³ and Secchi depth 2.4–2.5 m. Using the corrected TP record, the three-year TLI3 peaked at 5.0 in 2004–2006 and then stayed between 4.10 and 4.25 from 2013 to 2021, close to the 4.2 target. [TBC: 2024–26 TLI3 from the rendered synthesis page.]
+
+The timing of the 2021–22 increase relative to dosing, external loading and stratification is examined in @sec-pause.
+
+Lake Rotorua stratifies for days to weeks between November and March, with the thermocline usually at 9–12 m and a bottom layer about 4–6 m thick. Here the lake is defined as stratified when the surface–bottom density difference exceeds 0.2 kg/m³. Once the lake stratifies, bottom-water oxygen falls below 2 g/m³ within 1–3 weeks. The longest stratified period on record was at least 70 days in 2021/22, coinciding with a strong air and lake heatwave, followed by 52 days in 2014/15 and 51 days in 2008/09. The longest anoxic period was 30 days, in January–February 2015.
+
+Under stratification, bottom-water oxygen falls at about 1.5 g O₂/m²/d, and ammonium and DRP accumulate at 25–80 mg N/m²/d and 2–5 mg P/m²/d respectively. Scaled to the area below the thermocline, this amounts to 3–15 t DRP and 30–230 t NH₄-N per summer, which is mixed into the surface when the lake overturns. Chamber measurements (Burger et al. 2007a) gave sediment DRP fluxes of 2.1–85.6 mg P/m²/d, largely independent of oxygen, and put internal loading at three or more times the external load before alum.
+
+The monitoring record includes two changes in laboratory method. The corrections are described in [Volume II, Section 2.2](report-volume-2.qmd#sec-wq-monitoring).
+
+### Long-term trends
+
+Lake TP and TN rose from the 1970s to the early 2000s and fell after alum dosing of both streams began, with TP rising again during and after the 2018–2020 Puarenga pause (@fig-wq-trends; dosing in @fig-alum-dosing). The record of lake water quality (54 years) and of continuous alum dosing (20 years) is unusually long. [TBC: TLI3 series from the synthesis page.]
+
+![Lake Rotorua surface total phosphorus and total nitrogen, 1972–2026 (NIWA and BOPRC Sites 2 and 5), and alum dosed at the Utuhina and Puarenga plants (1000 L alum/day) since 2006. Shading marks the alum-dosing era. *Preliminary: from nzfss-2026-alum.qmd. A TLI3 panel and the 2018–2020 pause will be added.*](figures/long_record_tn_tp_alum.png){#fig-wq-trends}
+
+*[Harmonise sampling depths, analytical corrections and dose units with the companion reports. Add TLI4 and mark the 1991 wastewater diversion.]*
+
+### External nutrient loads
+
+Modelled external loads range from 380 to 815 t TN/yr and 28 to 60 t TP/yr, and are driven mainly by rainfall. Wet years exceed both the 435 t N/yr and 37 t P/yr targets; 2023, at 814 t N/yr, had the highest TN load since 1990. Dry years (2020–2022) fall below both. Inter-annual climate variability is partly linked to ENSO: La Niña years are modestly wetter, with Ngongotaha flow about 4–12% higher per +1 unit of SOI. Bias-corrected ERA5 shows warming of about 1 °C over 1977–2025, and air heatwave days rose from 5–20 to 25–55 per year after 2016.
+
+External loads vary from year to year, mainly with rainfall (@fig-loads-tn, @fig-loads). On the PC10 basis (without stormflow particulates), the TN load averaged 551 t N/yr over 2007–2026 and exceeded the 435 t N/yr sustainable load in 16 of those 20 years; it was below it only in the dry years 2015 and 2020–2022. The TP load averaged 37 t P/yr, close to the 37 t P/yr sustainable load, and exceeded it in 9 of the 20 years. Stormflow particulates add little N but 4 t P/yr on average, and more in wet years.
+
+![Annual external TN load to Lake Rotorua, 1960–2026 (PC10 2026 loads, McBride 2026; before in-stream alum removal), without stormflow particulates (the PC10 basis; central estimate with lower–upper band) and with stormflow particulates, against the 435 t N/yr sustainable load. Shading marks the alum-dosing era. Produced by `calibration/report/02_load_figs.R`.](figures/report_tn_load.png){#fig-loads-tn}
+
+![Annual external TP load to Lake Rotorua, 1960–2026, as in @fig-loads-tn, against the 37 t P/yr sustainable load.](figures/report_tp_load.png){#fig-loads}
+
+## Nutrient management
+
+<!-- src: lake-water-quality-synthesis.qmd §alum; rotorua-inflows-alum.qmd; alum-dosing-sanila-msc-thesis.qmd; calibration/report/alum_annual.csv -->
+
+Alum (aluminium sulphate, 4.263% Al by weight, 1.323 kg/L) is dosed at two stream plants, paced to stream flow at about 1 mg Al/L. Dosing began on the Utuhina on 15 June 2006, about 1,360 m upstream of the lake, and on the Puarenga on 14 January 2010, about 680 m upstream. In the stream, the alum forms aluminium hydroxide floc, which binds dissolved reactive phosphorus before the water reaches the lake. On the Puarenga, compliance monitoring shows DRP falling by about 70% between the upstream and downstream sites (from 0.031 to 0.009 mg/L), with TP unchanged. The floc is then carried into the lake, where its remaining binding capacity can strip P from the water column and cap P release from the bed sediments.
+
+![Daily alum dosed at the Utuhina and Puarenga plants (1000 L alum/day, monthly means), 2006–2026, showing the 2018–2020 Puarenga pause. *Preliminary: from nzfss-2026-alum.qmd. Will be updated to July 2026 and shown in t Al.*](figures/alum_dosing.png){#fig-alum-dosing}
+
+Puarenga dosing fell to 6.5 t Al in 2018/19 and stopped from September 2018 to November 2020, while Utuhina dosing continued unchanged. Over the following summers, January–March bottom-water DRP rose year on year, from about 1 mg/m³ in 2018 to 34 mg/m³ in 2021 and 2022, and lake TP roughly doubled, to 27–33 mg/m³. The peak came in summer 2021/22, during the longest stratified period on record. External loads in those years were the lowest since the 1990s (28–29 t TP/yr), so the rise points to internal loading. Recovery followed only about two summers after dosing restarted. Puarenga dosing stopped again in early May 2026.
+
+The two streams therefore differed in their treatment history as well as in the proportion of incoming dissolved reactive phosphorus (DRP) that was bound before the water entered the lake.
+
+Annual doses are tabulated in [Volume II, Section 2.8](report-volume-2.qmd#sec-dose-records).
+
+The lake loads report describes the reconstruction of historical inflows and nutrient loads. The catchment modelling report examines how changes in land management and climate affect delivery to the lake. Here the loads entering the lake provide the boundary conditions for the assessment of lake water quality.
+
+# Methods
+
+This chapter summarises the methods. Detail is in [Volume II](report-volume-2.qmd).
+
+## Modelling framework
+
+The lake model uses daily estimates of flow and nutrient concentrations in the inflows to Lake Rotorua. For the two dosed streams, the partitioning of phosphorus between dissolved and alum-bound forms is calculated before the inflows enter the lake. This allows the effect of dosing to be examined using the same untreated inflow loads for each simulation. The model is also driven by hourly weather.
+
+*[Figure to add: Show the point at which the reconstructed or projected inflows enter the lake model, the treatment of the two dosed streams and the Ōhau outflow. Refer to the companion reports for the derivation of flows and loads.]*
+
+## Model inputs and boundary conditions
+
+The historical reconstruction includes the nine major stream inflows, ungauged quick and slow flow, geothermal inputs and historical wastewater discharge. The 2026 PC10 inflow files provide estimates for the combinations of stormflow and load uncertainty considered here. The change in phosphorus speciation associated with treatment in the Utuhina and Puarenga streams is described in @sec-alum-p.
+
+| Dataset | Source and coverage | Application |
+|-----------------------|-------------------------------------------|------------------------------------|
+| Bathymetry and water level | GNS survey; BOPRC lake levels | Lake volume, storage and outflow |
+| Meteorology | Bias-corrected ERA5-Land, checked against buoy and stations; VCSN rainfall | Heat exchange, mixing and water balance |
+| External loads | PC10 2026 loads, July 1959 to June 2026 | Daily flow and nutrients |
+| Rain and atmospheric deposition | VCSN rainfall; PC10 deposition rates | Water and nutrients falling on the lake |
+| Alum dose | BOPRC plant records, June 2006 to July 2026 | Aluminium applied to each stream |
+| Lake observations | Sites 2 and 5, CTD casts and lake buoy | Calibration and evaluation |
+| Outlet | Ōhau Channel at SH33 | Outflow, export and check on lake concentrations |
+
+: Principal datasets used in the modelling. The full list is in [Volume II, Section 2.10](report-volume-2.qmd#sec-data-qa). {#tbl-inputs}
+
+The model uses loads that include stormflow particulates and exclude alum removal. The PC10 targets are set on loads without stormflow particulates, so the two are not directly comparable.
+
+*[State the adopted inflow series and period, nutrient fractions, storm particulate convention and treatment of atmospheric inputs. Document input checks and the water balance in Volume II.]*
+
+## Hydrodynamic and ecological model
+
+The lake is simulated with the General Lake Model (GLM) coupled to the Aquatic EcoDynamics library (AED). GLM represents the lake as a series of horizontally homogeneous layers, the thickness and position of which change in response to heating, cooling, mixing and the inflow and outflow of water. AED simulates changes in dissolved oxygen, nutrient concentrations, organic matter and the biomass of phytoplankton within these layers (@fig-glm). Three phytoplankton groups are represented: cyanobacteria, green algae and diatoms. Zooplankton was tested but is switched off, and grazing is included in the phytoplankton loss rates.
+
+![General representation of the processes included in GLM and AED. *Reproduced from the project presentation. [Confirm the original attribution and specify which processes were active in the Rotorua application.]*](figures/glm-schematic.jpg){#fig-glm}
+
+The bathymetry is truncated at 28 m, which leaves out most of a small, deep hydrothermal depression. Inclusion of the deepest part of the depression affects the water temperature and oxygen concentration used to calculate exchanges across the bed of the main basin. The sensitivity of the calculation to the depth of truncation and the averaging of water column properties within each sediment zone is described in [Volume II, Section 3.2](report-volume-2.qmd#sec-hyps).
+
+*[Identify the final model build. Summarise the estimation of light attenuation and the derivation of Secchi depth. Identify limits to the representation of nearshore blooms.]*
+
+## Sediment nutrient exchange
+
+The model uses five sediment zones with prescribed rates of nutrient exchange and sediment oxygen demand. The realised fluxes depend on the temperature and oxygen concentration of the overlying water. For phosphorus, subsequent binding to alum at the sediment surface also affects the amount reaching the water column. There is no store of legacy phosphorus in the sediment that builds up or runs down over time.
+
+*[Confirm the final zones and which fluxes depend on oxygen, and explain how the potential release rates respond to changes in external loads. State whether the calculation represents adjustment of sediment stores through time or an assumed future equilibrium.]*
+
+## Alum–phosphorus interactions {#sec-alum-p}
+
+The alum module developed for AED represents the capacity of alum floc to bind phosphorus in the water column and at the sediment surface. The model tracks unused binding capacity and phosphorus already bound to alum (@fig-alum-module), both expressed in phosphorus equivalents. The distinction is important because a loss of binding capacity through ageing does not imply that previously bound phosphorus has been released.
+
+![Representation of alum–phosphorus interactions in the streams, water column and sediments. *Preliminary process diagram. [Relabel reactive pools in units of phosphorus-binding capacity and check all transfers against the reporting version of the module.]*](figures/aed-alum-diagram-v2.png){#fig-alum-module}
+
+The Utuhina monitoring site is downstream of the dosing plant, whereas the Puarenga site is upstream. Untreated concentrations therefore need to be reconstructed differently for the two streams. The stream calculation partitions the incoming DRP into free and bound phosphorus, with a corresponding reduction in the unused capacity delivered to the lake.
+
+Unused capacity and bound phosphorus settle with the floc. Capacity remaining at the sediment surface can bind DRP released from the sediments. The formulation also allows for resuspension and burial. The pH modifier is switched off.
+
+Lake TP reported here includes phosphorus bound to suspended floc, as a laboratory measurement would. The module is described in [Volume II, Chapter 4](report-volume-2.qmd#sec-alum-module).
+
+*[Summarise the adopted stream-specific relationships, the conversion of aluminium dose to molar binding capacity and the evidence from jar tests and field sampling. Specify which parameters can be estimated from the field record. Refer to the test results in Volume II, including the disposition of the phosphorus balance and kinetic checks, before drawing conclusions about retention.]*
+
+## Model calibration and evaluation
+
+Calibration is undertaken in stages (@tbl-stages). Water level, temperature and dissolved oxygen are considered first, as the duration and extent of stratification influence the accumulation of nutrients in the bottom water. The pre-alum record is then used to constrain the simulation of nutrients and phytoplankton in the absence of treatment. Parameters describing alum binding are introduced last, for the dosing period, with the biology held fixed. The observations available are shown in @fig-obs-periods.
+
+| Stage | Fitted on | Tested on | Status, 23 December 2026 |
+|-------------------------|---------------------|-----------------------------|---------------------|
+| 1 Physics and oxygen | 2001–2026 | Split-sample test across contrasting climate years (physics only) | Done; test passed |
+| 2 Biogeochemistry before alum | HY1997–2006, alum off | HY1991–96 | Being refitted |
+| 3 Alum, with biology fixed | HY2007–22 | HY2023–26; 2018–20 dosing pause as a diagnostic | To follow stage 2 |
+| 4 Joint refinement and ensemble | All terms, narrow ranges | To be confirmed | Planned |
+
+: Calibration stages. HY = hydrological year, July to June, named by its end year. {#tbl-stages}
+
+![Observations available for calibration and evaluation. *The shading refers to an earlier calibration. [Replace with the final periods for each variable, distinguishing observations used for parameter estimation, model selection and independent evaluation.]*](figures/calib_obs_periods.png){#fig-obs-periods}
+
+Performance is judged against features of the monitoring record, grouped as Concept, State, Process and System (CSPS; @tbl-criteria). The full set of targets is in [Volume II, Section 5.1](report-volume-2.qmd#sec-eval-framework).
+
+| Level | Examples of evaluation criteria |
+|--------------|----------------------------------------------------------------|
+| Concept | Which processes are represented and which responses are prescribed? |
+| State | Temperature, dissolved oxygen, TN, TP, chlorophyll-a and Secchi depth at the observed dates and depths |
+| Process | Onset and breakdown of stratification, oxygen depletion, nutrient accumulation and seasonal phytoplankton succession |
+| System | TLI4, response to the interruption in dosing, multi-year trends and export through the Ōhau Channel |
+
+: Aspects of model performance relevant to the management scenarios. {#tbl-criteria}
+
+*[Identify the final run. The July 2018 to June 2022 period was consulted during some model comparisons. Document this use when assessing independence.]*
+
+## Sensitivity and uncertainty analysis
+
+The Morris sensitivity analysis was used to identify parameters affecting the calibration objective and individual measures of model performance. The parameters influencing agreement with the observations may differ from those influencing the predicted change in water quality between two management scenarios.
+
+The current calibration uses the PEST++ iterative ensemble smoother. Earlier stages of model development also used an ensemble smoother with multiple data assimilation (ES-MDA). The numbers of parameter sets used for calibration, historical comparisons and climate simulations differ.
+
+*[Specify ensemble size, parameter bounds, member selection, failed runs and weighting for each experiment. Compute the difference between treatments within each pair before summarising the ensemble. Separate parameter uncertainty from uncertainty in loads, sediment feedbacks and meteorological conditions.]*
+
+*[Group uncertainty as model framework, input and application uncertainty, following the MfE guidance.]*
+
+## Management scenarios
+
+Two comparisons are required to assess the effects of alum. In the historical simulations the untreated lake is simulated over the period in which alum was dosed. In the prospective simulations, dosing changes after a period of treatment and the lake initially retains the effects of that treatment. The comparisons are listed in @tbl-comparisons.
+
+| Comparison | Conditions | Principal question |
+|---------------|-------------------------------|-----------------------------------|
+| Historical | Recorded dose and no dose, matched inflows | What change can be attributed to dosing? |
+| D0 | No dosing after the common restart | How long does the previous treatment influence lake water quality? |
+| D1 | Reference, 75.1 t Al/yr | What is the response at the reference dose? |
+| D2 | Half dose, 37.5 t Al/yr | How does the response vary with dose? |
+| N and P loads | Reference, 435 t N/yr and 37 t P/yr, and alternative combinations | Which loads achieve TLI 4.2 with and without alum? |
+
+: Proposed comparisons of external loads and alum dosing. Doses are expressed as mass of aluminium. The reference dose is based on both plants during the 2022–2025 hydrological years. {#tbl-comparisons}
+
+Each future dose is constant, the same on every day and in every year and climate. The load scenarios will include the load matrix of McBride et al. (2019). The design is in [Volume II, Chapter 7](report-volume-2.qmd#sec-scenario-design).
+
+*[Insert actual N–P combinations, realised loads and start dates, and how sediment release responds to them. Identify pre-PC10, current and target land-use comparisons where available. Keep untested options separate from completed runs.]*
+
+## Climate change scenarios
+
+Changes in meteorological conditions are derived from six CMIP6 global climate models (@tbl-climate) downscaled using CCAM. Changes for each calendar month are calculated for a moving 30-year period relative to the same model's 1980–2025 mean. Temperature and shortwave radiation changes are added to the historical series. Ratios are applied to rainfall, wind speed and relative humidity. An additional adjustment to wet-day rainfall intensity preserves the projected monthly mean change.
+
+*[Figure to add: Show how monthly climate changes are applied to paired historical weather and inflow years. Distinguish the direct meteorological forcing of the lake from changes in flow, stream temperature and nutrient delivery supplied to the lake model.]*
+
+The direct effect of a change in meteorological conditions can be examined by retaining the reference flows and nutrient loads. A second comparison allows for changes in inflows under the same climate projection. The difference between these simulations provides an estimate of the additional effect of changes in catchment delivery, provided the dose, weather sequence and initial lake conditions are common to both runs. Each scenario runs continuously to June 2084, and results are reported as the change from a control run.
+
+| Component | Design |
+|---------------------|----------------------------------------------------------|
+| Climate projections | Six models under SSP1-2.6, SSP2-4.5 and SSP3-7.0 (18 scenarios) |
+| Weather sequences | Complete July–June years from 1979/80 to 2025/26, resampled with meteorology and inflows kept paired |
+| Initial conditions | Restart from the historical simulation on 1 July 2026 |
+| Controls | 1997–2026 climate, climate at 2026 and a run without climate adjustments |
+| Reporting periods | 2027–2046, 2041–2060 and 2065–2084 |
+
+: Climate experiment design as at 18 December 2026. [Confirm the completed simulations and parameter subsets.] {#tbl-climate}
+
+The method is in [Volume II, Chapter 8](report-volume-2.qmd#sec-climate-modelling).
+
+*[Identify which comparisons were completed and where changes in stream temperature were applied. Cite the catchment modelling report for the derivation of the projected loads.]*
+
+## Assessment of model outputs
+
+*[Define the TLI4 equations, Secchi calculation, depth averaging, observation dates, hydrological years and three-year rolling means. Specify the statistic compared with 4.2 and the response-time criterion. Distinguish the 1980–2025 delta reference from the reporting control.]*
+
+*[Decision needed: whether annual or three-year mean TLI is compared with 4.2.]*
+
+## Quality assurance and peer review
+
+*[To write: checks on data, code and model runs; the peer review process; where the code and data are held.]*
+
+# Results
+
+::: {.callout-note}
+## Waiting for final results
+Results from the earlier one-stage calibration are kept in [Volume II, Appendix K](report-volume-2.qmd#sec-app-history). The current calibration status is on the [calibration history page](calibration-rebuild-history.qmd).
+:::
+
+## Model performance and historical fit
+
+### Water balance and thermal structure
+
+The preliminary simulations reproduced the seasonal variation in surface water temperature. Of particular relevance to the simulation of sediment nutrient release is the extent to which the model reproduced individual periods of stratification and the associated decline in bottom-water dissolved oxygen.
+
+The preliminary comparisons are shown in [Volume II, Appendix K](report-volume-2.qmd#sec-app-history).
+
+*[Regenerate for the reporting ensemble: lake level, temperature and bottom-water dissolved oxygen, with the bias and error by evaluation period. Check the sampling denominator for each year and show continuous duration below 2 mg/L separately.]*
+
+### Dissolved oxygen and bottom-water nutrients
+
+*[Compare observed and simulated oxygen depletion, reoxygenation and bottom-water NH₄-N and DRP during the same stratification events. State whether errors in nutrient concentrations persist when the timing of mixing is well reproduced. Refer to the internal loading report for estimates of sediment exchange.]*
+
+### Nutrients and phytoplankton
+
+*[Figure to add: observed and simulated surface nutrients and chlorophyll-a before and during dosing, both panels from the same ensemble, including TN, chlorophyll-a and Secchi depth during dosing. Indicate observation coverage.]*
+
+*[Compare the seasonal timing of biomass, nutrient limitation and phytoplankton succession with the observations. Identify whether the change in stream silica affected the diatom contribution to chlorophyll-a.]*
+
+*[Report chlorophyll-a, the forms of nitrogen and cyanobacteria openly, as they are the weakest parts of the current fit.]*
+
+### Trophic state and outlet concentrations
+
+*[Figure to add: Insert performance against the evaluation criteria in Section 3.6. Use the existing fig-ens-scores plotting code from the water quality synthesis. Recalculate stratification using the adopted density criterion and nutrient accumulation over continuously stratified periods. Flag quantities that could not be scored.]*
+
+*[Figure to add: Plot observed and modelled annual TLI4 and individual component scores. Show three-year means against 4.2 and compare model output sampled on monitoring dates with the continuous simulation. Identify missing Secchi observations and the years included in each mean.]*
+
+*[Use Ōhau Channel concentrations as a further check on simulated lake concentrations. State whether outlet data were used in calibration and whether changes in analytical methods affect the comparison. Refer to the lake loads report for nutrient export and retention.]*
+
+### Response to the interruption in Puarenga dosing {#sec-pause}
+
+The increase in observed TP during 2021 and 2022 was poorly reproduced in the preliminary simulation. The elevated concentrations extended into a period when dosing had resumed in the Puarenga Stream. The timing of this event is relevant to the interpretation of the simulations in which dosing is reduced or discontinued.
+
+*[Compare the timing, magnitude and duration of the observed and simulated TP increase under the recorded dose. Mark the interruption and restart. Consider the observed stratification and inflows during the same summers. Distinguish this test of historical performance from the modelled effect of withholding treatment in Section 4.2.1.]*
+
+*[Summarise which aspects of the historical fit support assessment of long-term mean conditions and which constrain predictions of the rate of recovery following a change in dosing.]*
+
+### Fitness for each management question
+
+*\[To write from the final ensemble: Table 8. For each objective in @sec-objectives, the evidence, the known bias and its direction, and the level of confidence.\]*
+
+## Scenario simulations
+
+The first comparison examines how water quality might have differed had neither stream been dosed during the historical period. The remaining simulations address changes in management from a common starting condition, after two decades of dosing. The response to discontinuing treatment may therefore differ from the historical effect of dosing.
+
+### Historical simulations with and without alum
+
+::: {.callout-warning}
+## Earlier calibration
+These results are from ensembles that predate the current calibration. They show the type of result to be reported and should not be quoted.
+:::
+
+In the preliminary 24-member comparison, mean simulated surface TP for 2007–2022 was 18 mg/m³ with the recorded dose and 50 mg/m³ in the absence of dosing. This represents a reduction of 64% relative to the untreated simulation (member range 54–69%; @fig-alum-effect). The corresponding response of chlorophyll-a was smaller and varied in direction amongst ensemble members: 7.9 mg/m³ with alum and 9.0 mg/m³ without, a 10% reduction (member range −36% to +3%). There was no consistent change in bottom-water anoxia. TLI was about 0.6 units lower after 2010 (@fig-tli-divergence).
+
+![Simulated annual mean surface TP and chlorophyll-a with alum as dosed and with no alum (24 members, 5–95% range), against observations. *Preliminary: from nzfss-2026-alum.qmd. Will be updated with the final ensemble, adding FRP, TN and anoxia.*](figures/alum_on_off.png){#fig-alum-effect}
+
+![Effect of alum on the trophic level index: TLI with alum minus TLI without alum, for each component (chl-a, TN, TP, Secchi) and for TLI3 and TLI4. Line = ensemble median, dark band = interquartile range, light band = full range across members. *Preliminary: from alum-calibration-stage-1.qmd (50-member Joint ensemble, old executable). Will be updated.*](images/historical/tli_divergence.png){#fig-tli-divergence}
+
+*[Give paired differences in TP, chlorophyll-a and TLI4 over the same years, including the spread across parameter sets. Relate confidence in these differences to the fit during the interruption in dosing. Refer to Volume II for the simulated partitioning of P between streams, water and sediments.]*
+
+### External nutrient loads and alum dose
+
+At a given external nutrient load, the comparison across the three doses indicates how much of the improvement in lake water quality associated with the reference dose is retained when the dose is halved. At a given dose, the comparison between rows in @tbl-matrix gives the response to changing the external nutrient load.
+
+| Variable | External loads | No alum (D0) | Half dose (D2) | Reference dose (D1) |
+|---|---|---|---|---|
+| TLI4 | Reference | [TBC] | [TBC] | [TBC] |
+| TLI4 | PC10 targets | [TBC] | [TBC] | [TBC] |
+| Chlorophyll-a (mg/m³) | Reference | [TBC] | [TBC] | [TBC] |
+| Chlorophyll-a (mg/m³) | PC10 targets | [TBC] | [TBC] | [TBC] |
+| TP (mg/m³) | Reference | [TBC] | [TBC] | [TBC] |
+| TP (mg/m³) | PC10 targets | [TBC] | [TBC] | [TBC] |
+| TN (mg/m³) | Reference | [TBC] | [TBC] | [TBC] |
+| TN (mg/m³) | PC10 targets | [TBC] | [TBC] | [TBC] |
+| Secchi depth (m) | Reference | [TBC] | [TBC] | [TBC] |
+| Secchi depth (m) | PC10 targets | [TBC] | [TBC] | [TBC] |
+
+: Simulated lake water quality under the reference climate for a common reporting period. [Enter the ensemble median and interval for each completed simulation. Give realised N and P loads in t/yr. Mark untested combinations as such.] {#tbl-matrix}
+
+Reference and half doses are 75.1 and 37.5 t Al/yr, respectively. The nominal PC10 comparison is 435 t N/yr and 37 t P/yr. The reference climate represents 1997–2026.
+
+*[Figure to add: Plot TLI4 and chlorophyll-a against dose in adjacent panels, with separate lines for the reference and target loads. Use the three simulated doses, show uncertainty and mark TLI 4.2. Report the change from zero to half dose and from half to reference dose. Avoid extrapolation beyond the simulated doses.]*
+
+*[Report changes within paired simulations. Differences between the medians in the table need not equal the median of the paired differences.]*
+
+### Combinations of nitrogen and phosphorus loads
+
+*[Figure to add: Show TLI4 for the simulated N–P combinations as adjacent matrices for no alum, half dose and reference dose, where tested. Put N across the columns and P down the rows. Use the same scale in each panel, label the reference and target loads and distinguish untested combinations. Show the 4.2 contour only where supported.]*
+
+*[Identify the range of N and P loads meeting the target for each dose. Give chlorophyll-a and clarity for combinations yielding similar TLI4. Compare reductions in N alone, P alone and both nutrients at a common dose. Refer to Volume II for the full constituent matrices.]*
+
+The 2019 results provide the comparison (@tbl-tli2019).
+
+| TP / TN (t/yr) | 382 | 432 | 493 | 554 | 641 | 727 |
+|---|---|---|---|---|---|---|
+| 29.4 | **4.29** | 4.34 | 4.41 | 4.47 | 4.55 | 4.62 |
+| 35.4 | 4.38 | **4.44** | 4.50 | 4.58 | 4.67 | 4.75 |
+| 37.5 | 4.42 | 4.47 | 4.54 | 4.61 | 4.71 | 4.79 |
+| 39.7 | 4.45 | 4.51 | 4.57 | **4.65** | 4.74 | 4.83 |
+| 45.9 | 4.57 | 4.61 | 4.67 | 4.75 | 4.85 | 4.95 |
+| 52.2 | 4.73 | 4.75 | 4.80 | 4.87 | 4.97 | 5.08 |
+
+: TLI simulated by McBride et al. (2019, Table 7) without alum. Columns give external TN and rows give external TP in t/yr, excluding stormflow particulates. The minimum is 4.29 (382 t N, 29.4 t P), the target-labelled scenario 4.44 (432, 35.4) and the then-reference scenario 4.65 (554, 39.7). {#tbl-tli2019}
+
+At the then-reference loads of 554 t N and 39.7 t P/yr, TLI was 4.65. Reducing N to 432 t/yr or P to 35.4 t/yr reduced TLI by 0.14 and 0.07 units, respectively. The combined reduction of 0.21 units was equal to the sum of these changes at the precision reported.
+
+### Timing of the lake response
+
+*[Figure to add: Plot change in lake TP, chlorophyll-a and TLI4 relative to the paired reference run. Mark the change in management, the year the altered load reaches the lake and 2032. Where available, compare a step change at the lake boundary with the catchment-derived trajectory under identical dosing and weather.]*
+
+*[Distinguish a delay in delivery from the subsequent response of the lake. Report change by each assessment date and time to a specified fraction of the eventual response only where a stable end point is supported.]*
+
+### Climate change and management
+
+*[Figure to add: Show changes in stratification duration, low bottom-water oxygen, chlorophyll-a and TLI4 against the matched climate control. Separate direct meteorological effects from the combined response to meteorology and altered inflows. Retain individual climate model estimates.]*
+
+*[Figure to add: For each reporting period, plot absolute TLI4 against a vertical line at 4.2. Group scenarios by external load and order doses as in the load and dose table. Show the reference climate beside each future pathway, with a common axis. Report variation between climate models separately from parameter uncertainty.]*
+
+*[Identify which conclusions change with climate. Distinguish a long-term mean below 4.2 from the frequency of excursions above it. Report the number and denominator of simulations achieving the target without treating an unweighted ensemble as a probability sample.]*
+
+# Discussion
+
+## Model performance and suitability for management applications
+
+### Reproduction of thermal structure, oxygen and nutrient accumulation {.unnumbered}
+
+The timing, duration and depth of stratification, the rates of oxygen depletion and the accumulation of DRP and NH₄-N during individual events provide complementary measures of model performance.
+
+**Key references:** Burger et al. (2007a, 2008); Özkundakci et al. (2011); Hipsey et al. (2020); Ladwig et al. (2021); companion internal loading report.
+
+### Phytoplankton biomass and nutrient limitation {.unnumbered}
+
+The simulated seasonal succession of phytoplankton and relative importance of N, P, silica and light limitation can be examined using historical water quality, with N and P limitation informed by nutrient-enrichment bioassays.
+
+**Key references:** Burger et al. (2007b); Smith et al. (2016); Tempero (2022); companion monitoring data.
+
+### Performance under changing management and spatial limitations {.unnumbered}
+
+The assessment of predictions for changed load and dosing regimes should distinguish performance during the hold-out periods and the 2021–2022 TP excursion from performance during sustained dosing, taking account of the vertically resolved model's treatment of horizontal mixing and resuspension.
+
+**Key references:** Hipsey et al. (2020); Gibbs et al. (2016); McBride et al. (2019); Moore (2026).
+
+*[To write from the final evaluation: what the model can be used for and what it should not be used for. The technical discussion is in [Volume II, Chapter 9](report-volume-2.qmd#sec-discussion).]*
+
+## Contribution of alum dosing to historical improvements in water quality
+
+::: {.callout-warning}
+## Earlier calibration
+The modelled effects below come from the earlier one-stage calibration and will be revised with the final ensemble.
+:::
+
+### Historical contribution of alum to lake water quality {.unnumbered}
+
+The simulated no-alum counterfactual can be interpreted in relation to observed changes in stream DRP, lake TP, chlorophyll-a and nutrient retention, and the earlier indirect estimates of the effect of alum.
+
+**Key references:** Hamilton et al. (2015); McBride et al. (2019); Smith et al. (2016); Verburg & McBride (2022); companion internal loading report.
+
+Dosing explains most of the post-2006 improvement in lake TP and FRP. The modelled effect is a reduction of roughly 60% in TP, which is consistent with ERI 49's estimate that the TLI would be about 0.5 units higher without alum.
+
+McBride et al. (2019) inferred the alum effect indirectly: their pre-alum calibration, run through 2007–2017 without alum, over-predicted the lake, and reducing sediment release by about 50% reproduced the observed TLI. Here the effect is simulated explicitly, with in-stream binding, water-column binding and sediment capping represented separately. [TBC: compare the modelled reduction in internal P release with alum against their ~50%, and whether the two approaches agree on the TLI effect.]
+
+### Fate and phosphorus-binding capacity of stream-dosed alum {.unnumbered}
+
+The relative contribution of binding within the two streams, subsequent binding in the water column and retention within the sediments depends on the mass of reactive Al delivered, its P-binding capacity, pH and the fate of the floc.
+
+**Key references:** Pilgrim et al. (2007); Churchill et al. (2009); Özkundakci et al. (2014); Gibbs et al. (2016); Tempero & Davies-Calway (2021); Tempero (2026).
+
+Most of the dosed capacity is never used (field Al:P about 7:1, against 0.7:1 in jar tests). It ages and is buried, so about 1,170 t of aluminium has accumulated in the sediments since 2006. [Discuss the long-term implications, the aluminium toxicity thresholds at the lake's pH, and the end-of-dosing strategy.]
+
+### Response to reduced or interrupted alum dosing {.unnumbered}
+
+The observed and simulated changes in P concentrations following interruptions in dosing can be used to examine the persistence of the alum effect and distinguish historical absence of dosing from cessation after sustained treatment.
+
+**Key references:** Hamilton et al. (2015); Huser et al. (2016; direct lake treatments, not stream dosing); Moore (2026); companion internal loading report.
+
+A break in dosing shows up as rising internal loading within one to two summers. Puarenga dosing stopped again in May 2026, so the 2018–2020 sequence is directly relevant.
+
+## Influence of sediment assumptions on predicted lake responses
+
+### Changes in sediment nutrient release and oxygen demand {.unnumbered}
+
+The historical and contemporary observations of sediment DRP and NH₄-N release, oxygen demand, hypolimnetic nutrient accumulation and retention can be used to assess the plausibility of the potential sediment exchange rates in GLM-AED.
+
+**Key references:** Burger et al. (2007a, 2008); Özkundakci et al. (2011, 2012); Steinsberger et al. (2019); Carey et al. (2022); companion internal loading report.
+
+### Representation of sediment nutrient stores and exchange {.unnumbered}
+
+The effects of assumptions about fixed potential fluxes, empirical load-dependent adjustments and the turnover of active sediment N and P pools need to be distinguished when interpreting projected water quality under different external loads.
+
+**Key references:** Jensen et al. (2006); Katsev et al. (2006); Lewis et al. (2007); Özkundakci et al. (2012); Hanson et al. (2023); companion internal loading report.
+
+In the calibrations so far, the model has not reproduced the rise in lake TP that followed the 2018–2020 Puarenga pause. The sediment has no store of legacy phosphorus whose release grows when alum binding is lost. The model therefore probably understates the harm from stopping alum. The analysis is in [Volume II, Section 9.3](report-volume-2.qmd#sec-disc-sediment).
+
+*[To write: what this means for each management scenario.]*
+
+## External nutrient loads and achievement of the water quality target
+
+### Comparability of previous and revised load–response relationships {.unnumbered}
+
+Comparison with previous estimates of sustainable nutrient loads requires consistent accounting for stormflow particulate inputs, treatment status, nutrient forms, reference meteorology and sediment assumptions.
+
+**Key references:** Rutherford (2008); Hamilton et al. (2012, 2015); McBride et al. (2019); Verburg & McBride (2022); Abell & Hamilton (2013).
+
+### Relative effects of nitrogen and phosphorus management {.unnumbered}
+
+The responses to reductions in N alone, P alone and both nutrients can be interpreted in relation to observed seasonal and species-specific nutrient limitation, phytoplankton production and N fixation.
+
+**Key references:** Burger et al. (2007b, 2008); Smith et al. (2016); Tempero (2022); Schindler et al. (2008); Paerl et al. (2016).
+
+[TBC from the load scenarios.] Points to address:
+
+- whether 435 t N/yr and 37 t P/yr still achieve TLI 4.2 without alum;
+- which alternative N–P combinations would also achieve it;
+- how sensitive this is to wet-year loads, the storm component and the load uncertainty band;
+- how the results compare with ERI 128, where the lowest load scenario (382 t N/yr) gave TLI 4.29, the 36 scenarios spanned TLI 4.29–5.08, and only combined N and P reductions approached 4.2;
+- whether the target falls within the ensemble uncertainty for the strongest load reductions, as McBride et al. (2019) suggested.
+
+### TLI and its constituent variables {.unnumbered}
+
+The combinations of external N and P loads associated with TLI 4.2 should be examined alongside the individual TN, TP, chlorophyll-a and Secchi scores, including their interannual variability and sensitivity to alum dosing.
+
+**Key references:** Abell et al. (2020); McBride et al. (2019); Verburg & McBride (2022); Robertson et al. (2022; Green Lake regulatory modelling).
+
+Wet years exceed both targets (for example TN 814 t in 2023). The targets should therefore be framed as long-term averages, with the expected range of inter-annual variability stated.
+
+## Timing of water quality improvements
+
+### Catchment delivery and lake response times {.unnumbered}
+
+The timing of water quality improvements following changes in land management depends on the time taken for altered nutrient losses to reach the lake as well as the subsequent adjustment of lake water and sediment nutrient pools.
+
+**Key references:** Morgenstern et al. (2015); Jeppesen et al. (2005); Carleton & Lee (2023); companion catchment modelling report.
+
+Rising stream nitrate in groundwater-fed streams means nitrogen loads will keep rising for some time, even with land-use change.
+
+### Differing rates of recovery among water quality variables {.unnumbered}
+
+Recovery trajectories for TN, TP, chlorophyll-a, clarity and dissolved oxygen should be interpreted in relation to flushing, sediment P and organic matter turnover and the different pathways of N and P removal.
+
+**Key references:** Jeppesen et al. (2005, 2025); McCrackin et al. (2017); Rippey et al. (2021); Hanson et al. (2023).
+
+## Climate change and future nutrient management
+
+### Thermal structure, oxygen depletion and internal loading {.unnumbered}
+
+The effects of projected changes in air temperature, wind and stratification on oxygen depletion and sediment nutrient release need to be distinguished from the effects of nutrient management on oxygen demand.
+
+**Key references:** Hamilton et al. (2012); Trolle et al. (2011); Jane et al. (2021); Ladwig et al. (2021); Thompson et al. (2025); companion internal loading report.
+
+[TBC from the climate runs.] Warming lengthens and intensifies stratification, increasing anoxic days and internal P and N release. A warmer climate may therefore require lower external loads to reach the same TLI. Earlier modelling estimated a climate effect of about +0.13 TLI units (Hamilton et al. 2012), enough for the target not to be met even under the largest load reductions of ERI 128.
+
+Summer 2021/22 (record stratification, heatwave, internal P release) can be read as an analogue of future conditions.
+
+### Climate-mediated changes in catchment nutrient delivery {.unnumbered}
+
+The direct response of the lake to meteorological forcing can be compared with changes arising from streamflow, temperature, nutrient speciation and stormflow loads, including their consequences for the Al:P ratio.
+
+**Key references:** Abell & Hamilton (2013); Churchill et al. (2009); Environment Agency (2026); companion catchment modelling report.
+
+Climate change also alters load delivery (seasonal rainfall, extreme events, ENSO), not only in-lake processes. ERI 128 recommended modelling both; here the catchment side comes from the catchment model, applied as change factors to the PC10 inflows ([Volume II, Section 8.4](report-volume-2.qmd#sec-climate-scenarios)).
+
+### Interactions between climate and nutrient management {.unnumbered}
+
+The comparison of load and alum-dose combinations under reference and projected climates provides a basis for assessing changes in the nutrient reductions required to achieve TLI 4.2 and the frequency of poor-water-quality years.
+
+**Key references:** Hamilton et al. (2012); Nielsen et al. (2014); Rolighed et al. (2016); Environment Agency (2026).
+
+## Implications for the Lake Rotorua restoration programme
+
+### Catchment measures and dependence on continued alum dosing {.unnumbered}
+
+The relative magnitude and timing of improvements from catchment nutrient reductions and alum dosing can be compared across realised load combinations, including whether target attainment is sustained following reduced dosing.
+
+**Key references:** Rutherford (2008); Hamilton et al. (2015); McBride et al. (2019); Verburg & McBride (2022); BOPRC (2019) science review.
+
+The lake's phosphorus state depends on the continuity of dosing more than on the size of the external load.
+
+### Feasibility and consequences of alternative interventions {.unnumbered}
+
+The water quality simulations should be considered alongside the natural and anthropogenic origins of P loads, sediment Al accumulation, ecotoxicological evidence and the cultural and economic assessments of management alternatives.
+
+**Key references:** Tempero et al. (2015); Tempero (2015); Tempero (2026); BOPRC (2019) science review; companion PC10 assessments.
+
+*[To write: catchment measures and dosing compared. Refer to the cultural review and the other PC10 assessments rather than drawing conclusions on their behalf.]*
+
+## Remaining uncertainties and future modelling requirements
+
+### Parameter, forcing and structural uncertainty {.unnumbered}
+
+The spread among calibrated parameter sets needs to be considered separately from uncertainty in historical and projected catchment loads, meteorological forcing and alternative formulations of sediment exchange, alum chemistry and phytoplankton dynamics.
+
+**Key references:** Gal et al. (2014); Trolle et al. (2014); Hipsey et al. (2020); Nielsen et al. (2014).
+
+Sources of uncertainty:
+
+- parameter uncertainty (the ensemble range);
+- catchment load uncertainty (the lower and upper PC10 sets, the storm component, the flood-day particulate-P adjustment);
+- model structure (fixed sediment fluxes, no pH);
+- climate projection spread (GCM and SSP) and natural variability (weather sequence).
+
+### Model development and monitoring priorities {.unnumbered}
+
+Remaining model limitations and opportunities for further observations should be prioritised according to their effect on conclusions about sustainable external loads, alum requirement and the timing of water quality improvements.
+
+**Key references:** Hipsey et al. (2020); McBride et al. (2019); BOPRC (2019) science review; 2022 science review [confirm citation]; companion internal loading report.
+
+Priorities for model development are in [Volume II, Section 9.8](report-volume-2.qmd#sec-priorities).
+
+*[To write: what would trigger a model revision, and the monitoring needed to test the predictions.]*
+
+# Conclusions
+
+*[Complete after the reporting ensemble and scenario comparisons have been reviewed. For each objective give the principal quantitative finding and the qualification that most affects its interpretation.]*
+
+## Historical model performance {.unnumbered}
+
+*[Which observed changes in Lake Rotorua are reproduced, and what confidence can be placed in predictions of oxygen depletion, nutrient recycling and phytoplankton biomass?]*
+
+## Alum dosing {.unnumbered}
+
+*[Quantify the contribution of dosing to the historical improvement in TP, chlorophyll-a and TLI. Distinguish historical absence of treatment from cessation after years of dosing.]*
+
+## External nutrient loads {.unnumbered}
+
+*[State whether the nominal load combination achieves the target under each dosing regime. Identify alternative combinations supported by the model and the corresponding ecological response.]*
+
+## Internal loading and response time {.unnumbered}
+
+*[Identify how much of the predicted improvement depends on the sediment response. Give the timescale of adjustment where it can be estimated and the implications for assessing progress by 2032.]*
+
+## Climate change {.unnumbered}
+
+*[Summarise the magnitude and timing of direct lake and catchment-mediated effects and their implications for the effectiveness of nutrient management.]*
+
+## Confidence in the management conclusions {.unnumbered}
+
+*[Identify which conclusions are supported across the tested assumptions and which remain conditional. State the implications for restoration priorities without extending the findings beyond the comparisons undertaken.]*
+
+# Acknowledgements {.unnumbered}
+
+*[Confirm authorship, contributions to model development and calibration, provision of monitoring data and catchment loads, support from BOPRC and the contribution of the independent reviewer.]*
+
+# References {.unnumbered}
+
+Abell, J. M., & Hamilton, D. P. (2013). Bioavailability of phosphorus transported during storm flow to a eutrophic, polymictic lake. New Zealand Journal of Marine and Freshwater Research, 47, 481–489. https://doi.org/10.1080/00288330.2013.792851
+
+Abell, J. M., van Dam-Bates, P., Özkundakci, D., & Hamilton, D. P. (2020). Reference and current Trophic Level Index of New Zealand lakes: benchmarks to inform lake management and assessment. New Zealand Journal of Marine and Freshwater Research, 54, 636–657. https://doi.org/10.1080/00288330.2020.1726974
+
+Bay of Plenty Regional Council (2019). Lake Rotorua Science Review Summary Report and technical modules. https://www.boprc.govt.nz/your-council/plans-and-policies/plans/regional-plans/regional-natural-resources-plan/lake-rotorua-nutrient-management-plan-change-10/
+
+Bay of Plenty Regional Council. 2026. BOPRC Plan Change 10 Science Review. Terms of Reference, 2027. Version 2, 13 August 2026.
+
+Burger, D. F., Hamilton, D. P., & Pilditch, C. A. (2008). Modelling the relative importance of internal and external nutrient loads on water column nutrient concentrations and phytoplankton biomass in a shallow polymictic lake. Ecological Modelling, 211, 411–423. https://doi.org/10.1016/j.ecolmodel.2007.09.028
+
+Burger, D. F., Hamilton, D. P., Hall, J. A., & Ryan, E. F. (2007b). Phytoplankton nutrient limitation in a polymictic eutrophic lake: community versus species-specific responses. Fundamental and Applied Limnology, 169, 57–68. https://doi.org/10.1127/1863-9135/2007/0169-0057
+
+Burger, D. F., Hamilton, D. P., Pilditch, C. A., & Gibbs, M. M. (2007a). Benthic nutrient fluxes in a eutrophic, polymictic lake. Hydrobiologia, 584, 13–25. https://doi.org/10.1007/s10750-007-0582-0
+
+Carey, C. C., Hanson, P. C., Thomas, R. Q., Gerling, A. B., Hounshell, A. G., Lewis, A. S. L., Lofton, M. E., McClure, R. P., Wander, H. L., Woelmer, W. M., Niederlehner, B. R., & Schreiber, M. E. (2022). Anoxia decreases the magnitude of the carbon, nitrogen, and phosphorus sink in freshwaters. Global Change Biology, 28, 4861–4881. https://doi.org/10.1111/gcb.16228
+
+Carleton, J. N., & Lee, S. S. (2023). Modeling lake recovery lag times following influent phosphorus loading reduction. Environmental Modelling & Software, 105642. https://doi.org/10.1016/j.envsoft.2023.105642
+
+Churchill, J. J., Beutel, M. W., & Burgoon, P. S. (2009). Evaluation of optimal dose and mixing regime for alum treatment of Matthiesen Creek inflow to Jameson Lake, Washington. Lake and Reservoir Management, 25, 102–110. https://doi.org/10.1080/07438140802714510
+
+Environment Agency (2026). Nutrient futures for Windermere. Environment Agency, Bristol. https://www.gov.uk/government/publications/nutrient-futures-for-windermere
+
+Gal, G., Makler-Pick, V., & Shachar, N. (2014). Dealing with uncertainty in ecosystem model scenarios: Application of the single-model ensemble approach. Environmental Modelling & Software, 61, 360–370. https://doi.org/10.1016/j.envsoft.2014.05.015
+
+Gibbs, M., Abell, J., & Hamilton, D. (2016). Wind forced circulation and sediment disturbance in a temperate lake. New Zealand Journal of Marine and Freshwater Research, 50. https://doi.org/10.1080/00288330.2015.1116998
+
+Hamilton DP, Özkundakci D, McBride CG, Ye W, Luo L, Silvester W, White P. 2012. Predicting the effects of nutrient loads, management regimes and climate change on water quality of Lake Rotorua. ERI Report 005. Environmental Research Institute, The University of Waikato, Hamilton.
+
+Hamilton, D. P., McBride, C. G., & Jones, H. F. E. (2015). Assessing the effects of alum dosing of two inflows to Lake Rotorua against external nutrient load reductions: Model simulations for 2001–2012. Environmental Research Institute, University of Waikato. https://www.rotorualakes.co.nz/vdb/document/1034
+
+Hanson, P. C., Ladwig, R., Buelo, C., Albright, E. A., Delany, A. D., & Carey, C. C. (2023). Legacy phosphorus and ecosystem memory control future water quality in a eutrophic lake. Journal of Geophysical Research: Biogeosciences, 128, e2023JG007620. https://doi.org/10.1029/2023JG007620
+
+Hipsey, M. R., Gal, G., Arhonditsis, G. B., Carey, C. C., Elliott, J. A., Frassl, M. A., Janse, J. H., de Mora, L., & Robson, B. J. (2020). A system of metrics for the assessment and improvement of aquatic ecosystem models. Environmental Modelling & Software, 128, 104697. https://doi.org/10.1016/j.envsoft.2020.104697
+
+Huser, B. J., Egemose, S., Harper, H., Hupfer, M., Jensen, H., Pilgrim, K. M., Reitzel, K., Rydin, E., & Futter, M. (2016). Longevity and effectiveness of aluminum addition to reduce sediment phosphorus release and restore lake water quality. Water Research, 97, 122–132. https://doi.org/10.1016/j.watres.2015.06.051
+
+Jane, S. F., et al. (2021). Widespread deoxygenation of temperate lakes. Nature, 594, 66–70. https://doi.org/10.1038/s41586-021-03550-y
+
+Jensen, J. P., Pedersen, A. R., Jeppesen, E., & Søndergaard, M. (2006). An empirical model describing the seasonal dynamics of phosphorus in 16 shallow eutrophic lakes after external loading reduction. Limnology and Oceanography, 51, 791–800. https://doi.org/10.4319/lo.2006.51.1_part_2.0791
+
+Jeppesen, E., et al. (2005). Lake responses to reduced nutrient loading – an analysis of contemporary long-term data from 35 case studies. Freshwater Biology, 50, 1747–1771. https://doi.org/10.1111/j.1365-2427.2005.01415.x
+
+Jeppesen, E., Sørensen, P. B., Johansson, L. S., Søndergaard, M., Lauridsen, T. L., Nielsen, A., & Mejlhede, P. (2025). Recovery of lakes from eutrophication: Changes in nitrogen retention capacity and the role of nitrogen legacy in 10 Danish lakes studied over 30 years. Hydrobiologia, 852, 377–387. https://doi.org/10.1007/s10750-024-05478-6
+
+Katsev, S., Tsandev, I., L'Heureux, I., & Rancourt, D. G. (2006). Factors controlling long-term phosphorus efflux from lake sediments: Exploratory reactive-transport modeling. Chemical Geology, 234, 127–147. https://doi.org/10.1016/j.chemgeo.2006.05.001
+
+Ladwig, R., Hanson, P. C., Dugan, H. A., Carey, C. C., Zhang, Y., Shu, L., Duffy, C. J., & Cobourn, K. M. (2021). Lake thermal structure drives interannual variability in summer anoxia dynamics in a eutrophic lake over 37 years. Hydrology and Earth System Sciences, 25, 1009–1032. https://doi.org/10.5194/hess-25-1009-2021
+
+Lewis, G. N., Auer, M. T., Xiang, X., & Penn, M. R. (2007). Modeling phosphorus flux in the sediments of Onondaga Lake: Insights on the timing of lake response and recovery. Ecological Modelling, 209, 121–135. https://doi.org/10.1016/j.ecolmodel.2007.06.015
+
+McBride, C. G. (2026). Long-term nutrient loads, retention and water quality for Lake Rotorua: 1965 to 2026. Limnotrack for Bay of Plenty Regional Council.
+
+McBride CG, Allan MG, Hamilton DP. 2019. Assessing the effects of nutrient load reductions to Lake Rotorua. Model simulations for 2001–2015. Environmental Research Institute, The University of Waikato, Hamilton. Lake Rotorua Science Review, Module 6. [Verify final publication details. The February 2019 BOPRC copy is numbered 124, whereas the modelling documentation cites 128.]
+
+McCrackin, M. L., Jones, H. P., Jones, P. C., & Moreno-Mateos, D. (2017). Recovery of lakes and coastal marine ecosystems from eutrophication: A global meta-analysis. Limnology and Oceanography, 62, 507–518. https://doi.org/10.1002/lno.10441
+
+Moore T. 2026. Rotorua Lake Modelling – PC10 Support. Project documentation archived 18 December 2026. https://tadhg-moore.github.io/rotorua-pc10/
+
+Morgenstern, U., Daughney, C. J., Leonard, G., Gordon, D., Donath, F. M., & Reeves, R. (2015). Using groundwater age and hydrochemistry to understand sources and dynamics of nutrient contamination through the catchment into Lake Rotorua, New Zealand. Hydrology and Earth System Sciences, 19, 803–822. https://doi.org/10.5194/hess-19-803-2015
+
+Nielsen, A., Trolle, D., Bjerring, R., Søndergaard, M., Olesen, J. E., Janse, J. H., Mooij, W. M., & Jeppesen, E. (2014). Effects of climate and nutrient load on the water quality of shallow lakes assessed through ensemble runs by PCLake. Ecological Applications, 24, 1926–1944. https://doi.org/10.1890/13-0790.1
+
+Özkundakci, D., Hamilton, D. P., & Gibbs, M. M. (2011). Hypolimnetic phosphorus and nitrogen dynamics in a small, eutrophic lake with a seasonally anoxic hypolimnion. Hydrobiologia, 661, 5–20. https://doi.org/10.1007/s10750-010-0358-9
+
+Özkundakci, D., McBride, C. G., & Hamilton, D. P. (2012). Parameterisation of sediment geochemistry for simulating water quality responses to long-term catchment and climate changes in polymictic, eutrophic Lake Rotorua, New Zealand. WIT Transactions on Ecology and the Environment, 164, 171–182. https://doi.org/10.2495/WP120151
+
+Özkundakci, D., Pearson, L., McBride, C. G., & Hamilton, D. P. (2014). Lake Rotorua sediment survey (ERI Report No. 41). Environmental Research Institute, University of Waikato. https://hdl.handle.net/10289/12460
+
+Paerl, H. W., Scott, J. T., McCarthy, M. J., Newell, S. E., Gardner, W. S., Havens, K. E., Hoffman, D. K., Wilhelm, S. W., & Wurtsbaugh, W. A. (2016). It takes two to tango: When and where dual nutrient (N & P) reductions are needed to protect lakes and downstream ecosystems. Environmental Science & Technology, 50, 10805–10813. https://doi.org/10.1021/acs.est.6b02575
+
+Pilgrim, K. M., Huser, B. J., & Brezonik, P. L. (2007). A method for comparative evaluation of whole-lake and inflow alum treatment. Water Research, 41, 1215–1224. https://doi.org/10.1016/j.watres.2006.12.025
+
+Rippey, B., Campbell, J., McElarney, Y., Thompson, J., & Gallagher, M. (2021). Timescale of reduction of long-term phosphorus release from sediment in lakes. Water Research, 200, 117283. https://doi.org/10.1016/j.watres.2021.117283
+
+Robertson, D. M., Siebers, B. J., Ladwig, R., Hamilton, D. P., Reneau, P. C., McDonald, C. P., Prellwitz, S., & Lathrop, R. C. (2022). Response of Green Lake, Wisconsin, to changes in phosphorus loading, with special emphasis on near-surface total phosphorus concentrations and metalimnetic dissolved oxygen minima. U.S. Geological Survey Scientific Investigations Report 2022–5003. https://doi.org/10.3133/sir20225003
+
+Rolighed, J., Jeppesen, E., Søndergaard, M., Bjerring, R., Janse, J. H., Mooij, W. M., & Trolle, D. (2016). Climate change will make recovery from eutrophication more difficult in shallow Danish Lake Søbygaard. Water, 8, 459. https://doi.org/10.3390/w8100459
+
+Rutherford, K. (2008). Nutrient load targets for Lake Rotorua – a revisit. NIWA Client Report HAM2008-080. https://webstatic.niwa.co.nz/library/HAM2008-080.pdf
+
+Schindler, D. W., et al. (2008). Eutrophication of lakes cannot be controlled by reducing nitrogen input: Results of a 37-year whole-ecosystem experiment. Proceedings of the National Academy of Sciences, 105, 11254–11258. https://doi.org/10.1073/pnas.0805108105
+
+Smith, V. H., Wood, S. A., McBride, C. G., Atalah, J., Hamilton, D. P., & Abell, J. (2016). Phosphorus and nitrogen loading restraints are essential for successful eutrophication control of Lake Rotorua, New Zealand. Inland Waters, 6, 273–283. https://doi.org/10.5268/IW-6.2.998
+
+Steinsberger, T., Müller, B., Gerber, C., Shafei, B., & Schmid, M. (2019). Modeling sediment oxygen demand in a highly productive lake under various trophic scenarios. PLOS ONE, 14, e0222318. https://doi.org/10.1371/journal.pone.0222318
+
+Tempero, G. W. (2015). Ecotoxicological review of alum applications to the Rotorua lakes. ERI Report 52, University of Waikato. https://www.rotorualakes.co.nz/vdb/document/1283
+
+Tempero, G. W. (2022). Phytoplankton nutrient limitation in Lake Rotorua. Environmental Research Institute Report No. 157. University of Waikato, Hamilton, New Zealand. https://doi.org/10.15663/ERI.Report.157
+
+Tempero, G. W. (2026). Sediment aluminium content of lakes Rotorua and Rotoehu: 2024 monitoring survey (ERI Report 178). Environmental Research Institute, The University of Waikato. https://hdl.handle.net/10289/18379
+
+Tempero, G. W., & Davies-Calway, C. (2021). Sediment aluminium content of lakes Rotorua and Rotoehu: 2020 monitoring survey (ERI Report 151). Environmental Research Institute, The University of Waikato. https://doi.org/10.15663/ERI.Report.151
+
+Tempero, G. W., McBride, C. G., Abell, J. M., & Hamilton, D. P. (2015). Anthropogenic phosphorus loads to Lake Rotorua. ERI Report 66, University of Waikato. https://hdl.handle.net/10289/12478
+
+Thompson, J., McElarney, Y., Rippey, B., Douglas, R., Walker, B., & Prentice, S. (2025). Climate factors increasing in importance for internal P dynamics in a large eutrophic lake. Science of the Total Environment, 179911. https://doi.org/10.1016/j.scitotenv.2025.179911
+
+Trolle, D., Elliott, J. A., & Mooij, W. M. (2014). Advancing projections of phytoplankton responses to climate change through ensemble modelling. Environmental Modelling & Software, 61, 371–379. https://doi.org/10.1016/j.envsoft.2014.01.032
+
+Trolle, D., Hamilton, D. P., Pilditch, C. A., Duggan, I. C., & Jeppesen, E. (2011). Predicting the effects of climate change on trophic status of three morphologically varying lakes: Implications for lake restoration and management. Environmental Modelling & Software, 26, 354–370. https://doi.org/10.1016/j.envsoft.2010.08.009
+
+Verburg, P., & McBride, C. (2022). Lake nutrient mass balance modelling to determine nutrient loads required to achieve target attribute states (NIWA Client Report No. 2022201HN). National Institute of Water & Atmospheric Research. https://atlas.boprc.govt.nz/api/v1/edms/document/A4309998/content
+
+*[Complete citations for the 2022 review, operative PC10 provisions, companion 2027 technical reports, original GLM and AED references, TLI methodology, calibration and uncertainty methods, climate projections and Ministry for the Environment environmental modelling guidance. Check the final reference style and citation suffixes.]*
+
+*[Cited in the text but not in the drafts' reference lists: Sanila (MSc thesis, 2026). ERI report 49 also needs a full citation.]*

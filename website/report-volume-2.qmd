@@ -1,0 +1,1254 @@
+---
+title: "Lake Rotorua model development, calibration and evaluation"
+subtitle: "Volume II. 2027 Lake Rotorua Plan Change 10 Science Review (working draft)"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    df-print: kable
+  docx:
+    toc: false
+    number-sections: true
+    reference-doc: report-template.docx
+    filters:
+      - docx-tables.lua
+    execute:
+      echo: false
+---
+
+<!--
+Drafting notes
+- Split from report.qmd on 23 Dec 2026, following _report-outline.qmd. Volume I is report-volume-1.qmd.
+- Text from the 18 Dec 2026 Word draft was merged in on 23 Dec 2026. Where the two disagreed, the current configuration was used.
+- Section numbers match the outline and the 18 Dec 2026 Word drafts. Do not add or remove headings without checking them.
+- Numbers are static text, taken from the website pages named in the `src:` comments.
+- Configuration (Chapter 3) updated on 23 Dec 2026 from calibration-rebuild-history.qmd and figures/calib_status/model_files/.
+- [TBC] marks missing values. *[To write: ...]* marks sections with no text yet.
+-->
+
+::: {.callout-note}
+## Working draft
+This volume documents the lake model. The scenarios and what they mean for Plan Change 10 are in [Volume I](report-volume-1.qmd). Text in square brackets is still to be written. The calibration is in progress, so Chapters 5 and 6 are incomplete.
+:::
+
+# Report details {.unnumbered}
+
+**Prepared for:** Bay of Plenty Regional Council. **ERI report number:** [to be assigned]. ISSN 2463-6029 (print), 2350-3432 (online).
+
+**Suggested citation:** [Authors]. [Year]. Lake Rotorua model development, calibration and evaluation. Volume II. 2027 Lake Rotorua Plan Change 10 Science Review. ERI Report [number]. Environmental Research Institute, The University of Waikato, Hamilton, New Zealand.
+
+**Status:** Working draft for discussion within the modelling team. Text in square brackets identifies the material to be covered, rather than completed report text. Calibration, model selection and scenario simulations are still in progress. Confirm the final model configuration, results, references and credits before release.
+
+**Disclaimer:** The information and opinions provided in the Report have been prepared for the Client and its specified purposes. Accordingly, any person other than the Client uses the information and opinions in this report entirely at their own risk. The Report has been provided in good faith and on the basis that reasonable endeavours have been made to be accurate and not misleading and to exercise reasonable care, skill and judgment in providing such information and opinions.
+
+Neither The University of Waikato nor any of its employees, officers, contractors, agents or other persons acting on its behalf or under its control accept any responsibility or liability to third parties in respect of any information or opinions provided in this report.
+
+*[Confirm authors and affiliations, cover photograph credit, reviewer and approval for release.]*
+
+# Executive summary {.unnumbered}
+
+*[Summarise the purpose and scope of the technical report, distinguishing the documentation of model development, calibration and evaluation from assessment of management outcomes in Volume I.]*
+
+*[Describe the principal input datasets, the model configuration, development and verification of the alum module, sensitivity analysis, calibration and assessment of the reporting model.]*
+
+*[Complete with the principal technical findings, limitations and implications for the scenario simulations once calibration and the reporting ensemble are agreed.]*
+
+# Introduction
+
+## Purpose and scope of the technical report
+
+This volume documents the development, calibration and evaluation of the lake model, and the design of the scenarios. Management outcomes are in [Volume I](report-volume-1.qmd). The catchment modelling and the internal loading study are reported separately.
+
+*[Still to cover: relationship between Volumes I and II, the requirements of the PC10 science review and the supporting catchment modelling and internal loading investigations. Volume II documents the development, evaluation and application of the lake model; management outcomes are presented in Volume I.]*
+
+## Previous modelling of Lake Rotorua
+
+Earlier lake modelling is summarised in [Volume I, Section 1.3](report-volume-1.qmd#previous-modelling-of-lake-rotorua).
+
+- **Progress against the ERI 128 recommendations.** McBride et al. (2019) set five priorities for the next round of Rotorua modelling:
+  - *climate change effects*: addressed for in-lake processes (CMIP6 transient runs); load delivery through the catchment model's change factors (@sec-climate-scenarios);
+  - *ensemble of models with different internal-load representations*: partly addressed. This work uses a parameter ensemble of one model (GLM-AED), not several models. They singled out dynamic sediment models and called Rotorua an ideal test case, and the dosing-pause misfit found here supports that;
+  - *food web*: zooplankton was tested but is switched off (@sec-bgc), and macrophytes and higher trophic levels are not. Macrophytes may matter in Rotorua, where much of the bed lies in the euphotic zone;
+  - *uncertainty analysis*: addressed through ensemble calibration (PEST++) and Morris screening, and to be carried through to the scenarios as TLI distributions;
+  - *coupled catchment–lake modelling* (for example SWAT, or a daily ROTAN with P and sediment): outside the scope of this work, in which catchment loads enter only through the PC10 2026 sets.
+
+*[Still to cover: briefly describe the previous DYRESM-CAEDYM applications, their treatment of alum dosing and internal nutrient loading, and the recommendations for further model development made by McBride et al. (2019).]*
+
+## Modelling objectives
+
+*[To write: specify the requirements of the updated lake model in terms of its representation of intermittent stratification, nutrient cycling, phytoplankton dynamics, alum dosing and responses to changing external loads and climate.]*
+
+*[Also cover why GLM-AED was chosen, and which alternatives were considered.]*
+
+## Modelling framework and workflow
+
+*[To write: overview of GLM-AED, AEME, the integration of catchment model outputs with lake model inputs, sensitivity analysis and calibration, and the production of scenario simulations. Include a schematic of the workflow. Source: [Research overview](research-overview.qmd).]*
+
+*[Also include a conceptual model of the lake showing key processes, assumptions and boundaries.]*
+
+## Acceptance criteria and intended use {#sec-acceptance}
+
+*\[Decision needed: what the model must reproduce before it is used for each type of scenario. Agree these before the final results are scored. The targets themselves are in @sec-eval-framework.\]*
+
+**Project pages for this chapter:** [Research overview](research-overview.qmd); [Project workflow](index.qmd); [GLM configuration](rotorua-glm-config_v4.qmd); [Project presentations](presentations.qmd).
+
+# Data sources and preparation of model inputs
+
+## Lake bathymetry and hypsography
+
+*[To write: description of the recent GNS bathymetric survey, derivation of area–depth–volume relationships and preparation of the hypsographic inputs. Sensitivity to truncation of the deep hole is addressed in Section 3.2. Source: [Hypsograph sensitivity](hypsograph-sensitivity.qmd).]*
+
+## Lake water quality monitoring {#sec-wq-monitoring}
+
+<!-- src: lake-water-quality-synthesis.qmd §data quality, TP correction -->
+
+Two changes in laboratory method affect the long-term record. The flow-injection TP method used by BOPRC from August 2010 to September 2018, and again in July–September 2019, had an additive interference from silica and arsenic. BOPRC's correction is TP~corr~ = 0.9767 × TP~old~ − 1.47 mg/m³, but BOPRC applied it only from July 2015, which left a step of about 2 mg/m³ in the record. In this work the correction is applied to the whole affected period, which lowers 2011–14 TP by about 1.8–1.9 mg/m³; there is no equivalent correction for DRP. From November 2009, TN analysis changed to direct persulphate digestion, which reads about 50 mg/m³ lower than the earlier method and should be considered when interpreting the 2009 TN step.
+
+*[Still to cover: historical and contemporary monitoring records, sampling depths, analytical methods, detection limits, data coverage and corrections to TP measurements associated with changes in laboratory analytical methods. Source: [Lake water quality synthesis](lake-water-quality-synthesis.qmd).]*
+
+## High-frequency lake observations
+
+Stratification was computed from the buoy temperature chain using the density-difference criterion (Δρ > 0.2 kg/m³), and anoxia was taken as bottom DO below 2 g/m³.
+
+*[Still to cover: buoy temperature and oxygen profiles, CTD measurements, meteorological observations and derivation of stratification, mixing and oxygen depletion metrics. Distinguish continuous records from discrete profiles.]*
+
+## Phytoplankton and light measurements
+
+*[To write: phytoplankton composition and seasonal succession, chlorophyll-a, Secchi depth, PAR profiles, vertical light attenuation, suspended solids and turbidity. Source: [Light data](light-data.qmd).]*
+
+*[Phytoplankton counts cover 31 dates, 2003–2011.]*
+
+## Meteorological forcing
+
+The lake TP record was corrected as described above, and unit errors in buoy wind speed and relative humidity were fixed. Five sources of meteorological forcing were compared. ERA5-Land wind is about 53% lower than wind measured at the buoy, so ERA5-Land was bias-corrected against the buoy and MetService records, using empirical quantile mapping and a scaling step for rainfall, to give a consistent hourly forcing for 1976–2025.
+
+Rain falling on the lake is taken from VCSN (see @sec-lake-rain).
+
+*[Still to cover: comparison of available meteorological datasets, identification of measurement and unit inconsistencies, comparison with independent rainfall gauges, bias correction of ERA5-Land and preparation of hourly forcing. Document the tests of alternative forcing datasets and their consequences for model performance. Source: [Meteorological forcing comparison](met-source-comparison.qmd).]*
+
+## Inflows and external nutrient loads
+
+<!-- src: rotorua-inflows-alum.qmd; pc10-loads-2026.qmd; lake-water-quality-synthesis.qmd (inflow sections); enso-lake-rotorua.qmd -->
+
+### Water balance and inflow reconstruction
+
+Inflow shares are in [Volume I, Section 2.1](report-volume-1.qmd#lake-and-catchment-characteristics).
+
+*[To write: gauged and ungauged inflows, groundwater contributions, geothermal inflow and historical wastewater discharge.]*
+
+### Historical and updated PC10 nutrient loads
+
+The model's inflow loads are the PC10 2026 load sets (McBride 2026), which extend the earlier daily water and nutrient balance (ERI 123, 1964–2017) to 1 July 1959 – 30 June 2026. Daily stream flows (gauged, or gap-filled by regression or LOESS) are closed against the Ōhau outflow, lake-level change, evaporation and rainfall, with airport rainfall scaled by 1.19 to represent rain on the lake. The residual is split into ungauged slow flow (30%) and quick flow (70%). Baseflow concentrations are interpolated from monthly BOPRC samples, and stormflow particulate concentrations come from regressions against discharge. The sets are provided with and without in-stream alum removal (alum/noalum), with and without the stormflow particulate component (storm/nostorm), and as central, lower and upper estimates, giving 12 sets in all. The model uses the noalum sets, because in-stream alum removal is handled inside the model (see @sec-alum-module), whereas the nostorm sets are the basis of the PC10 targets. The stormflow component adds about 14 t N/yr and 4.0 t P/yr over 2007–2026. Compared with the previous inflow file, TP in the new sets is about 19% lower, and ungauged slow flow is lower (20.2 vs 29.6 Mm³/yr).
+
+Annual loads are shown in [Volume I, Section 2.2](report-volume-1.qmd#external-nutrient-loads).
+
+*[Still to cover: comparison of earlier nutrient loading estimates with the 2026 PC10 datasets, including extension of the record, revisions to individual stream loads and contributions of storm events. Source: [2026 PC10 loads](pc10-loads-2026.qmd).]*
+
+### Nutrient speciation
+
+*[To write: conversion of measured and reconstructed nutrient concentrations into GLM-AED state variables, including dissolved inorganic and organic nutrient forms and particulate material. Source: [Calibration history](calibration-rebuild-history.qmd).]*
+
+*[Include measured stream silica.]*
+
+### Reconstruction of inflow phosphorus concentrations without alum
+
+The Utuhina monitoring site is downstream of the dosing plant, whereas the Puarenga site is upstream. Untreated concentrations therefore need to be reconstructed differently for the two streams.
+
+*[Still to cover: treatment of monitoring data collected upstream and downstream of dosing plants and derivation of internally consistent treated and untreated inflow series. Source: [Inflows and alum](rotorua-inflows-alum.qmd).]*
+
+### Uncertainty in external nutrient loads
+
+*[To write: lower, central and upper load estimates, inclusion or exclusion of stormflow-derived particulate P, flood-day particulate P sensitivity and implications of these assumptions for model inputs. Distinguish the PC10 accounting basis from the inputs to GLM-AED. Source: [2026 PC10 loads](pc10-loads-2026.qmd).]*
+
+### Rain and atmospheric deposition on the lake {#sec-lake-rain}
+
+Rain on the lake is taken from VCSN and enters the model as an additional inflow. It carries wet and dry deposition from the PC10 loads, about 29 t N and 2 t P a year.
+
+## Ōhau Channel outflow
+
+The weir as represented in the model is described in @sec-hydro.
+
+*[To write: physical configuration and operation of the weir, observed lake level–discharge relationships, derivation of an equivalent weir representation in GLM and outlet water quality observations. Source: [Ōhau weir](ohau-weir-glm-setup.qmd), [Ōhau water quality](ohau-channel-water-quality.qmd).]*
+
+## Alum dosing records {#sec-dose-records}
+
+Dosing has totalled about 1,170 t Al from June 2006 to July 2026 (@tbl-alum). This agrees with the published cumulative totals of 993 t to the end of 2023 (ERI 178) and 1,071 t to the end of 2024. Annual dosing peaked at 101 t Al in 2011/12, and was 96 t Al in 2022/23 ([Volume I, Section 2.3](report-volume-1.qmd#nutrient-management) shows the daily record).
+
+| Year (Jul–Jun) | Utuhina (t Al) | Puarenga (t Al) | Total (t Al) | Cumulative (t Al) |
+|---|---:|---:|---:|---:|
+| 2006/07 | 35.4 | 0.0 | 35.4 | 37.6 |
+| 2007/08 | 29.7 | 0.0 | 29.7 | 67.3 |
+| 2008/09 | 22.5 | 0.0 | 22.5 | 89.9 |
+| 2009/10 | 27.4 | 1.0 | 28.3 | 118.2 |
+| 2010/11 | 37.5 | 50.2 | 87.7 | 205.9 |
+| 2011/12 | 25.8 | 74.7 | 100.6 | 306.5 |
+| 2012/13 | 12.7 | 51.5 | 64.2 | 370.7 |
+| 2013/14 | 24.9 | 42.0 | 66.9 | 437.6 |
+| 2014/15 | 19.2 | 41.9 | 61.1 | 498.6 |
+| 2015/16 | 24.9 | 49.9 | 74.9 | 573.5 |
+| 2016/17 | 20.9 | 43.0 | 63.9 | 637.4 |
+| 2017/18 | 21.2 | 43.9 | 65.1 | 702.5 |
+| 2018/19 | 25.6 | 6.5 | 32.1 | 734.6 |
+| 2019/20 | 26.3 | 0.0 | 26.3 | 760.8 |
+| 2020/21 | 19.7 | 19.9 | 39.7 | 800.5 |
+| 2021/22 | 18.1 | 39.3 | 57.3 | 857.8 |
+| 2022/23 | 31.9 | 63.8 | 95.7 | 953.5 |
+| 2023/24 | 37.8 | 43.1 | 80.9 | 1034.4 |
+| 2024/25 | 23.4 | 43.1 | 66.5 | 1100.9 |
+| 2025/26 | 25.2 | 41.8 | 67.0 | 1167.9 |
+
+: Annual aluminium dosed at the two stream plants. Sources: BOPRC daily dose records (2006–Feb 2026, kg Al) and the 2022–2026 dose-rate workbook (L alum/d, converted at 4.263% Al and 1.323 kg/L) from March 2026. Over their overlap the two sources agree within 0.2%. The cumulative total includes 2.2 t dosed in June 2006 and 3.2 t in July 2026. {#tbl-alum}
+
+*[Still to cover: historical daily, seasonal and annual dosing rates, interruptions in dosing, conversion of product volumes to aluminium loads and reconciliation of the different dosing records. Source: [Alum dosing data](alum-dosing-data.qmd).]*
+
+## Sediment nutrient flux measurements
+
+*[To write: historical and contemporary chamber measurements, spatial distribution of sampling sites relative to the model sediment zones and derivation of observational constraints for nutrient fluxes and oxygen demand. Refer to the companion internal loading report for the full analysis. Source: [Sediment flux data](sediment-flux-data.qmd), [Burger et al. (2007) fluxes](burger-2007-benthic-fluxes.qmd).]*
+
+*[The 2026 chamber measurements are unpublished: give summaries only, cited as Campbell (pers. comm., 2026).]*
+
+## Data availability and quality assurance {#sec-data-qa}
+
+<!-- src: data.qmd; lake-water-quality-synthesis.qmd §data; met-source-comparison.qmd; light-data.qmd; ph-data.qmd; ohau-channel-water-quality.qmd -->
+
+The model forcing, boundary conditions and calibration targets come from the datasets in @tbl-data. @fig-obs-periods shows the lake observations against the calibration periods.
+
+| Dataset | Source | Period | Use |
+|---|---|---|---|
+| Lake chemistry (TP, DRP, TN, NH₄, NOx, chl-a, Si): Sites 2 and 5; integrated 0–6 m (INT), hypolimnion 15/18 m (HYP), 1 m above bed (BOT) | BOPRC | 1989–Jun 2026 | Calibration targets, TLI |
+| CTD temperature and DO profiles | BOPRC | [TBC] | Calibration targets |
+| Monitoring buoy (temperature chain, DO, chl-a fluorescence, met) | Old BOPRC buoy; LERNZmp profiling buoy | 2007–2022; 2022– | Stratification, anoxia, wind |
+| pH (buoy) | BOPRC/LERNZmp | Feb 2014–Jan 2018; Feb 2022– | Alum pH dependence |
+| PAR profiles (light attenuation, K~d~) | BOPRC | 2003–2025 | Light calibration (mean K~d~ 0.71 m⁻¹) |
+| Lake level | BOPRC hydrometric network | [TBC] | Water balance, weir calibration |
+| Ōhau Channel outlet chemistry (FL230406) and weir (FL150407) | BOPRC | 1992– | Outflow check, weir rating |
+| Meteorology: ERA5-Land (bias-corrected), NIWA airport (#1770), MetService NZROA, BOPRC PC10 stations, lake buoy | ECMWF, NIWA, MetService, BOPRC | 1972–2026 | Model forcing |
+| Inflow flows and nutrient loads (12 sets) | PC10 2026 loads (McBride 2026) | Jul 1959–Jun 2026 | Model inflows |
+| Alum dose records | BOPRC dosing workbooks | Jun 2006–Jul 2026 | Alum inflow |
+| Bathymetry | Latest high-resolution survey (digitised, 2 m grid) | – | Hypsograph |
+| Catchment boundaries | BOPRC surface-water catchments; GNS groundwater sub-catchments | – | Catchment description |
+| Climate projections: CCAM-downscaled CMIP6, 6 GCMs × 3 SSPs (daily, 5 km), including downscaled PET | NIWA/MfE | Historical to 2014, SSPs 2015–2099 | Climate change factors |
+| VCSN daily rainfall and Penman PET (5 km grid) | NIWA | 1972–2026 | Lake rainfall; catchment forcing; delta-change baseline |
+| Whakarewarewa daily rain gauge | [TBC] | 1902– | Catchment weather before VCSN; ERA5-Land homogeneity check |
+| Stream water temperature (monthly samples, nine streams) | BOPRC river WQ | 1992–2025 | Stream temperature response to air temperature |
+
+: Datasets used in this study. {#tbl-data}
+
+![Observations that constrain the model, 1990–2026: lake level, surface temperature, bottom oxygen, TP, FRP, nitrate and chlorophyll-a, with the pre-alum, alum-era calibration and held-out periods shaded. *Preliminary: from nzfss-2026-alum.qmd. Will be updated to match the final calibration periods.*](figures/calib_obs_periods.png){#fig-obs-periods}
+
+*[Still to cover: summary table of datasets, providers, spatial and temporal resolution, periods of availability, corrections and processing methods.]*
+
+**Project pages for this chapter:** [Data inputs](data.qmd); [Lake water quality synthesis](lake-water-quality-synthesis.qmd); [Meteorological forcing comparison](met-source-comparison.qmd); [2026 PC10 river loads](pc10-loads-2026.qmd); [Inflow and alum reconstruction](rotorua-inflows-alum.qmd); [Ōhau weir setup](ohau-weir-glm-setup.qmd); [Ōhau water quality](ohau-channel-water-quality.qmd); [Alum dosing data](alum-dosing-data.qmd); [Sediment flux data](sediment-flux-data.qmd); [Historical chamber measurements](burger-2007-benthic-fluxes.qmd); [Light data](light-data.qmd); [pH data](ph-data.qmd).
+
+# Lake model configuration {#sec-config}
+
+## GLM–AED model description
+
+<!-- src: rotorua-glm-config_v4.qmd; rotorua-calibration-one-stage.qmd; ohau-weir-glm-setup.qmd; calibration/all_stage/best_glm_aed_gns; research-overview.qmd -->
+
+The lake was simulated with the General Lake Model (GLM), coupled to the Aquatic EcoDynamics library (AED). The current build is `2026-12-18_zoop-fix` (GLM `2b2ee31`, libaed-water `6d5d297` and libaed-dev `efcf1ff`), which includes the alum module and our corrections to the zooplankton code. [TBC: confirm the build used for the reporting runs.] GLM is a one-dimensional Lagrangian hydrodynamic model that resolves vertical temperature, mixing and stratification with flexible layers. The model was built, run and assessed with the AEME R package, which retrieves lake characteristics, boundary conditions and monitoring data, writes the model configuration, and extracts model output for comparison with observations.
+
+![Schematic overview of the General Lake Model (GLM) coupled with the Aquatic EcoDynamics (AED) library. *From nzfss-2026-alum.qmd.*](figures/glm-schematic.jpg){#fig-glm}
+
+*[Still to cover: model architecture, software versions and executable identifiers, coupling of hydrodynamic and biogeochemical modules and configuration through AEME. Specify the final configuration rather than combining details from different model versions.]*
+
+## Lake geometry and sensitivity to bathymetric representation {#sec-hyps}
+
+### Representation of the lake basin
+
+The model domain is the lake hypsograph from the latest high-resolution survey. For the model, the basin is cut at 28 m.
+
+*[Still to cover: derivation of alternative model hypsographs and establishment of sediment depth zones.]*
+
+### Sensitivity to truncation of the deep hole
+
+The deep hole below 25 m holds less than 0.2% of the lake volume, and tests showed that temperature, stratification and lake nutrients stop depending on the cut at about 24 m.
+
+*[Still to cover: results of simulations with alternative maximum depths, including the tests for truncation depths between 20 and 53.5 m. Describe the comparison metrics, treatment of the bottom sampling window and selection of the final basin. Source: [Hypsograph sensitivity](hypsograph-sensitivity.qmd).]*
+
+### Implications for sediment–water interactions
+
+GLM averages water properties over the layers in each sediment zone by layer count, not by sediment area. The layers in the deep hole therefore weigh heavily in the deepest zone, and near-bed oxygen there depends on how much of the hole is included. The calibrated flux for that zone compensates for this, so it applies only to the 28 m basin and this zone layout.
+
+*[Still to cover: examine how representation of the deep hole affects the water column properties used by GLM-AED to calculate fluxes across the sediment surface. Source: [Hypsograph sensitivity](hypsograph-sensitivity.qmd).]*
+
+## Hydrodynamic model {#sec-hydro}
+
+The model runs at an hourly time step with layers 0.5–1.5 m thick (up to 300 layers), from July 1988 to June 2026 in the current calibration runs, with the first years used as spin-up. [TBC: confirm the period of the reporting runs.]
+
+The model has 14 inflows: rain on the lake (@sec-lake-rain) and 13 from the PC10 2026 load sets (noalum, storm, central): the nine streams, ungauged slow and quick flow, geothermal inflow and the historical wastewater discharge. These supply water, temperature and nutrient species, and alum enters through the Utuhina and Puarenga inflows as two alum state variables (see @sec-alum-module). The Ōhau Channel weir is represented as a single equivalent broad-crested weir, Q = ⅔ · f~c~ · √(2g) · w~c~ · (h − z~c~)^1.5^, with the width fixed at the channel width (26 m). The crest elevation and discharge factor were fitted to the BOPRC weir record (FL150407), giving a crest of 279.263 m and a factor of 0.423, which reproduces lake level without simulating stoplog operation. Meteorological forcing is hourly bias-corrected ERA5-Land: shortwave and longwave radiation, air temperature, relative humidity, wind speed and air pressure. Because wind speed was measured over the lake, it is not scaled (MET_wndspd = 1); any compensation for wind and surface heat exchange goes into the mixing and transfer coefficients instead (`coef_wind_stir`, `cd`, `coef_mix_hyp`). Sediment heat exchange uses a data-based soil conductivity (K~soil~ 1.2) and an annual temperature cycle.
+
+*[Still to cover: water and heat balance, surface heat exchange, wind-driven mixing, vertical mixing and sediment heat exchange. Define vertical resolution, time step, initialisation and simulation periods.]*
+
+## Biogeochemical model {#sec-bgc}
+
+The AED configuration includes dissolved oxygen, silica, inorganic nitrogen (nitrification and denitrification, with N₂O turned off), phosphorus (FRP, with PO₄ sorption to particles), organic matter (dissolved and particulate, labile and refractory pools), phytoplankton and the alum module.
+
+*[For each component below, give the processes represented, the main equations and the adopted settings.]*
+
+### Dissolved oxygen
+
+*[To write: atmospheric exchange, photosynthesis, respiration, organic matter mineralisation and sediment oxygen demand.]*
+
+### Nitrogen cycling
+
+*[To write: inorganic and organic nitrogen pools, nitrification, denitrification, nitrogen fixation where implemented, and sediment–water exchange.]*
+
+### Phosphorus cycling
+
+*[To write: dissolved and particulate P pools, phytoplankton uptake, mineralisation, sorption and sediment exchange.]*
+
+### Silica cycling
+
+*[To write: silica availability and its role in regulating simulated diatom growth.]*
+
+### Organic matter dynamics
+
+*[To write: production, settling, hydrolysis and mineralisation of organic matter, including implications for sediment oxygen demand and nutrient recycling.]*
+
+### Phytoplankton and zooplankton
+
+Three phytoplankton groups are simulated: buoyant, summer-dominant cyanobacteria; mixed-layer green algae; and winter-dominant, silica-limited diatoms. Alternative group structures that split the cyanobacteria or green algae were tested and gave no clear improvement. The model does not reproduce the short blooms that form in calm weather.
+
+Zooplankton is switched off, and grazing is included in the phytoplankton loss rates. When it was active, a grazing threshold held chlorophyll-a above about 17 mg/m³, whereas more than half of the observations are lower. The model could not then have shown chlorophyll-a falling below that level in any scenario.
+
+*[Still to cover: selection of functional groups, parameterisation of growth and loss processes, nutrient limitation, buoyancy, settling and grazing. Source: [Phytoplankton parameters explained](phyto-pars-explained.qmd).]*
+
+### Suspended solids and light attenuation
+
+Light attenuation is the sum of a background coefficient (K~w~) and the contributions of phytoplankton and particulate matter.
+
+*[Still to cover: representation of background light attenuation, phytoplankton and suspended particulate material, and feedbacks between simulated light conditions and phytoplankton growth. Distinguish prescribed from simulated attenuation.]*
+
+## Representation of sediment processes
+
+### Spatial representation of sediment fluxes
+
+Benthic fluxes of oxygen, FRP, ammonium, nitrate and silica are prescribed per sediment zone (`aed_sed_const2d`, GLM `benthic_mode = 2`). There are five depth zones, with tops at 11, 15.5, 20.5, 25 and 39.35 m above the lake bed datum, and each zone has a calibrated base flux scaled by temperature (Arrhenius θ). Release rates were constrained by data in two ways: the oxygen depletion rate (about 1.5 g O₂/m²/d) and the observed NH₄ and DRP accumulation rates were used as anchors, and the calibrated sediment FRP fluxes were checked against the Burger et al. (2007a) chamber rates (2.1–85.6 mg P/m²/d).
+
+*[Still to cover: definition and parameterisation of sediment zones.]*
+
+### Temperature and oxygen dependence of sediment exchange
+
+[TBC: state which fluxes depend on bottom-water oxygen in the final configuration.]
+
+*[To write: equations controlling realised sediment fluxes relative to their specified maximum rates, including the model switches required to activate the fluxes.]*
+
+### Representation of sediment nutrient stores
+
+Because the gross fluxes are prescribed, the sediment has no store of legacy phosphorus whose release grows when alum binding is lost. This limitation is central to the model's response to the dosing pause (see @sec-disc-sediment).
+
+*[Still to cover: distinguish prescribed sediment fluxes, empirically adjusted fluxes and dynamic representations of sediment organic matter and nutrient pools. Describe the final configuration; alternative configurations are evaluated in Chapter 5.]*
+
+## Representation of pH and alkalinity
+
+pH is not computed dynamically; alkalinity is fixed (`alk_mode = 6`) to avoid unrealistic pH excursions in this poorly buffered lake. The pH effect on alum binding is switched off.
+
+*[Still to cover: available observations, numerical problems encountered during development, alternative configurations tested and implications for the alum module. Source: [pH data](ph-data.qmd).]*
+
+**Project pages for this chapter:** [GLM configuration V4](rotorua-glm-config_v4.qmd); [Hypsograph sensitivity](hypsograph-sensitivity.qmd); [Modelling updates](modelling-updates.qmd); [Sediment flux data](sediment-flux-data.qmd); [Phytoplankton and zooplankton investigation](rotorua-phyto-investigation.qmd); [Light data](light-data.qmd); [pH data](ph-data.qmd).
+
+# Development and testing of the alum module {#sec-alum-module}
+
+## Conceptual representation of alum–phosphorus interactions
+
+<!-- src: alum-model.qmd; aed-alum-module.qmd; glm-aed-alum-stress-tests.qmd; rotorua-alum-stream-calibration.qmd -->
+
+A new AED module (`aed_alum`) was developed to represent the phosphorus-binding capacity delivered by alum floc, and its fate in the lake. The module tracks binding capacity in units of phosphorus (mmol P), not aluminium mass, so that it connects directly to the P cycle. In the water column it carries unused binding capacity (`ALU_ala`) and alum-bound phosphorus (`ALU_alp`), both settling at velocity w~ala~, and on the sediment it carries the corresponding benthic pools `ALU_ben_ala` and `ALU_ben_alp` (mmol P/m²). @fig-alum-module shows the state variables and processes.
+
+![Structure of the AED alum module. Alum dosed to the streams reaches the lake as reactive (unused) capacity and as capacity already bound to P in the stream. In the lake, reactive capacity binds P, settles to the bed or ages and loses its binding capacity; on the bed it binds P released from the sediment, and bound and unbound alum are resuspended or buried. *From nzfss-2026-alum.qmd.*](figures/aed-alum-diagram-v2.png){#fig-alum-module}
+
+*[Still to cover: processes relevant to stream-dosed alum, including reactions in inflowing streams, phosphorus binding in the water column, floc settling and interactions with sediment-derived phosphorus. Include the process diagram.]*
+
+## Mathematical formulation
+
+### State variables and units
+
+The module carries four pools, all in units of phosphorus: unused binding capacity and alum-bound phosphorus in the water column (`ALU_ala`, `ALU_alp`), and the same two pools on the sediment (`ALU_ben_ala`, `ALU_ben_alp`).
+
+*[Still to cover: reactive phosphorus-binding capacity and alum-bound phosphorus in the water column and sediments.]*
+
+### Water column binding kinetics
+
+Free capacity in the water column takes up FRP with Michaelis–Menten kinetics:
+
+$$U_w = k_w \, f_{pH} \, \text{ala} \, \frac{\text{FRP}}{K_P + \text{FRP}}$$
+
+$$\frac{d\,\text{ala}}{dt} = S_{ala} - U_w - k_{age,w}\,\text{ala}, \qquad \frac{d\,\text{alp}}{dt} = U_w$$
+
+where k~age,w~ represents the floc ageing that progressively reduces its reactivity.
+
+*[Still to cover: phosphorus uptake, saturation kinetics and dependence on phosphorus concentration and available binding capacity.]*
+
+### Floc settling and resuspension
+
+Both water-column pools settle at velocity w~ala~.
+
+*[Still to cover: representation of transport between water column and benthic pools.]*
+
+### Benthic phosphorus binding
+
+Capacity that settles to the bed binds FRP released from the sediment at the bottom layer, at a rate U~s~ = k~s~ f~pH~ · ben_ala · FRP~b~ / (K~P~ + FRP~b~), and is lost by ageing (k~age,s~), burial (k~bur~) and resuspension (k~res~). This is how alum caps internal loading.
+
+*[Still to cover: interactions between settled alum, bottom-water phosphorus and sediment nutrient release.]*
+
+### Ageing and burial
+
+Ageing removes binding capacity but does not release bound P; bound P is conserved and leaves the system only by burial or through the outflow.
+
+*[Still to cover: loss of reactive binding capacity and fate of previously bound phosphorus.]*
+
+### Dependence on pH
+
+The pH factor f~pH~ is a Gaussian function of pH (optimum pH~opt~, width σ~pH~), but because pH is not simulated, f~pH~ = 1 in the runs reported here.
+
+*[Still to cover: formulation and implementation of the pH modifier, distinguishing its presence in the module from its activation in the reporting simulations.]*
+
+## Parameterisation of the alum module
+
+In jar tests on Rotorua water (Sanila MSc 2026), P was removed efficiently at Al:P molar ratios of about 0.7:1; the floc settled at 20–60 m/d and bound P best at pH 6–8. The field system uses far more aluminium than that, about 7:1 overall and about 30:1 in the Puarenga, so most of the dosed capacity reaches the lake unused, where it ages, settles and is buried.
+
+| Parameter | Description | Units | Default | Calibrated |
+|---|---|---|---|---|
+| `k_w` | Water-column binding rate | d⁻¹ | 0.5 | [TBC] |
+| `K_P` | Half-saturation FRP for binding | mmol P/m³ | 0.3 | [TBC] |
+| `w_ala` | Floc settling velocity | m/d | 0.5 | [TBC] |
+| `k_age_w` | Ageing rate, water column | d⁻¹ | 0.0998 | [TBC] |
+| `k_s` | Sediment binding rate | d⁻¹ | 0.1 | [TBC] |
+| `k_age_s` | Ageing rate, sediment | d⁻¹ | 0.0998 | [TBC] |
+| `k_bur` | Burial rate | d⁻¹ | 0.01 | [TBC] |
+| `k_res` | Resuspension rate | d⁻¹ | – | [TBC] |
+
+: Alum module parameters. A default ageing rate of 0.0998 d⁻¹ loses 95% of capacity in 30 days. {#tbl-alum-pars}
+
+Only the ratio of the uptake rate to the half-saturation (`k_w`/`K_P`) can be identified from the lake data, because lake FRP is far below `K_P`.
+
+*[Still to cover: use of Sanila's experimental results, stream monitoring data and published information to establish parameter values, ranges and constraints. Distinguish experimentally derived quantities from fitted parameters. Source: [Thesis parameterisation notes](alum-dosing-sanila-msc-thesis.qmd).]*
+
+## Representation of in-stream phosphorus binding
+
+Most of the dosed Al reacts in the short reach between each plant and the lake. A fraction f of inflow FRP is therefore converted to bound P, removing the same amount of capacity, before the water enters the lake:
+
+| Stream | Fraction f | Basis |
+|---|---|---|
+| Puarenga | 0.9 · min(1, R/23) | R = dose ratio, mol Al per mol P |
+| Utuhina | 0.45 | Plateau of about 0.42–0.43 fitted to the Utuhina data |
+
+The Utuhina value comes from the fitted saturating rule (H1b); the stream-reaction efficiency itself is not identifiable from the data. The stoichiometry of lake binding is set by scaling the capacity input by β = 1/0.7 ≈ 1.43, which corresponds to the 0.7:1 Al:P measured in the jar tests.
+
+*[Still to cover: alternative stream reaction formulations, including the H1 and H1b approaches, the influence of Al:P ratios, and their evaluation against Utuhina and Puarenga monitoring observations. Source: [Stream reaction calibration](rotorua-alum-stream-calibration.qmd).]*
+
+## Numerical verification of the alum module
+
+The module was verified in nine sets of stress tests covering initialisation, water-column kinetics, pH response, benthic processes, mass balance, edge cases, scenarios, diagnostics and inflow dosing, with mass balance checked in each set.
+
+### Individual process tests
+
+*[To write: initialisation, binding kinetics, ageing, pH dependence, settling, burial and resuspension. Source: [Alum stress tests](glm-aed-alum-stress-tests.qmd).]*
+
+### Mass conservation
+
+*[To write: conservation of phosphorus during transfers between pools and accounting for losses through burial and outflow.]*
+
+### Numerical stability and extreme conditions
+
+*[To write: performance under high phosphorus concentrations, exhaustion of binding capacity and zero-dosing conditions.]*
+
+### Inflow dosing and coupled model tests
+
+*[To write: verification of interactions between the alum module, inflow boundary conditions and the existing AED phosphorus module. Distinguish verification of the implementation from evaluation against lake data.]*
+
+## Diagnostic outputs for alum and phosphorus budgets
+
+The module also writes diagnostic outputs of binding, burial and resuspension fluxes (`ALU_uptake_w`, `ALU_uptake_s`, `ALU_bur_alp`, `ALU_res_alp`) for the P budget.
+
+The TP total calculated by AED leaves out phosphorus bound to suspended alum floc, which a laboratory measurement would include. It is added back wherever model TP is reported.
+
+*[Still to cover: description and evaluation of diagnostic variables used to quantify phosphorus binding, sediment retention, ageing, burial and export.]*
+
+**Project pages for this chapter:** [Proposed alum model](alum-model.qmd); [Simplified alum module](aed-alum-module.qmd); [Alum stress tests](glm-aed-alum-stress-tests.qmd); [Thesis parameterisation notes](alum-dosing-sanila-msc-thesis.qmd); [Stream reaction calibration](rotorua-alum-stream-calibration.qmd); [Alum scenario tests](rotorua-alum-scenarios.qmd); [Alum calibration history](alum-calibration-history.qmd).
+
+# Sensitivity analysis and model calibration
+
+## Model evaluation framework {#sec-eval-framework}
+
+<!-- src: lake-water-quality-synthesis.qmd §sec-model-targets; R/wq_target_metrics.R (wq_target_definitions, wq_pointwise_definitions); observed values: targets::tar_read(wq_obs_targets); csps-metrics.qmd -->
+
+### Concept–State–Process–System framework
+
+Model performance is judged against observation-based targets: features of the monitoring record that a credible model of Lake Rotorua should reproduce. Following the Concept–State–Process–System (CSPS) framework (Hipsey et al. 2020), the targets are grouped by level of ecological organisation.
+
+The Concept level (level 0) is a structural check rather than a score. It asks whether the model contains the processes that the data show control the lake: intermittent (polymictic) stratification, bottom-water oxygen depletion and anoxia, sediment release of NH₄ and DRP under stratification, binding of P by alum in the streams, water column and sediment, and the seasonal succession of diatoms in winter and cyanobacteria in summer. Known structural gaps are also recorded at this level, namely the fixed (non-legacy) sediment P release and the absence of dynamic pH.
+
+*[Still to cover: adaptation of the CSPS framework (Hipsey et al. 2020) for Lake Rotorua and rationale for using process-based metrics alongside conventional model performance statistics.]*
+
+### Definition of observed lake characteristics
+
+Each target at levels 1–3 consists of a precisely defined measure (signature), an observed value, a tolerance and a priority, and is scored as z = (model − observed) / tolerance. The tolerance is usually the year-to-year variability of the signature in the observations, so that a model within one tolerance is as close to the lake as the lake is to itself between years. Priority 1 covers physics, oxygen and the P response to alum, on which the management uses depend; priority 2 covers the internal-loading process, nitrogen and seasonal timing; and priority 3 covers secondary patterns. The same code computes each signature from the observations and from model output, with the model sampled on the observed dates and layers.
+
+| CSPS level | Theme | Target | Measure | Period | Observed | Tolerance | Priority |
+|---|---|---|---|---|---|---|---|
+| **State** | Temperature | Summer surface temperature | Mean Dec–Feb surface (≤ 1.5 m) temperature, median of years | 2007–2026 | 21.3 °C | ± 2.1 | 1 |
+| | Phosphorus | Surface TP before alum | Mean of annual INT TP means | 2001–2006 | 41.2 mg/m³ | ± 4.1 | 1 |
+| | Phosphorus | Surface TP under alum | Mean of annual INT TP means | 2012–2020 | 16.4 mg/m³ | ± 2.4 | 1 |
+| | Phytoplankton | Surface chl-a under alum | Mean of annual INT chl-a means | 2012–2020 | 10.8 mg/m³ | ± 2.0 | 1 |
+| | Nitrogen | Surface TN under alum | Mean of annual INT TN means | 2012–2020 | 319 mg/m³ | ± 32 | 2 |
+| | Nitrogen | Surface TN, recent | Mean of annual INT TN means | 2023–2026 | 354 mg/m³ | ± 35 | 2 |
+| | Nitrogen | Winter NOx | Median Jul–Oct INT NOx | 2016–2026 | 59 mg/m³ | ± 33 | 3 |
+| | Clarity | Secchi depth | Mean of annual mean Secchi depths | 2012–2020 | 3.1 m | ± 0.33 | 3 |
+| **Process** | Stratification | Share of summer days stratified | Share of Dec–Feb days with Δρ > 0.2 kg/m³, median of years | 2007–2026 | 58% | ± 18% | 1 |
+| | Stratification | Longest stratified spell | Longest run of stratified days (Nov–Mar), median of years | 2007–2026 | 29 d | ± 11 | 1 |
+| | Stratification | Summer thermocline depth | Median thermocline depth on stratified Dec–Feb days | 2007–2026 | 11.0 m | ± 2.4 | 1 |
+| | Oxygen | Share of summer days anoxic | Share of Nov–Mar days with bottom DO < 2 g/m³ | 2007–2026 | 8.8% | ± 9.2% | 1 |
+| | Oxygen | Annual minimum bottom DO | Minimum daily bottom DO, median of years | 2007–2026 | 0.30 g/m³ | ± 0.59 | 1 |
+| | Internal loading | Bottom DO decline when stratified | Median slope of bottom DO in stratified periods | 2007–2026 | −0.29 g/m³/d | ± 0.11 | 2 |
+| | Internal loading | Areal hypolimnetic O₂ demand (AHOD) | Median AHOD of stratified periods | 2007–2026 | 1.59 g O₂/m²/d | ×/÷ 1.7 | 2 |
+| | Internal loading | Summer bottom NH₄ maximum | Annual maximum BOT NH₄, median of years | 2007–2026 | 311 mg/m³ | ×/÷ 1.8 | 2 |
+| | Internal loading | Summer bottom DRP maximum | Annual maximum BOT DRP, median of years | 2007–2026 | 19 mg/m³ | ×/÷ 4.0 | 2 |
+| | Internal loading | Bottom NH₄ excess in Jan–Feb | Median Jan–Feb BOT − INT NH₄ on paired dates | 2007–2026 | 120 mg/m³ | ± 85 | 2 |
+| | Internal loading | Bottom DRP excess in Jan–Feb | Median Jan–Feb BOT − INT DRP on paired dates | 2007–2026 | 3 mg/m³ | ± 22 | 2 |
+| | Internal loading | Hypolimnetic NH₄ accumulation | Median positive accumulation flux over continuously stratified intervals (lower bound) | 2003–2026 | 25.8 mg N/m²/d | ×/÷ 2.1 | 2 |
+| | Internal loading | Hypolimnetic DRP accumulation | Median positive accumulation flux over continuously stratified intervals (lower bound) | 2003–2026 | 4.8 mg P/m²/d | ×/÷ 2.0 | 2 |
+| | Seasonality | Timing of the surface TP peak | Month of maximum monthly-median INT TP | 2007–2026 | Mar | ± 1 month | 2 |
+| | Seasonality | Timing of the surface NH₄ peak | Month of maximum monthly-median INT NH₄ | 2007–2026 | Apr | ± 1 month | 2 |
+| | Seasonality | Timing of the NOx peak | Month of maximum monthly-median INT NOx | 2007–2026 | Jul | ± 1 month | 2 |
+| **System** | Alum response | Alum response of TP | TP under alum / TP before alum | 2001–2020 | 0.40 | ± 0.05 | 1 |
+| | Alum response | TP response to the dosing pause | Mean INT TP 2021–22 minus mean 2017–20 | 2017–2022 | +13.6 mg/m³ | ± 2.4 | 1 |
+| | Trophic state | TLI4 under alum | Mean annual lake TLI4 (Burns; chl-a, TP, TN, Secchi), INT samples | 2012–2020 | 4.10 | ± 0.41 | 1 |
+| | Stoichiometry | TN:TP ratio | Median INT TN:TP (molar) | 2012–2020 | 44 | ± 7.6 | 3 |
+| | Phytoplankton | Recent chl-a trend | Seasonal Sen slope of INT chl-a | 2016–2026 | +3.3 %/yr | ± 1.4 | 3 |
+| | Phosphorus | Recent TP trend | Seasonal Sen slope of INT TP | 2016–2026 | +2.4 %/yr | ± 0.9 | 3 |
+
+: Observation-based targets for the Lake Rotorua model, grouped by CSPS level. INT = integrated 0–6 m sample; BOT = 1 m above the bed. Tolerance is ± one tolerance; for log-scaled targets a factor (×/÷); for timing ± one month. The accumulation fluxes are lower bounds: a model at or above them meets the target. Observed values from the `wq_obs_targets` pipeline target (November 2026). {#tbl-targets}
+
+*[Still to cover: observed distributions, seasonal patterns and interannual variability used to establish calibration and evaluation criteria.]*
+
+### Objective functions and performance metrics
+
+The signature targets are complemented by paired time-series skill measures at the State level (@tbl-pointwise), which need the model sampled at the observed times.
+
+| Theme | Series | Measure | Acceptance | Priority |
+|---|---|---|---|---|
+| Temperature | Daily surface temperature (buoy) | RMSE and bias | RMSE ≤ 1.0 °C, \|bias\| ≤ 0.5 °C | 1 |
+| Temperature | Daily bottom temperature (buoy) | RMSE and bias | RMSE ≤ 1.5 °C | 1 |
+| Oxygen | Daily bottom DO (buoy) | RMSE; hit rate of anoxic days (DO < 2 g/m³) | RMSE ≤ 2 g/m³; hit rate ≥ 0.5 | 1 |
+| Phosphorus | Monthly INT TP | KGE; Spearman ρ of annual means | KGE ≥ 0.3; ρ ≥ 0.5 | 1 |
+| Phytoplankton | Monthly INT chl-a | KGE on log values | KGE ≥ 0.2 | 2 |
+| Nitrogen | Monthly INT TN | KGE | KGE ≥ 0.3 | 2 |
+| Internal loading | BOT NH₄ and DRP | Spearman ρ of annual maxima | ρ ≥ 0.4 | 2 |
+
+: State-level paired skill measures and suggested acceptance levels. {#tbl-pointwise}
+
+For each target, |z| ≤ 1 is considered good (within the lake's own inter-annual variability), 1–2 acceptable and > 2 poor. The overall score is a priority-weighted mean of z², with weights of 3, 2 and 1 for priorities 1–3. Targets that a run cannot cover, such as 2023–2026 for a run ending in 2022, are left unscored rather than penalised. GLM-AED does not output Secchi depth directly. Following McBride et al. (2019), it is derived from the simulated light attenuation coefficient. The current calibration uses z~SD~ = 1.94 / K~d~, fitted to the Rotorua CTD and Secchi data, rather than the 1.5 / K~d~ of Holmes (1970). This also allows the four-component TLI (TLI4) to be computed from model output. The Secchi and TLI4 targets were not scored in the earlier results in [Appendix K](#sec-app-history). Priority 1 and 2 signatures enter the calibration objective as residuals weighted by √(w/3), whereas the dosing-pause response and the recent-period targets are kept mainly for validation.
+
+*[Still to cover: individual residuals, tolerances, weighting, time-series metrics and aggregation of scores. Document modifications to the scoring definitions.]*
+
+### Calibration and evaluation periods
+
+The periods for each calibration stage are in [Volume I, Section 3.6](report-volume-1.qmd#model-calibration-and-evaluation).
+
+*[Still to cover: data availability and selection of periods representing pre-alum conditions, sustained dosing, interruption of dosing and subsequent recovery. Explicitly document which observations informed calibration, parameter selection and subsequent evaluation, including any overlap.]*
+
+## Sensitivity analysis
+
+### Parameter selection and ranges
+
+*[To write: identification of active parameters, configuration switches, literature-derived ranges and observational constraints. Source: [CSPS sensitivity](sensitivity-csps.qmd).]*
+
+### Morris elementary-effects screening
+
+Global sensitivity was screened with the Morris elementary-effects method in two rounds. The first (SA-1, a CSPS screen) varied 121 parameters over 6 levels and 12 trajectories in four setups (daily and hourly forcing, with and without alum), scored against 33 CSPS signatures. The second (SA-2, on the latest setup) varied 142 parameters over 30 trajectories, a total of 4,290 runs, scored on about 190 outputs (log₁₀ φ).
+
+*[Still to cover: design of sensitivity experiments, parameter sampling, trajectories and response variables.]*
+
+### Sensitivity of individual model performance metrics
+
+[TBC.] Phytoplankton parameters (especially cyanobacterial respiration, settling and P half-saturation) and physics parameters dominate the calibration objective. Alum parameters contribute about 6.5% of total μ* (@fig-sensitivity).
+
+![Morris screening: mean absolute elementary effect (μ*) of each parameter on the log₁₀ calibration objective, with 95% bootstrap intervals, coloured by parameter group. Only the most influential parameters are shown. *Preliminary: from alum-calibration-stage-1.qmd (SA-2). Will be rerun on the final setup, including outflow P export.*](images/sensitivity/phi_ranking.png){#fig-sensitivity}
+
+*[Still to cover: results for stratification, oxygen dynamics, internal nutrient loading, phytoplankton and alum-related processes.]*
+
+### Selection of calibration parameters
+
+The screen identified the parameters that control the model's predictions and guided which parameters were freed for calibration.
+
+*[Still to cover: use of sensitivity analysis and available observations to identify parameters for calibration, including considerations of identifiability.]*
+
+## Calibration methodology
+
+Most of the model's free parameters (phytoplankton growth and losses, nutrient cycling, sediment release, oxygen demand) can also change lake TP and chlorophyll-a. If the model were calibrated only on the alum era, the alum parameters could absorb errors in the biology, and the biology could absorb errors in the alum, so that a fitted "alum effect" would not be identifiable. The calibration was therefore designed so that the alum parameters are fitted only to the *change* in the lake that dosing caused, with the untreated lake already constrained.
+
+The calibration therefore proceeds in stages: physics and oxygen first, then biogeochemistry before alum with the alum module off, then the alum parameters alone with the biology fixed, and finally a joint refinement over narrow ranges. Parameters are searched with the PEST++ iterative ensemble smoother (`pestpp-ies`). The objective is the sum of squared, weighted z-scores. Each stage starts from the previous best member. The stages and their periods are listed in [Volume I, Section 3.6](report-volume-1.qmd#model-calibration-and-evaluation).
+
+*[Still to cover: description of PEST++ IES, and of ES-MDA as used in the earlier calibration (Appendix K), parameter transformations, prior distributions, assimilation steps, ensemble sizes and convergence criteria. Report how the calibration stages differ. Source: [Calibration history](calibration-rebuild-history.qmd).]*
+
+## Calibration of hydrodynamics and oxygen
+
+*[To write: calibration of lake level, temperature, mixing and stratification, followed by oxygen dynamics. Evaluate the effects of wind scaling, mixing coefficients and alternative representations of sediment oxygen demand. Source: [Step 1](calibration-step1-physics-oxygen.qmd), [Climate strategy](climate-impact-strategy.qmd).]*
+
+*[Include the split-sample test across contrasting climate years.]*
+
+## Calibration of sediment nutrient exchange
+
+*[Complete once stage 2 is final.]*
+
+### Historical and contemporary sediment flux constraints
+
+*[To write: use of chamber measurements and hypolimnetic accumulation rates, including the conditions under which measured and realised model fluxes are compared.]*
+
+### Calibration across different management periods
+
+*[To write: comparison of the separate pre-alum and alum-era sediment calibration experiments documented on the webpage. Source: [Stage 2 sediment](calibration-stage2-sediment.qmd).]*
+
+### Sediment fluxes and organic matter supply
+
+*[To write: evaluation of relative contributions of sediment oxygen demand, organic matter settling and mineralisation to bottom-water oxygen and nutrient dynamics. Report whether fitted rates are consistent with observations.]*
+
+### Alternative sediment configurations
+
+*[To write: results of tests with alternative flux parameterisations, including dynamic sediment configurations if ultimately tested.]*
+
+## Calibration of nutrients and phytoplankton
+
+*[Complete once stage 2 is final. Report the final fit, not each step.]*
+
+### Pre-alum nutrient dynamics
+
+*[To write: calibration of nitrogen and phosphorus cycling independently of alum dosing. Source: [Calibration history](calibration-rebuild-history.qmd).]*
+
+### Light limitation and suspended solids
+
+*[To write: investigation of excessive simulated suspended solids and attenuation, and subsequent recalibration of phytoplankton in response to revised light conditions.]*
+
+### Phytoplankton community composition
+
+*[To write: alternative functional group configurations, silica limitation, seasonal succession and representation of zooplankton grazing. Source: [Phytoplankton investigation](rotorua-phyto-investigation.qmd).]*
+
+## Calibration of the alum module
+
+*[Complete once stage 3 is final.]*
+
+### In-stream treatment
+
+*[To write: calibration against stream observations and comparison of alternative reaction formulations. Source: [Stream reaction calibration](rotorua-alum-stream-calibration.qmd).]*
+
+### In-lake phosphorus response
+
+*[To write: calibration of water column and benthic binding processes against historical changes in lake phosphorus concentrations.]*
+
+### Historical interruptions in dosing
+
+*[To write: evaluation of simulated responses to Puarenga dosing interruption and subsequent resumption. Describe any changes made to the calibration as a result of this diagnostic test.]*
+
+## Joint model calibration
+
+*[Complete once stage 4 is final. The earlier one-stage calibration is in [Appendix K](#sec-app-history).]*
+
+*[To write: simultaneous recalibration of biogeochemical and alum parameters, assessment of changes associated with updated AED executables, comparison of alternative calibration passes and convergence of parameter ensembles.]*
+
+## Selection of the reporting model ensemble
+
+*[To write: criteria for retaining parameter sets for management and climate simulations, final parameter ranges and rationale for excluding particular configurations. Confirm the final model configuration and reporting ensemble once calibration is complete.]*
+
+**Project pages for this chapter:** [CSPS metrics](csps-metrics.qmd); [Sensitivity analysis and calibration plan](aed_calibration_sa_plan.qmd); [CSPS sensitivity](sensitivity-csps.qmd); [Staged PEST++ calibration](rotorua-calibration-staged.qmd); [Physics and oxygen](calibration-step1-physics-oxygen.qmd); [Sediment calibration Stage 2](calibration-stage2-sediment.qmd); [Calibration report](rotorua-calibration-report.qmd); [Alum calibration stage 1](alum-calibration-stage-1.qmd); [Alum calibration history](alum-calibration-history.qmd); [One-stage calibration](rotorua-calibration-one-stage.qmd); [Phytoplankton investigation](rotorua-phyto-investigation.qmd).
+
+# Evaluation of the final model configuration
+
+*[This chapter will use the final reporting ensemble only. Results from the earlier one-stage calibration are in [Appendix K](#sec-app-history).]*
+
+## Water balance and lake level
+
+*[To write: performance against measured water levels and discharge through the Ōhau Channel.]*
+
+## Water temperature and thermal structure
+
+*[To write: surface and bottom water temperatures, vertical temperature structure, thermocline depth, and timing and duration of stratification events.]*
+
+## Dissolved oxygen dynamics
+
+*[To write: seasonal oxygen depletion, frequency and duration of hypoxia and anoxia, and oxygen depletion rates during stratified periods.]*
+
+## Nitrogen dynamics
+
+*[To write: surface and bottom-water concentrations, seasonal changes, nitrogen speciation and accumulation of ammonium during stratification.]*
+
+## Phosphorus dynamics
+
+*[To write: long-term and seasonal changes in TP and DRP, including performance before and during alum dosing.]*
+
+## Sediment–water nutrient exchange
+
+*[To write: comparison of simulated realised fluxes and hypolimnetic nutrient accumulation with observations and chamber measurements. Distinguish net accumulation from gross release and exchange.]*
+
+## Phytoplankton
+
+*[To write: chlorophyll-a, seasonal succession, relative biomass of phytoplankton groups and representation of grazing and nutrient limitation.]*
+
+## Light attenuation, water clarity and trophic state
+
+*[To write: evaluation of simulated light attenuation, derivation of Secchi depth and assessment of the four constituent TLI variables and overall trophic state.]*
+
+## Performance during periods of changing alum dose
+
+*[To write: examination of the model's ability to reproduce the 2018–2022 phosphorus excursion and subsequent recovery, including comparisons of observed and simulated external loading, oxygen dynamics, sediment release and alum pools.]*
+
+## Modelled nutrient and alum budgets
+
+### Nitrogen and phosphorus budgets
+
+*[To write: external inputs, in-lake transformations, sediment exchange, retention and export.]*
+
+### Alum and phosphorus-binding capacity budgets
+
+::: {.callout-warning}
+## Earlier calibration
+This budget is from the best member of the one-stage calibration. It shows the type of result to be reported and should not be quoted.
+:::
+
+Over 2006–2022, about 53 t Al/yr was dosed to the Utuhina and Puarenga streams (@fig-alum-fate). Of the reactive aluminium that reached the lake, about 46% bound P in the water column, 27% lost its capacity by ageing, and 22% settled to the bed unused; very little left through the outflow. Alum bound about 29 t P/yr, or about 70% of the 42 t P/yr available to the lake (31 t P/yr from the streams and 11 t P/yr released from the sediment), while about 18% left through the Ōhau outflow (@fig-p-budget). About 99% of the alum-bound P ended up buried in the sediment. These are estimates from a single member: water-column binding is derived from the bound-P balance, so the fractions should be read as ranges. [TBC: final ensemble; outlet P export with and without alum.]
+
+![Fate of aluminium in the lake: mean fluxes (t Al/yr) and inventories (t Al) of reactive and P-bound aluminium in the water column and on the bed, 2006–2022, including binding, settling, resuspension, ageing, burial and outflow. *Preliminary: from nzfss-2026-alum.qmd (best one-stage member). Ageing, burial and resuspension are module diagnostics; settling and binding close the pelagic and benthic balances. Will be updated.*](figures/alum_fate_Al_v2.png){#fig-alum-fate}
+
+![Phosphorus available to the lake (stream load including P already bound in the dosed streams, and sediment release) and where it goes (bound by alum, Ōhau outflow, other), mean t P/yr, 2006–2022. *Preliminary: from nzfss-2026-alum.qmd (best one-stage member). "Other" (settling of unbound P, change in the lake store) is the remainder of the mass balance. Will be updated.*](figures/p_alum_fraction.png){#fig-p-budget}
+
+*[Still to cover: quantity of binding capacity delivered and its simulated fate through the different water column and sediment processes.]*
+
+### Budget closure and diagnostic uncertainty
+
+*[To write: distinguish explicitly calculated fluxes from estimates derived by mass balance closure.]*
+
+## Ensemble performance summary
+
+*[To write: comprehensive evaluation statistics and CSPS scores across the reporting ensemble, including the distribution of performance for individual variables and events. Complete this chapter using the final reporting runs; earlier runs should be identified as development tests.]*
+
+## Fitness for purpose
+
+*\[To write: results against the criteria in @sec-acceptance, and the conditions under which the model can be relied on.\]*
+
+**Project pages for this chapter:** [Latest GLM--AED run](rotorua-glm-latest-run.qmd); [Historical ensemble and diagnostics](alum-calibration-stage-1.qmd); [Joint calibration results](rotorua-calibration-one-stage.qmd); [Lake water quality synthesis](lake-water-quality-synthesis.qmd); [Outflow water quality](ohau-channel-water-quality.qmd).
+
+# Design of management scenario simulations {#sec-scenario-design}
+
+## Reference simulations and scenario controls
+
+The model experiments are summarised in @tbl-scenarios.
+
+| Experiment | Forcing | Loads | Alum | Ensemble | Status |
+|---|---|---|---|---|---|
+| Calibration / validation | ERA5-Land, VCSN rain, to June 2026 | PC10 noalum_storm_central | Off before June 2006, then as dosed | Staged; ensemble size [TBC] | In progress |
+| Alum counterfactual | As above | As above | As dosed vs none | Reporting ensemble | Done on the earlier calibration; to be rerun |
+| Load scenarios | ERA5 baseline, ≥ 20 years | Scaled N and P (incl. 435/37 and the ERI 128 matrix); sediment release scaled with load | As dosed / none | Calibrated ensemble | Planned |
+| Climate (transient) | Historical run to Jun 2026, then 18 GCM × SSP branches, control (1997–2026 climate), 2026 control and no-change run to Jun 2084; 5 weather sequences on a subset | Catchment-model change applied to PC10 no-alum inflows; stream temperature by stream | D0, D1, D2 (none, current, 0.5 ×) | Best member, then ~5 screened members | Preliminary D0–D2 runs done on an earlier calibration; to be rerun |
+| Climate × loads × alum | Selected GCM/SSPs | Scaled | D0–D2; D3–D9 if needed | Best members | Planned |
+
+: Summary of model experiments. {#tbl-scenarios}
+
+*[Still to cover: definition of historical reference simulations, meteorological forcing, initial conditions, spin-up and reference external nutrient loads.]*
+
+## Historical alum counterfactual simulations {#sec-alum-counterfactual}
+
+Each calibrated ensemble member is run twice over the alum era: with alum as dosed, and with no alum. [TBC: period. The earlier calibration used 2005–2022.] In the no-alum run the alum inputs are zero and the in-stream-bound P is returned to FRP, so the total P load to the lake is the same in both runs. The difference measures the effect of dosing on lake TP, FRP, chlorophyll-a, TN, anoxia, TLI and the lake P budget (retention, burial and outflow export).
+
+*[Still to cover: implementation of historical simulations with and without alum, maintaining equivalent untreated external phosphorus loads across paired simulations and avoiding double counting of in-stream P removal.]*
+
+## External nutrient load scenarios
+
+### Reference and target loading conditions
+
+*[To write: definition of current and target nutrient loads, including comparability with previous Rotorua modelling studies.]*
+
+### Nitrogen and phosphorus load combinations
+
+[Planned.] Load scenarios will scale the catchment N and P inputs relative to the 2007–2026 baseline, with the PC10 nostorm/storm and lower/central/upper sets framing the load uncertainty. Each combination, including the 435 t N / 37 t P targets, the current load and intermediate reductions, will be run with and without alum to identify the N–P load combinations that achieve TLI ≤ 4.2. Three load cases are planned: current loads repeated (L1), loads scaled to the targets (L2), and scaled loads combined with the climate scenarios (L3), using the climate delivery of @sec-climate-scenarios. The N–P combinations will include those of the 6 × 6 matrix of McBride et al. (2019), so that the two studies can be compared directly.
+
+The scenarios will be run across the calibrated ensemble rather than a single member, so that the TLI for each load combination is reported as a distribution and the probability of reaching TLI ≤ 4.2 can be stated. The modelled N and P limitation of each phytoplankton group will also be reported for each scenario, to show how the balance between N and P limitation shifts with load and with alum.
+
+*[Still to cover: construction of the N–P scenario matrix, including independent and combined reductions.]*
+
+*[Decision needed: the load combinations and the alum doses they are paired with.]*
+
+### Changes in nutrient speciation
+
+*[To write: assumptions concerning dissolved and particulate nutrient fractions associated with load reduction.]*
+
+## Representation of sediment adjustment to changing external loads
+
+The main design decision is how sediment release responds to a change in external load. In the present configuration the sediment fluxes are prescribed, so a reduction in catchment load would leave internal loading unchanged and the TLI benefit of load reductions would be understated. McBride et al. (2019) addressed this by scaling the maximum sediment N and P release rates in proportion to the change in external TN and TP load, and the sediment oxygen demand through the empirical relationship between hypolimnetic volumetric oxygen demand and TN load of Özkundakci et al. (2012). The same scaling will be applied here as the default, and compared with a run using a dynamic sediment module, in which release follows the accumulation and depletion of sediment organic matter and P (see @sec-priorities). Because sediments may take 10–20 years to reach a new equilibrium after a change in load (Søndergaard et al. 2003; Jeppesen et al. 2005), the scenarios will be run for at least 20 years, rather than the six years used in 2019, with TLI reported for the final years.
+
+*[Still to cover: compare alternative sediment responses, including fixed fluxes, load-dependent adjustments and dynamic sediment representations where available. Distinguish assumptions about new equilibrium from transitional responses.]*
+
+## Future alum dosing scenarios
+
+Alum dosing was applied as a separate step between the catchment and lake models: the scenario's daily dose was added to the delivered Puarenga and Utuhina inflows and reacted with stream P (see @sec-alum-module), so every climate branch is paired with every dosing scenario on identical water and nutrient inputs. Doses were held as loads, so each scenario uses the same tonnes of aluminium in every climate.
+
+### Business-as-usual reference
+
+The reference (D1) continues current operation (75.1 t Al/yr, the 2021/22–2024/25 mean), and doses are expressed as multiples of it.
+
+Within each scenario the dose is constant: 2,297 L of alum a day in the Puarenga and 1,348 L a day in the Utuhina for D1, plant downtime included, and half of each for D2.
+
+*[Still to cover: derivation of reference doses from historical operational data, including evaluation of whether dosing is paced to stream flow.]*
+
+### Alternative dosing rates and cessation scenarios
+
+Three scenarios are compared: no dosing (D0), current dosing (D1) and half the current dose on both streams (D2), which together give a dose–response curve for each climate branch.
+
+*[Still to cover: definition of reduced dosing, plant-specific dosing and complete cessation scenarios.]*
+
+*[Decision needed: whether to run a phase-out by 2032, which is defined but not run. Source: [Future dosing scenarios](alum-future-scenarios.qmd).]*
+
+### Adaptive dosing strategies
+
+*[To write: implementation of water-quality-triggered dosing scenarios if adopted, including the proposed two-pass approach. Source: [Future dosing scenarios](alum-future-scenarios.qmd).]*
+
+### Aluminium use and treatment efficiency
+
+*[To write: calculation of annual aluminium consumption, relative product use and phosphorus retention per unit of aluminium.]*
+
+## Transient nutrient loading and recovery simulations
+
+*[To write: implementation of changes in catchment nutrient delivery through time, model initialisation, simulation duration and calculation of response times.]*
+
+## Extraction and reporting of scenario outputs
+
+*[To write: calculation of annual and seasonal water quality metrics, TLI4, nutrient fluxes, paired scenario differences and measures of variation across model parameter sets. Include detailed matrices in Appendix H; present management comparisons in Volume I.]*
+
+**Project pages for this chapter:** [Alum scenarios](rotorua-alum-scenarios.qmd); [Future dosing scenarios](alum-future-scenarios.qmd); [Climate impact strategy](climate-impact-strategy.qmd); [Transient lake runs](transient-lake-runs.qmd).
+
+# Climate change modelling {#sec-climate-modelling}
+
+<!-- src: climate-impact-strategy.qmd (Methods and Appendix, 18 Dec 2026) -->
+
+## Climate projections for Lake Rotorua
+
+**Climate data.** Climate change was taken from the six CMIP6 global climate models (GCMs) that NIWA dynamically downscaled with the CCAM regional model to a 5 km grid and bias-corrected to the Virtual Climate Station Network (VCSN): ACCESS-CM2, AWI-CM-1-1-MR, CNRM-CM6-1, EC-Earth3, GFDL-ESM4 and NorESM2-MM. Each was run under SSP1-2.6, SSP2-4.5 and SSP3-7.0, the pathways used in the Ministry for the Environment's national projections, giving 18 climate branches. Six GCMs from separate modelling centres capture most of the CMIP6 spread in mean hydrological change (Martel et al. 2022). NZESM, downscaled with a different regional model, and SSP5-8.5 were not used.
+
+*[Still to cover: NIWA downscaled CMIP6 projections, selection of GCMs and SSPs, spatial resolution, available meteorological variables and limitations of the underlying climate datasets. Confirm the final set of GCM × SSP combinations and reporting periods against the revised strategy.]*
+
+## Evaluation of historical climate simulations
+
+*[To write: comparison with observed meteorology, rainfall gauges and catchment-scale rainfall patterns, including assessment of whether individual climate models warrant different weighting and classification of wetter and drier storylines. Source: [GCM evaluation](gcm-evaluation-storylines.qmd).]*
+
+## Preparation of future meteorological forcing
+
+### Delta-change methodology
+
+**Delta change on observed weather.** The GCMs were used only for their change signal, applied to observed weather (the delta-change method). This keeps the real weather sequences, storm structure and diurnal cycle that the lake model was calibrated on, and cancels each GCM's own bias; bias-corrected GCM series were not used because the choice of bias correction is itself a leading source of uncertainty in impact studies (Meresa et al. 2022; Mourot et al. 2025). The lake was forced by hourly ERA5-Land bias-corrected to the lake buoy, with daily VCSN rain from the cells within 6.5 km of the lake spread over the day with ERA5-Land's hourly pattern. For each simulated year, a monthly change factor was computed from each GCM's 30-year window centred on that year (years y−14 to y+15) against the same GCM's 1980–2025 climate, the period of the observed weather it perturbs (Goderniaux et al. 2011). Changes were added for air temperature and shortwave radiation and applied as ratios for rain, wind speed and relative humidity. The scenarios end on 30 June 2084, the last year with a complete 30-year window.
+
+Incoming longwave radiation keeps the ERA5 value of the source day, plus the change predicted for the scenario. An earlier version recalculated it and was about 7 W/m² too low, which made every scenario lake cooler than the historical run.
+
+*[Still to cover: derivation of climate change factors and application to historical meteorological forcing.]*
+
+### Comparison of alternative forcing methods
+
+*[To write: comparison of sliding-window delta change, year-specific changes and quantile delta mapping. Document the rationale for the adopted method. Source: [Forcing method comparison](forcing-method-comparison.qmd).]*
+
+### Representation of extreme rainfall
+
+So that the GCMs' heavier storms are passed on, rain was further scaled by daily intensity: each wet day took the GCM's change at its own quantile, and the factors were renormalised so the monthly mean change equalled the delta (after Yuan et al. 2014).
+
+*[Still to cover: implementation of the additional rainfall intensity factors developed to represent changes in heavy rainfall events.]*
+
+### Weather sequences and ENSO variability
+
+After 2026, each simulated hydrological year (July–June) took the weather, and in the lake model the inflows, of one observed year from 1979/80 to 2025/26 (47 years), resampled as whole years (Wood et al. 2004; Prudhomme and Davies 2009) so that weather and stream flow stay paired; leap years were drawn only from leap years. The resampling was balanced: every 20-year reporting period, and the whole of 2027–2084, holds the observed share of El Niño, La Niña and neutral years (within one year) and a mean catchment rainfall within 1.5% of the observed mean. This removes rainfall artefacts of ±6–8% per period that plain random resampling produces, comparable to the GCMs' projected rain changes. The first year (2026/27) was set to the observed 1982/83, a strong El Niño year, matching the El Niño under way in 2026. The same year sequence drives the catchment and lake models.
+
+*[Still to cover: construction of balanced sequences of historical weather years and evaluation of sensitivity to natural climatic variability. Source: [ENSO and Lake Rotorua](enso-lake-rotorua.qmd).]*
+
+## Integration of catchment and lake model simulations {#sec-climate-scenarios}
+
+### Climate forcing of the catchment model
+
+The catchment model was forced in the same way, cell by cell over the 21 VCSN cells of the catchment: VCSN rain with the GCM's rain ratio and intensity factors, and VCSN Penman potential evapotranspiration (PET) scaled by the change in NIWA's downscaled PET for the same GCM.
+
+*[Still to cover: representation of rainfall, evapotranspiration and antecedent hydrological conditions. Refer to the companion catchment modelling report for the model itself.]*
+
+### Climate-mediated alterations in inflow and nutrient delivery
+
+The catchment model's change in daily flow and nutrient load (scenario ÷ the run with no change factors on the same years) was applied to the PC10 no-alum inflows of each resampled year, so the lake receives the inputs it was calibrated on, changed only by the simulated climate effect.
+
+Stream temperature was shifted by a fixed share of the air-temperature change for each stream, from 0.1 for the spring-fed Hamurana and Awahou to 0.6 for the storm-fed Puarenga, taken from the slope of measured stream temperature against air temperature (BOPRC monitoring, 1992–2025); these slopes match the air–water relationships behind the PC10 stream temperatures. Inflow oxygen (at saturation; Benson and Krause 1984) and dissolved inorganic carbon (carbonate equilibrium; Plummer and Busenberg 1982) were recomputed at the new temperature. Runs with the observed inflows changed only in temperature isolate the in-lake climate effect.
+
+*[Still to cover: transfer of projected changes in flow and nutrient loads into lake model boundary conditions, preserving consistency between paired weather and inflow sequences.]*
+
+### Long-term groundwater nitrogen delivery
+
+The continuing trend in nitrogen from past land use (legacy N) was added separately from the catchment model's no-change run.
+
+*[Still to cover: representation of legacy nitrogen and catchment response times in transient inflow scenarios.]*
+
+## Construction of transient lake simulations
+
+**Historical run, branch point and controls.** Both models first ran once on observed data to 30 June 2026: the lake from July 1979 (spin-up to mid-1989, skill assessed from 1989/90) with the PC10 no-alum inflows and the recorded alum dose, and the catchment model from about 1900 to carry the history of land use and groundwater nitrogen. Every scenario started from the models' saved state on 1 July 2026 and ran continuously to 2084, so the lake's memory (sediment P, benthic alum, heat) and the catchment's groundwater lag carry through the century. A control run used the same weather, inflows and dosing with the change factors held at the ensemble-median 2011 level, whose 30-year window is 1997–2026. Results are reported as scenario minus control, which reads as change from the climate of the last 30 years; weather sampling and model drift are identical in both and cancel. A second control held the 2026 level, to show how much of each change had already occurred by 2026, and a third used no change factors. Changes are summarised as means over 2027–2046, 2041–2060 and 2065–2084, annually and by season, following the periods of the national projections as far as the runs allow.
+
+Past years carry past nutrient loads, including wastewater discharged to the lake until 1991. Nitrogen and phosphorus concentrations are therefore scaled, for each stream and source year, to the flow-weighted mean of hydrological years 2017–2026, and the wastewater inflow is switched off.
+
+*[Still to cover: historical initialisation, scenario branch points, continuous simulations, climate controls and preservation of lake and sediment state variables through time.]*
+
+## Combined climate and management scenarios
+
+*[To write: integration of external nutrient loading and alum dosing scenarios under alternative future climates, with explicit identification of the reference simulation for each comparison.]*
+
+## Climatic and model uncertainty
+
+**Climate uncertainty.** The spread was assessed across GCMs and SSPs, about five calibrated parameter sets, a range of alum behaviour (floc settling, binding efficiency, resuspension), and five balanced weather sequences on the control and two branches, which measure natural variability; variance was partitioned among these sources (Meresa et al. 2022). The physics calibration passed a differential split-sample test (Klemeš 1986): it transferred between El Niño and La Niña, warm and cool, and wet and dry years no worse than between random sets of years. Future changes in ENSO and a second lake model were not sampled.
+
+*[Still to cover: variation across GCMs, emissions scenarios, weather sequences, lake model parameter sets and alternative assumptions regarding catchment nutrient delivery and alum processes.]*
+
+*[Also cover how uncertainty passes from the climate models through the catchment model to the lake model.]*
+
+## Evaluation of preliminary climate scenario simulations
+
+*[To write: diagnostic results from initial transient simulations, numerical stability and comparison of responses under alternative forcing methods before the final production runs. Distinguish these development tests from the final simulations. Source: [Pilot runs](transient-lake-runs.qmd), [Climate strategy](climate-impact-strategy.qmd).]*
+
+*[Present the December 2026 runs as tests of the pipeline only.]*
+
+**Project pages for this chapter:** [Climate impact strategy](climate-impact-strategy.qmd); [Climate scenario workflow](climate-scenario-workflow.qmd); [NZ downscaled CMIP6 projections](cmip6-nz-data-background.qmd); [CMIP modelling approaches](cmip-impact-modelling-approaches.qmd); [Forcing method comparison](forcing-method-comparison.qmd); [ENSO and Lake Rotorua](enso-lake-rotorua.qmd); [GCM evaluation and storylines](gcm-evaluation-storylines.qmd); [Extreme events](climate-extreme-events.qmd); [Transient lake runs](transient-lake-runs.qmd); [CMIP6 processing](cmip6-processing.qmd).
+
+# Discussion {#sec-discussion}
+
+::: {.callout-note}
+Most points in this chapter were written for the one-stage calibration ([Appendix K](#sec-app-history)). Check each against the final model.
+:::
+
+## Model performance and representation of Lake Rotorua
+
+- **Physics and oxygen are well represented.** The calibrated model reproduces the seasonal temperature cycle and the short, intermittent stratification of this polymictic lake. It also reproduces the timing and inter-annual variation of bottom-water anoxia. This is the base on which the nutrient response depends.
+
+*[Still to cover: the extent to which the model reproduces the physical and biogeochemical processes relevant to nutrient management.]*
+
+**Key references:** Hipsey et al. (2020); Burger et al. (2008); Ladwig et al. (2021); McBride et al. (2019).
+
+## Model calibration and parameter identifiability
+
+*[To write: the ability to independently constrain hydrodynamic, biological, sediment and alum-related processes using the available observations.]*
+
+**Key references:** Hipsey et al. (2020); Gal et al. (2014); McBride et al. (2019).
+
+## Representation of sediment nutrient cycling {#sec-disc-sediment}
+
+<!-- src: lake-water-quality-synthesis.qmd §sec-pause "Why the model does not reproduce it" -->
+
+- **The long-term TP decline is reproduced, but the 2021–22 rebound is not.** In the observations, January–March bottom-water DRP rose year on year during the Puarenga pause, from about 1 mg/m³ (2018) to 34 mg/m³ (2021–22). The peak came in summer 2021/22, during at least 70 days of stratification and a strong heatwave. Recovery followed about two summers after dosing restarted. External loads were at a minimum, so the response was internal. The model misses it for structural reasons:
+  - **The inputs contain the pause.** Puarenga alum is zero in the model inflows from September 2018 to October 2020, and Puarenga inflow FRP rises about fourfold because the in-stream reaction stops.
+  - **The modelled TP response is early and short.** The modelled bump comes from the extra stream FRP and the wet years of 2017–18, peaks in 2018–19 and is then flushed out. All members simulate TP *falling* by 5–8 mg/m³ from 2017–2020 to 2021–2022, when the lake rose by about 14 mg/m³.
+  - **The sediment alum pool responds too fast.** It loses about 60% of its capacity in the first year of the pause and recovers within a year of dosing restarting. In the lake, both the loss and the recovery took about two years.
+  - **Gross sediment P release is fixed.** The prescribed flux changes by only 5–8% across the pause. The model has no store of legacy sediment P whose release grows when alum binding is lost.
+  - **Calibration cannot fix it.** Including the pause response as a calibration target left it unchanged (z ≈ −7 to −8).
+  - **What the model needs.** A sediment P pool that accumulates and is released as binding capacity declines, and a sediment binding capacity that decays over one to two years.
+
+*[Still to cover: implications of prescribed and dynamic sediment flux formulations for reproducing historical conditions and predicting longer-term recovery.]*
+
+**Key references:** Burger et al. (2007a); Özkundakci et al. (2012); Lewis et al. (2007); Steinsberger et al. (2019); Carey et al. (2022); Hanson et al. (2023); companion internal loading report.
+
+## Representation of alum–phosphorus interactions
+
+- **The alum P budget does not fully close.** Settling of alum-bound P is still computed by closure, so absolute settling and burial fluxes should be treated as ranges.
+
+- **pH.** Binding is most effective between pH 6 and 8. Bloom-driven pH increases in this poorly buffered lake could reduce binding efficiency. This is not yet represented in the model.
+
+*[Still to cover: the relative strengths and limitations of the stream reaction, water column and benthic components of the alum module.]*
+
+**Key references:** Pilgrim et al. (2007); Churchill et al. (2009); Hamilton et al. (2015); Huser et al. (2016); Tempero (2026); Sanila's MSc work.
+
+## Representation of phytoplankton and nutrient limitation
+
+- **Phytoplankton.** Mean chlorophyll-a is reproduced, but inter-annual variation and the short blooms that form in calm weather are not. Seasonal succession between the three groups is only partly captured.
+
+*[Still to cover: uncertainties associated with phytoplankton functional groups, light limitation, nutrient uptake, nitrogen fixation and grazing.]*
+
+**Key references:** Burger et al. (2007b, 2008); Smith et al. (2016); Tempero (2022).
+
+*[Include the cyanobacteria result: two well-fitting parameter sets respond to warming in opposite directions. Source: [Calibration history](calibration-rebuild-history.qmd).]*
+
+## Sensitivity to model structure and boundary conditions
+
+*[To write: the effects of bathymetry, meteorological forcing, external nutrient loads, sediment formulations and other structural assumptions on model results.]*
+
+**Key references:** Abell & Hamilton (2013); Gibbs et al. (2016); Gal et al. (2014); Hipsey et al. (2020); McBride et al. (2019).
+
+## Representation of future climatic conditions
+
+*[To write: the implications of selected climate forcing and catchment–lake integration methods for projected lake responses.]*
+
+**Key references:** Hamilton et al. (2012); Trolle et al. (2011, 2014); Nielsen et al. (2014); Rolighed et al. (2016); Environment Agency (2026); add forcing-method references from the project climate strategy.
+
+## Uncertainty and priorities for further model development {#sec-priorities}
+
+- Next steps:
+  - add a dynamic (legacy) sediment P pool and a slowly decaying sediment alum capacity, for example by activating the AED dynamic sediment module, and test it against the 2018–2020 pause;
+  - add at least one structurally different lake model through AEME (for example GOTM-WET or Simstrat-AED2) to form a multi-model ensemble, so that the scenario results reflect structural as well as parameter uncertainty;
+  - run the PC10 load scenarios across the calibrated ensemble, with sediment release scaled to external load, and the combined climate × load × alum scenarios;
+  - add a prescribed-pH mode for the alum module;
+  - close the alum fate budget with full flux diagnostics;
+  - support continued measurement of sediment composition and sediment fluxes (including the 2026 chamber measurements), which ERI 128 identified as key for constraining dynamic sediment models;
+  - improve the representation of N fixation and short blooms; both this model and ERI 128 miss the early-2000s *Dolichospermum* blooms.
+
+*[Still to cover: assessment of the principal uncertainties affecting intended model applications and the observations or model developments that could reduce them.]*
+
+**Key references:** Hipsey et al. (2020); Gal et al. (2014); Trolle et al. (2014); McBride et al. (2019).
+
+*[Also cover what would trigger a model revision, and who would maintain the model.]*
+
+# Conclusions
+
+*[Summarise the technical findings, suitability of the final model for its intended applications and remaining limitations. Complete once the calibration, model evaluation and reporting simulations have been reviewed. The conclusions concerning PC10 nutrient management are presented in Volume I.]*
+
+# References {.unnumbered}
+
+*[Provisional technical bibliography. Complete the primary GLM-AED, AEME, PEST++, ES-MDA, Morris screening, TLI, climate forcing, companion report and thesis citations from the original project documentation. Check report numbers and bibliographic details before release.]*
+
+Abell, J. M., & Hamilton, D. P. (2013). Bioavailability of phosphorus transported during storm flow to a eutrophic, polymictic lake. New Zealand Journal of Marine and Freshwater Research, 47, 481–489. https://doi.org/10.1080/00288330.2013.792851
+
+Burger, D. F., Hamilton, D. P., & Pilditch, C. A. (2008). Modelling the relative importance of internal and external nutrient loads on water column nutrient concentrations and phytoplankton biomass in a shallow polymictic lake. Ecological Modelling, 211, 411–423. https://doi.org/10.1016/j.ecolmodel.2007.09.028
+
+Burger, D. F., Hamilton, D. P., Hall, J. A., & Ryan, E. F. (2007b). Phytoplankton nutrient limitation in a polymictic eutrophic lake: community versus species-specific responses. Fundamental and Applied Limnology, 169, 57–68. https://doi.org/10.1127/1863-9135/2007/0169-0057
+
+Burger, D. F., Hamilton, D. P., Pilditch, C. A., & Gibbs, M. M. (2007a). Benthic nutrient fluxes in a eutrophic, polymictic lake. Hydrobiologia, 584, 13–25. https://doi.org/10.1007/s10750-007-0582-0
+
+Carey, C. C., Hanson, P. C., Thomas, R. Q., Gerling, A. B., Hounshell, A. G., Lewis, A. S. L., Lofton, M. E., McClure, R. P., Wander, H. L., Woelmer, W. M., Niederlehner, B. R., & Schreiber, M. E. (2022). Anoxia decreases the magnitude of the carbon, nitrogen, and phosphorus sink in freshwaters. Global Change Biology, 28, 4861–4881. https://doi.org/10.1111/gcb.16228
+
+Churchill, J. J., Beutel, M. W., & Burgoon, P. S. (2009). Evaluation of optimal dose and mixing regime for alum treatment of Matthiesen Creek inflow to Jameson Lake, Washington. Lake and Reservoir Management, 25, 102–110. https://doi.org/10.1080/07438140802714510
+
+Environment Agency (2026). Nutrient futures for Windermere. Environment Agency, Bristol. https://www.gov.uk/government/publications/nutrient-futures-for-windermere
+
+Gal, G., Makler-Pick, V., & Shachar, N. (2014). Dealing with uncertainty in ecosystem model scenarios: Application of the single-model ensemble approach. Environmental Modelling & Software, 61, 360–370. https://doi.org/10.1016/j.envsoft.2014.05.015
+
+Gibbs, M., Abell, J., & Hamilton, D. (2016). Wind forced circulation and sediment disturbance in a temperate lake. New Zealand Journal of Marine and Freshwater Research, 50. https://doi.org/10.1080/00288330.2015.1116998
+
+Goderniaux, P., et al. (2011). Modeling climate change impacts on groundwater resources using transient stochastic climatic scenarios. Water Resources Research, 47.
+
+Hamilton DP, Özkundakci D, McBride CG, Ye W, Luo L, Silvester W, White P. 2012. Predicting the effects of nutrient loads, management regimes and climate change on water quality of Lake Rotorua. ERI Report 005. Environmental Research Institute, The University of Waikato, Hamilton.
+
+Hamilton, D. P., McBride, C. G., & Jones, H. F. E. (2015). Assessing the effects of alum dosing of two inflows to Lake Rotorua against external nutrient load reductions: Model simulations for 2001–2012. Environmental Research Institute, University of Waikato. https://www.rotorualakes.co.nz/vdb/document/1034
+
+Hanson, P. C., Ladwig, R., Buelo, C., Albright, E. A., Delany, A. D., & Carey, C. C. (2023). Legacy phosphorus and ecosystem memory control future water quality in a eutrophic lake. Journal of Geophysical Research: Biogeosciences, 128, e2023JG007620. https://doi.org/10.1029/2023JG007620
+
+Hipsey, M. R., Gal, G., Arhonditsis, G. B., Carey, C. C., Elliott, J. A., Frassl, M. A., Janse, J. H., de Mora, L., & Robson, B. J. (2020). A system of metrics for the assessment and improvement of aquatic ecosystem models. Environmental Modelling & Software, 128, 104697. https://doi.org/10.1016/j.envsoft.2020.104697
+
+Huser, B. J., Egemose, S., Harper, H., Hupfer, M., Jensen, H., Pilgrim, K. M., Reitzel, K., Rydin, E., & Futter, M. (2016). Longevity and effectiveness of aluminum addition to reduce sediment phosphorus release and restore lake water quality. Water Research, 97, 122–132. https://doi.org/10.1016/j.watres.2015.06.051
+
+Jeppesen, E., et al. (2005). Lake responses to reduced nutrient loading – an analysis of contemporary long-term data from 35 case studies. Freshwater Biology, 50, 1747–1771. https://doi.org/10.1111/j.1365-2427.2005.01415.x
+
+Ladwig, R., Hanson, P. C., Dugan, H. A., Carey, C. C., Zhang, Y., Shu, L., Duffy, C. J., & Cobourn, K. M. (2021). Lake thermal structure drives interannual variability in summer anoxia dynamics in a eutrophic lake over 37 years. Hydrology and Earth System Sciences, 25, 1009–1032. https://doi.org/10.5194/hess-25-1009-2021
+
+Lewis, G. N., Auer, M. T., Xiang, X., & Penn, M. R. (2007). Modeling phosphorus flux in the sediments of Onondaga Lake: Insights on the timing of lake response and recovery. Ecological Modelling, 209, 121–135. https://doi.org/10.1016/j.ecolmodel.2007.06.015
+
+Martel, J.-L., Brissette, F., Troin, M., Arsenault, R., Chen, J., Su, T., & Lucas-Picher, P. (2022). CMIP5 and CMIP6 model projection comparison for hydrological impacts over North America. Geophysical Research Letters, 49, e2022GL098364.
+
+McBride CG, Allan MG, Hamilton DP. 2019. Assessing the effects of nutrient load reductions to Lake Rotorua. Model simulations for 2001–2015. Environmental Research Institute, The University of Waikato, Hamilton. Lake Rotorua Science Review, Module 6. [Verify final publication details. The February 2019 BOPRC copy is numbered 124, whereas the modelling documentation cites 128.]
+
+McBride, C. G. (2026). Long-term nutrient loads, retention and water quality for Lake Rotorua: 1965 to 2026. Limnotrack for Bay of Plenty Regional Council.
+
+Meresa, H., Tischbein, B., & Mekonnen, T. (2022). Climate change impact on extreme precipitation and peak flood magnitude and frequency: observations from CMIP6 and hydrological models. Natural Hazards, 111, 2649–2679.
+
+Moore T. 2026. Rotorua Lake Modelling – PC10 Support. Project documentation archived 18 December 2026. https://tadhg-moore.github.io/rotorua-pc10/
+
+Mourot, F. M., Irvine, D. J., Remenyi, T. A., Hutley, L. B., Crosbie, R. S., & Moore, C. R. (2025). Producing hydrological projections under climate change: a groundwater-inclusive practical guide. Earth's Future, 13, e2025EF006316. https://doi.org/10.1029/2025EF006316
+
+Nielsen, A., Trolle, D., Bjerring, R., Søndergaard, M., Olesen, J. E., Janse, J. H., Mooij, W. M., & Jeppesen, E. (2014). Effects of climate and nutrient load on the water quality of shallow lakes assessed through ensemble runs by PCLake. Ecological Applications, 24, 1926–1944. https://doi.org/10.1890/13-0790.1
+
+Özkundakci, D., McBride, C. G., & Hamilton, D. P. (2012). Parameterisation of sediment geochemistry for simulating water quality responses to long-term catchment and climate changes in polymictic, eutrophic Lake Rotorua, New Zealand. WIT Transactions on Ecology and the Environment, 164, 171–182. https://doi.org/10.2495/WP120151
+
+Pilgrim, K. M., Huser, B. J., & Brezonik, P. L. (2007). A method for comparative evaluation of whole-lake and inflow alum treatment. Water Research, 41, 1215–1224. https://doi.org/10.1016/j.watres.2006.12.025
+
+Prudhomme, C., & Davies, H. (2009). Assessing uncertainties in climate change impact analyses on the river flow regimes in the UK. Climatic Change, 93, 177–195.
+
+Rolighed, J., Jeppesen, E., Søndergaard, M., Bjerring, R., Janse, J. H., Mooij, W. M., & Trolle, D. (2016). Climate change will make recovery from eutrophication more difficult in shallow Danish Lake Søbygaard. Water, 8, 459. https://doi.org/10.3390/w8100459
+
+Smith, V. H., Wood, S. A., McBride, C. G., Atalah, J., Hamilton, D. P., & Abell, J. (2016). Phosphorus and nitrogen loading restraints are essential for successful eutrophication control of Lake Rotorua, New Zealand. Inland Waters, 6, 273–283. https://doi.org/10.5268/IW-6.2.998
+
+Steinsberger, T., Müller, B., Gerber, C., Shafei, B., & Schmid, M. (2019). Modeling sediment oxygen demand in a highly productive lake under various trophic scenarios. PLOS ONE, 14, e0222318. https://doi.org/10.1371/journal.pone.0222318
+
+Tempero, G. W. (2022). Phytoplankton nutrient limitation in Lake Rotorua. Environmental Research Institute Report No. 157. University of Waikato, Hamilton, New Zealand. https://doi.org/10.15663/ERI.Report.157
+
+Tempero, G. W. (2026). Sediment aluminium content of lakes Rotorua and Rotoehu: 2024 monitoring survey (ERI Report 178). Environmental Research Institute, The University of Waikato. https://hdl.handle.net/10289/18379
+
+Trolle, D., Elliott, J. A., & Mooij, W. M. (2014). Advancing projections of phytoplankton responses to climate change through ensemble modelling. Environmental Modelling & Software, 61, 371–379. https://doi.org/10.1016/j.envsoft.2014.01.032
+
+Trolle, D., Hamilton, D. P., Pilditch, C. A., Duggan, I. C., & Jeppesen, E. (2011). Predicting the effects of climate change on trophic status of three morphologically varying lakes: Implications for lake restoration and management. Environmental Modelling & Software, 26, 354–370. https://doi.org/10.1016/j.envsoft.2010.08.009
+
+Wood, A. W., Leung, L. R., Sridhar, V., & Lettenmaier, D. P. (2004). Hydrologic implications of dynamical and statistical approaches to downscaling climate model outputs. Climatic Change, 62, 189–216.
+
+Yuan, F., Tung, Y.-K., & Ren, L. (2014). A modelling framework to project future climate change impacts on streamflow variability and extremes in the West River, China. Proceedings of IAHS, 364, 44–49. https://doi.org/10.5194/piahs-364-44-2014
+
+*[Also cited in the text and still to be added: Benson and Krause (1984), Holmes (1970), Klemeš (1986), Plummer and Busenberg (1982), Sanila (MSc thesis, 2026), Søndergaard et al. (2003).]*
+
+# Appendices {.unnumbered}
+
+*[Only Appendix K has content so far. The others give their planned contents.]*
+
+## Appendix A. Data inventory and processing {.unnumbered}
+
+*[To write: data providers, resolution, coverage, quality assurance and detailed processing methods.]*
+
+## Appendix B. Model configuration {.unnumbered}
+
+*[To write: GLM-AED configuration, software and executable versions, active modules and switches.]*
+
+## Appendix C. Model parameters {.unnumbered}
+
+*[To write: parameter definitions, units, initial values, priors, calibration ranges and final ensemble values.]*
+
+## Appendix D. Alum module verification {.unnumbered}
+
+*[To write: full equations, numerical verification and stress-test results.]*
+
+## Appendix E. Model evaluation criteria {.unnumbered}
+
+*[To write: complete definitions of CSPS metrics, tolerances and objective functions.]*
+
+## Appendix F. Sensitivity and calibration diagnostics {.unnumbered}
+
+*[To write: supplementary experiments, sensitivity results and parameter convergence diagnostics.]*
+
+## Appendix G. Model evaluation statistics {.unnumbered}
+
+*[To write: complete model evaluation statistics, supplementary time series and process diagnostics.]*
+
+## Appendix H. Management scenario outputs {.unnumbered}
+
+*[To write: scenario definitions, detailed N–P response matrices and constituent water quality variables across the reporting ensemble.]*
+
+## Appendix I. Climate forcing and scenario inventory {.unnumbered}
+
+*[To write: climate forcing diagnostics, list of GCM × SSP combinations, paired controls and management permutations.]*
+
+## Appendix J. Reproducibility {.unnumbered}
+
+*[To write: archived model configurations, scripts, documentation and run identifiers, with information needed to reproduce the reporting simulations.]*
+
+## Appendix K. Calibration history {.unnumbered #sec-app-history}
+
+::: {.callout-warning}
+## Earlier calibration, not the reporting model
+This appendix records the one-stage calibration of November 2026, which has been replaced by the staged calibration in Chapter 5. Its results should not be quoted. The step-by-step history of the current calibration is on the [calibration history page](calibration-rebuild-history.qmd).
+:::
+
+| Item | One-stage calibration | Current configuration |
+|------------------------|--------------------------------|--------------------------------------|
+| Simulation period | January 1976 to June 2022 | July 1988 to June 2026 (stage 2 and 3 runs) |
+| Basin depth | 25 m | 28 m |
+| Sediment zones | Four, with tops at 12.5, 17.5, 22 and 36.35 m | Five, with tops at 11, 15.5, 20.5, 25 and 39.35 m |
+| Zooplankton | Active | Off; grazing included in phytoplankton losses |
+| Rain on the lake | ERA5-Land, in the meteorological forcing | VCSN, as an inflow with atmospheric deposition |
+| Calibration method | PEST++ then ES-MDA, ending in a joint fit | PEST++ in stages |
+
+: Main differences between the one-stage calibration and the current configuration. {#tbl-config-change}
+
+### Calibration strategy: separating the lake from the alum {.unnumbered}
+
+<!-- src: alum-calibration-stage-1.qmd §sec-process, §sec-fit; rotorua-calibration-one-stage.qmd; calibration/hyps_gns -->
+
+The one-stage calibration was reached in four steps. In the first step, water level, temperature and stratification were calibrated, because they drive oxygen and nutrient exchange and are the best-observed variables (buoy and lake-level records). Wind is measured over the lake and was not scaled (`MET_wndspd` = 1). In an earlier fit that scaled wind to 1.64, the scaling stood in for other errors and inflated mixing about fourfold, so the mixing and heat-transfer coefficients were left free instead.
+
+In the second step, the phytoplankton, nitrogen, phosphorus, light and sediment parameters were fitted on the untreated lake before 15 June 2006, with the alum module switched off, so that no alum parameter could compensate for biological error. Calibration ran to 31 December 2003, with January 2004 – May 2006 held out. Because the lake observations used start in March 2003, this stage is constrained by a short record of about ten months for calibration and 29 months for the hold-out. Diagnosing the poor nutrient fit at this stage showed that light limitation, not nutrient supply, was the problem, which is why the light and diatom/silica parameters were also fitted here. The same reasoning led McBride et al. (2019) to calibrate and validate their DYRESM-CAEDYM model on 2001–2007, before alum dosing could confound the fit; the difference here is that the alum era is then used to fit an explicit alum module rather than to infer the alum effect from the model's over-prediction.
+
+In the third step, alum was switched on, starting from the biology of the second step. The inflows were made consistent by using the no-alum PC10 inflow files for both dosed streams, with the in-stream reaction as a separate, explicit step, so that the dose is the only driver of the alum effect. The alum parameters and sediment P release were then fitted on the alum era (June 2006 – June 2018). Because the untreated lake was already constrained, the shift from the pre-alum to the alum-era state had to be explained mainly by the alum module. The alum effect was also targeted directly, with pre-alum TP (2001–2006), alum-era TP (2012–2020) and their ratio (observed 0.40 ± 0.05) included as separate targets in the objective (@tbl-targets). The particulate P, phytoplankton P kinetics and oxygen demand parameters were then refitted in turn on top of the alum member, each addressing the misfit left by the one before.
+
+Fitting groups one after another leaves each group tuned to the previous one's errors. The fourth and final step therefore re-opened all biogeochemical and alum parameters together, in a joint (one-stage) calibration that used the staged result as the prior. The pre-alum targets stayed in the objective, so the alum effect remained anchored to the untreated lake. Validation, held out from all steps, covers July 2018 – June 2022. It includes the Puarenga dosing pause and the 2021–22 rebound, the only "experiment" in the record that tests whether the alum and sediment modules respond for the right reasons.
+
+The pre-alum biology therefore constrains what the lake would do without treatment, and the alum-era fit measures how much the alum module must change it. Without this separation, the modelled alum effect in the counterfactual (@sec-alum-counterfactual) would partly reflect biological parameter error.
+
+The first three steps used PEST++ (`pestpp-ies`) and an ensemble smoother with multiple data assimilation (ES-MDA); the fourth used ES-MDA. Each assimilation step updates the whole parameter ensemble from the mismatch between each member's simulation and the observations. Parameters are scaled to [0, 1], or log-scaled for rates. The objective (φ) is the mean squared residual, with each residual divided by its tolerance, so that φ ≈ 1 means the model is on average within tolerance.
+
+The one-stage calibration used 96 members and 5 assimilation steps over 2002-01 to 2022-06, with 67 free parameters: 36 for phytoplankton and zooplankton, 9 sediment and nutrient-process multipliers, and 22 for alum, oxygen demand, sediment kinetics and settling. A second pass that also freed light and mixing (74 parameters) improved the calibration score but not the held-out score, so the first-pass member was kept. The calibration was then repeated on the hypsograph from the latest high-resolution survey, with data-based sediment heat, the hypolimnetic mixing coefficient bounded at 1.5–3 and the mid-depth sediment oxygen demand bounded at 0.5–2 times its data anchor. This gave the current best member (φ = 1.18 calibration, 1.53 held out). [TBC: confirm reporting member.]
+
+The calibration also includes an input correction carried over from the staged calibration, in which particulate P on stream flood days is multiplied by 0.5. This was tested as discrete input scalings (× 1, 0.75, 0.5) rather than as a free parameter, so that an input assumption is not hidden inside a lake parameter, and it carries into every later stage and the scenarios.
+
+### Physics and oxygen {.unnumbered}
+
+::: {.callout-warning}
+## Preliminary figures
+Most model figures in this section come from the NZFSS 2026 alum presentation (nzfss-2026-alum.qmd), which used the best member of the one-stage calibration. They show the type of result to be reported. **All of them will be updated** with the final reporting ensemble and a consistent style before the report is finalised.
+:::
+
+Surface temperature is reproduced closely in both periods (RMSE 0.5–0.6 °C, r = 1.00) and bottom oxygen well (RMSE 1.1–1.2 g/m³, r ≈ 0.9; @tbl-fit), while the thermocline is on average about 2 m too deep. \[TBC: water level, stratified days and anoxic days statistics, and the State and Process target scores from @tbl-targets and @tbl-pointwise, for the final ensemble.\] The model reproduces lake level, the seasonal cycle of surface temperature, and the timing and depth of summer bottom-water deoxygenation in both the calibration and held-out years (@fig-calib-physics). Anoxic days are under-predicted in the wet years 2008–2011 (@fig-calib-anoxia).
+
+![Stage 1 (physics): observed and simulated lake level, surface temperature and bottom oxygen, 2000–2026, with the calibration (2006–2018) and held-out validation (2018–2022) periods shaded. *Preliminary: from nzfss-2026-alum.qmd (best one-stage member). Will be updated with the final ensemble.*](figures/stage1_model.png){#fig-calib-physics}
+
+![Days per year with bottom DO below 2 g/m³ on sampling days, observed and simulated (240 observed, 167 simulated, 2003–2022). *Preliminary: from nzfss-2026-alum.qmd (best one-stage member). Will be updated with the final ensemble range.*](figures/calib_anoxia.png){#fig-calib-anoxia}
+
+### Nutrients and phytoplankton {.unnumbered}
+
+Provisional fit statistics for the best one-stage member are given in @tbl-fit. Before alum (@fig-calib-bgc), the model reproduces the level of TP and the seasonal cycles of TN and nitrate, but over-predicts FRP and winter nitrate and does not reproduce the largest chlorophyll-a peaks of the early 2000s. Under alum (@fig-calib-wq), it reproduces the post-2006 decline in TP and the suppression of FRP. Over the calibration period, surface TP is slightly under-predicted (bias −2.4 mg/m³, RMSE 9.5 mg/m³, r = 0.39). In the held-out years TP is under-predicted by about 7 mg/m³ and is negatively correlated with the observations (r = −0.46), because the model misses the 2021–22 rebound; FRP behaves the same way. Chlorophyll-a is close to the observed mean (bias −2.3 and −0.3 mg/m³) but has no skill in timing (r ≈ 0), and TN is under-predicted by 60–90 mg/m³ in both periods.
+
+![Stage 2 (biogeochemistry before alum): observed and simulated TP and FRP, TN, nitrate and chlorophyll-a, 1990–2006. *Preliminary: from nzfss-2026-alum.qmd (best one-stage member). Will be updated with the final ensemble.*](figures/stage2_model.png){#fig-calib-bgc}
+
+![Stage 3 (alum): observed and simulated TP and FRP, 2000–2026, with the calibration (2006–2018) and held-out validation (2018–2022) periods shaded. *Preliminary: from nzfss-2026-alum.qmd (best one-stage member). Will be updated with the final ensemble.*](figures/stage3_model.png){#fig-calib-wq}
+
+| Variable | Unit | Period | n | Bias | RMSE | r | KGE |
+|---|---|---|--:|--:|--:|--:|--:|
+| Surface temperature | °C | Calibration | 3,674 | −0.14 | 0.52 | 1.00 | 0.91 |
+| | | Held out | 1,349 | −0.05 | 0.57 | 1.00 | 0.89 |
+| Thermocline depth | m | Calibration | 282 | +2.2 | 4.8 | 0.34 | 0.25 |
+| | | Held out | 190 | +2.0 | 4.2 | 0.56 | 0.52 |
+| Bottom DO | g/m³ | Calibration | 3,422 | +0.03 | 1.24 | 0.90 | 0.84 |
+| | | Held out | 1,163 | +0.00 | 1.10 | 0.89 | 0.88 |
+| TP | mg/m³ | Calibration | 273 | −2.4 | 9.5 | 0.39 | 0.28 |
+| | | Held out | 89 | −7.1 | 14.2 | −0.46 | −0.63 |
+| FRP | mg/m³ | Calibration | 33 | +0.7 | 5.9 | 0.46 | 0.16 |
+| | | Held out | 32 | −3.3 | 7.2 | −0.33 | −0.55 |
+| TN | mg/m³ | Calibration | 178 | −87 | 127 | 0.33 | 0.07 |
+| | | Held out | 90 | −61 | 84 | 0.26 | 0.21 |
+| Chlorophyll-a | mg/m³ | Calibration | 180 | −2.3 | 8.7 | −0.13 | −0.15 |
+| | | Held out | 88 | −0.3 | 6.9 | 0.01 | 0.00 |
+
+: Provisional goodness of fit of the best one-stage member, calibration (June 2006 – June 2018) and held-out validation (July 2018 – June 2022). The model is paired with the observations in time and depth (daily means): surface temperature 0–3 m (buoy), bottom DO ≥ 17 m (buoy), thermocline depth on stratified days, and surface (0–5 m) TP, FRP, TN and chlorophyll-a from the monthly samples. Bias = model − observed; KGE = Kling–Gupta efficiency. Simulated TP includes a constant refractory DOP of 0.15 mmol P/m³. Source: `website/scripts/nzfss/make_fit_stage_figs.R` (`fit_skill.csv`); KGE computed from the same pairs. *To be replaced with the median and range of the final reporting ensemble.* {#tbl-fit}
+
+### Performance against the CSPS targets {.unnumbered}
+
+@tbl-target-results reports the ensemble against each target of @tbl-targets, in the same order and grouped by CSPS level. These scores are **provisional**: the simulated signatures are those of the 24-member one-stage ensemble scored on 11 November 2026, re-scored here against the current observed targets so that the observed values match @tbl-targets. Some simulated signatures were computed before later changes to their definitions (the density-based stratification criterion, which affects the stratification targets, and the continuously stratified accumulation intervals), so those rows in particular will change when the final reporting ensemble is scored. [TBC: final ensemble.]
+
+At the Concept level, the model contains the processes in the checklist, apart from the two recorded gaps (fixed sediment P release and no dynamic pH). Of the 27 targets that could be scored (the earlier TLI3 score is dropped now that the target is TLI4), the ensemble median is good (|z| ≤ 1) for 12, acceptable for 7 and poor for 8. The median priority-weighted mean z² of 12.7 (range 9.2–18.6 across members) was computed with the TLI3 target and will change slightly when TLI4 is scored: 6.6 for the priority 1 targets, 8.8 for priority 2, and 93 for priority 3, where the recent trends dominate.
+
+At the State level, summer surface temperature is matched almost exactly and pre-alum TP is close to observed (39 vs 41 mg/m³), but alum-era levels are low: TP 13 vs 16 mg/m³, and chlorophyll-a and TN 1.4–1.9 tolerances below observed. At the Process level, stratification, anoxia, oxygen demand and the bottom DRP maximum are well reproduced, although the summer thermocline is about 3 m too deep and the annual minimum bottom DO too high. Internal nutrient loading is the weakest part of the model: bottom NH₄ maxima are about 9× too low, hypolimnetic NH₄ and DRP accumulation are 30–50× below the observed lower bounds, and the surface TP and NH₄ peaks come in late winter rather than late summer and autumn. At the System level, the TN:TP ratio is good and the size of the alum response is acceptable (TP ratio 0.34 vs 0.40), but the response to the dosing pause has the wrong sign (z ≈ −8), and the recent chlorophyll-a and TP trends are not reproduced.
+
+| CSPS level | Target | Observed | Modelled, median (range) | z, median (range) | Members within 1 tol. | Rating |
+|---|---|---|---|---|--:|---|
+| **State** | Summer surface temperature (°C) | 21.3 ± 2.1 | 21.2 (21.2–21.3) | −0.02 (−0.02 to −0.01) | 24 | good |
+| | Surface TP before alum (mg/m³) | 41.2 ± 4.1 | 38.7 (24.4–46.0) | −0.6 (−4.1 to 1.2) | 14 | good |
+| | Surface TP under alum (mg/m³) | 16.4 ± 2.4 | 12.8 (10.2–17.7) | −1.5 (−2.5 to 0.5) | 6 | acceptable |
+| | Surface chl-a under alum (mg/m³) | 10.8 ± 2.0 | 8.0 (6.4–10.6) | −1.4 (−2.2 to −0.1) | 7 | acceptable |
+| | Surface TN under alum (mg/m³) | 319 ± 32 | 257 (209–314) | −1.9 (−3.5 to −0.2) | 3 | acceptable |
+| | Surface TN, recent (mg/m³) | 354 ± 35 | – | – | – | not scored^a^ |
+| | Winter NOx (mg/m³) | 59 ± 33 | 74 (41–127) | 0.4 (−0.5 to 2.0) | 21 | good |
+| | Secchi depth (m) | 3.1 ± 0.33 | – | – | – | not scored^b^ |
+| **Process** | Share of summer days stratified (%) | 58 ± 18 | 49 (44–53) | −0.5 (−0.8 to −0.3) | 24 | good |
+| | Longest stratified spell (d) | 29 ± 11 | 20 (17–24) | −0.8 (−1.1 to −0.5) | 22 | good |
+| | Summer thermocline depth (m) | 11.0 ± 2.4 | 14.1 (13.1–14.9) | 1.3 (0.9 to 1.6) | 2 | acceptable |
+| | Share of summer days anoxic (%) | 8.8 ± 9.2 | 5.3 (0.7–10.9) | −0.4 (−0.9 to 0.2) | 24 | good |
+| | Annual minimum bottom DO (g/m³) | 0.30 ± 0.59 | 1.03 (0.36–1.96) | 1.3 (0.1 to 2.8) | 11 | acceptable |
+| | Bottom DO decline when stratified (g/m³/d) | −0.29 ± 0.11 | −0.35 (−0.45 to −0.27) | −0.5 (−1.4 to 0.2) | 18 | good |
+| | AHOD (g O₂/m²/d) | 1.59 ×/÷ 1.7 | 1.54 (1.13–1.88) | −0.05 (−0.6 to 0.3) | 24 | good |
+| | Summer bottom NH₄ maximum (mg/m³) | 311 ×/÷ 1.8 | 34 (18–74) | −3.6 (−4.6 to −2.4) | 0 | poor |
+| | Summer bottom DRP maximum (mg/m³) | 19 ×/÷ 4.0 | 8.4 (5.9–13.0) | −0.6 (−0.8 to −0.3) | 24 | good |
+| | Bottom NH₄ excess in Jan–Feb (mg/m³) | 120 ± 85 | 3.8 (2.2–5.3) | −1.4 (−1.4 to −1.4) | 0 | acceptable |
+| | Bottom DRP excess in Jan–Feb (mg/m³) | 3 ± 22 | 3.5 (2.2–4.9) | 0.03 (−0.03 to 0.09) | 24 | good |
+| | Hypolimnetic NH₄ accumulation (mg N/m²/d) | ≥ 25.8 ×/÷ 2.1 | 0.50 (0.14–1.44) | −5.4 (−7.1 to −3.9) | 0 | poor |
+| | Hypolimnetic DRP accumulation (mg P/m²/d) | ≥ 4.8 ×/÷ 2.0 | 0.15 (0.04–0.53) | −5.0 (−6.7 to −3.2) | 0 | poor |
+| | Timing of the surface TP peak (month) | Mar ± 1 | Aug (Apr–Aug) | 5 (1 to 5) | 9 | poor |
+| | Timing of the surface NH₄ peak (month) | Apr ± 1 | Jul–Aug (Jul–Sep) | 3.5 (3 to 5) | 0 | poor |
+| | Timing of the NOx peak (month) | Jul ± 1 | Aug (Aug–Oct) | 1 (1 to 3) | 22 | good |
+| **System** | Alum response of TP (ratio) | 0.40 ± 0.05 | 0.34 (0.23–0.53) | −1.2 (−3.2 to 2.6) | 9 | acceptable |
+| | TP response to the dosing pause (mg/m³) | +13.6 ± 2.4 | −5.9 (−8.5 to −5.0) | −8.0 (−9.1 to −7.6) | 0 | poor |
+| | TLI4 under alum | 4.10 ± 0.41 | – | – | – | not scored^d^ |
+| | TN:TP ratio (molar) | 44 ± 7.6 | 48 (32–66) | 0.5 (−1.7 to 2.8) | 15 | good |
+| | Recent chl-a trend (%/yr) | +3.3 ± 1.4 | −0.1 (−1.4 to 1.1) | −2.4 (−3.3 to −1.6) | 0 | poor^c^ |
+| | Recent TP trend (%/yr) | +2.4 ± 0.9 | −15.3 (−19.9 to −10.7) | −19 (−24 to −14) | 0 | poor^c^ |
+| **Overall** | Priority-weighted mean z² (computed with the earlier TLI3 target) | | | 12.7 (9.2–18.6) | | |
+
+: Provisional performance of the 24-member one-stage ensemble against the targets of @tbl-targets. Observed values and tolerances as in @tbl-targets. z = (model − observed)/tolerance, on a log scale for the ×/÷ targets and in months for timing (absolute); the accumulation fluxes count as met when the model is at or above the lower bound. Rating from the median z: good |z| ≤ 1, acceptable 1–2, poor > 2. ^a^ The 2023–2026 window lies beyond the end of the run (June 2022). ^b^ Secchi depth is not yet derived from the model output. ^d^ The TLI target is TLI4, which includes Secchi, so it cannot be scored until Secchi is derived from the model output (earlier provisional score against TLI3: 3.89, z = −0.7). ^c^ The model run ends in June 2022, so its trend covers 2016–2022 rather than 2016–2026, and includes the modelled TP decline after the pause; not comparable until the run is extended. Source: `calibration/report/03_csps_scores.R`, from `calibration/wq_targets/long_ensemble_scores.csv` (scored 11 November 2026). *Provisional: to be replaced with the final reporting ensemble.* {#tbl-target-results}
+
+::: {#fig-target-scores}
+*Figure placeholder. Source: lake-water-quality-synthesis.qmd `fig-ens-scores` (rendered from `calibration/wq_targets/long_ensemble_scores.csv`).*
+
+Scores (z) of the ensemble members against each target in @tbl-targets, grouped by CSPS level. Shading marks |z| ≤ 1 (good) and ≤ 2 (acceptable).
+:::
+
+## Appendix L. MfE checklist and peer review record {.unnumbered}
+
+*[To write: the completed MfE checklist, reviewer comments and our responses.]*
