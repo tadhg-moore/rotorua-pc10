@@ -1,6 +1,6 @@
 ---
 title: "Lake Rotorua GLM-AED calibration: status and history"
-subtitle: "Model output, drawbacks and questions for the GLM-AED developers, then the step-by-step history (23 December 2026, afternoon: stage 2l)"
+subtitle: "Model output, drawbacks and questions for the GLM-AED developers, then the step-by-step history (24 December 2026: stages 3b and 4, trust per target)"
 author: "Tadhg Moore"
 date: today
 format:
@@ -24,7 +24,7 @@ Part 1 summarises where the calibration stands, for colleagues and for the GLM-A
 Run logs and scripts are in `calibration/rebuild_m29/` (`NOTE.md` is the running log); figures are made by `60_status_figures.R` there.
 :::
 
-# Part 1: status summary (23 December 2026) {#sec-status}
+# Part 1: status summary (24 December 2026) {#sec-status}
 
 ## In brief
 
@@ -36,7 +36,8 @@ dosing of two inflowing streams offset that?
 |---|---|
 | **Works** | Temperature, stratification and bottom-water oxygen (stage 1; split-sample test passes). Pre-alum annual means of TP, TN and DRP (stage 2l, member 224). Phytoplankton temperature traits ordered (diatoms < greens < cyanobacteria). Clarity now follows chlorophyll as observed (stage 2l), and Secchi depth is close (2.8 vs 2.6 m before alum). |
 | **Does not yet work** | Cyanobacteria almost absent (1–3 % of the summer community, observed 23 %; 8 % in the previous member 243). Chlorophyll-a too low (15 vs 19 µg/L before alum) and its late-summer peak missed. Too much ammonium. The alum-era falls in TN and chlorophyll are under-predicted. |
-| **Next** | Stage 3b (alum parameters only, physically bounded) on 2l member 224 is running (started 23 December, afternoon). Stage 4 (joint ensemble) to follow, and must bring cyanobacteria back (@sec-issues). |
+| **Alum** | Stage 3b (alum parameters only, laboratory-range bounds) on member 224 converged: the TP fall under steady dosing fits, but not the response when dosing changes (2018–20 pause, HY2023–26). |
+| **Now** | Stage 4 (biology, sediment and alum together, 32-member ensemble) started 23 December evening. After 2 of 3 iterations the best member scores 115 against 133 at the start, but cyanobacteria are still almost absent. How far each target can be trusted is graded in @sec-trust. |
 
 The phytoplankton weaknesses limit what the model can say about algal blooms under climate change and alum, which is why we are asking the
 developers for advice (@sec-asks). Figures and numbers below are for 2l member 224 unless stated; 2k member 243 (the base until
@@ -181,7 +182,95 @@ pairs. The margin is small, and 229 (`pest_s2/par_s2l_log229.csv`) is the altern
 - **Stage 3b on 2l member 224** (same design): smoke phi 142.4, validation mean z² 8.2. The alum-era TP terms start much closer than on
   243 (`tp_alum_ratio` 1.5, `tp_int_alum` −0.3; 243 8.7, 4.6), and the DRP:TP term fits (−0.1). Unweighted flags: dosed-era chlorophyll
   now a little low (`chl_int_alum` −1.3), TN too high (`tn_int_alum` 2.1), recent TP and chlorophyll too low (HY2023–26: −4.5, −3.7),
-  pause response −7.2. The PEST run started on 23 December (afternoon).
+  pause response −7.2. The PEST run started on 23 December (afternoon) and was stopped after iteration 2 of 3, once it had levelled off
+  (best phi 139.4, 137.3, 137.4 by iteration; most of what remains is in the pre-alum terms, which the alum parameters cannot change).
+- **Stage 3b result.** The best logged member (phi 136.2, validation mean z² 5.6) fits the alum-era fall in TP (`tp_alum_ratio` 1.1,
+  `tp_int_alum` −0.6) and the DRP:TP split (0.0), with floc P counted in TP. Its alum values are within laboratory ranges (floc
+  settling 0.71 m/d, `K_P` 0.25). It still misses the TP rise during the 2018–20 dosing pause (−7.0) and over-strips TP after it (HY2023–26
+  −5.1), and TN under alum stays too high (2.0). The seven alum parameters are weakly identified: the posterior is barely narrower than the
+  prior for any of them, so the data fix the overall P removal, not how it is split between binding, settling and ageing. That member's
+  alum values are the stage 4 start.
+
+### Stage 4: joint refit {#sec-stage4}
+
+Stage 4 frees the 52 biology and sediment parameters of 2l and the 7 alum parameters together, each in a window around its start
+(biology ×/÷ 1.5, alum ×/÷ 2 or the stage 3b posterior, whichever is wider, never beyond the 2l and 3b bounds). The objective is the
+stage 3b terms plus near-bed silica, the N-fixation guard and the clarity term (58 calibration terms, 10 of them alum-era; 17 validation
+terms). PEST++ IES, 32 members, 3 iterations, started 23 December 19:17 (`74_pest_s4l_setup.R`, `75_calib_s4l.R`, `calib_s4l_pest`).
+
+- After iteration 2 (154 runs): ensemble mean phi 592 (prior) → 212 → 134, best logged member 115 (the 3b member on the same terms:
+  about 133).
+- The gains are in the pre-alum nutrient and chlorophyll terms, near-bed NH₄ build-up and the alum-era TP fall (`tp_alum_ratio` 0.9).
+- Cyanobacteria are still almost absent (share terms about −2.6 in every top member); stage 4 does not fix drawback 1.
+- TN under alum (+2.0), the dosing-pause response (−7) and HY2023–26 TP (−4.7) are unchanged.
+
+## How far each target can be trusted {#sec-trust}
+
+Each target is graded from the fit of the best stage 4 member so far (after iteration 2). The grades use its calibration score, its score
+in held-out years (validation), its score in the dosed era, and how much the score varies across the 10 best members. A known
+structural problem lowers the grade. z is the misfit in units of the target's tolerance: |z| ≤ 1 is within tolerance.
+
+| Grade | Rule |
+|---|---|
+| **High** | Within tolerance in calibration (\|z\| ≤ 1), held-out years and dosed era within 1.5, the same in all top members, no known structural problem |
+| **Medium** | Within 2 in calibration and 2.5 in held-out years; or High but with a known structural problem |
+| **Low** | Outside those limits, or the fit relies on a known compensating error |
+| **None** | Misfit of 4 or more in any period, or no tested setting reproduces it |
+
+| Quantity | Target | z calibration | z held out | z dosed era | Trust |
+|---|---|---|---|---|---|
+| Physics | Temperature and stratification | (stage 1) | split-sample test passes | | **High** |
+| Oxygen | Summer anoxia fraction | −0.2 | 0.8 | | **High** |
+| | Oxygen decline in stratification | −0.6 | 0.2 | | **High** |
+| | Minimum bottom DO | 1.2 | 0.3 | | Medium |
+| | Areal hypolimnetic O₂ demand | −0.2 | −0.5 | | Medium (sediment demand 3–9 times the 2026 chamber estimates) |
+| | Surface DO | −2.0 | | | Medium |
+| Internal load | Near-bed NH₄ peak and build-up | −0.3, 1.0 | 0.7, 0.2 | | **High** |
+| | NH₄ release rate in stratification | −0.3 | −0.3 | | Medium (2 held-out pairs) |
+| | Near-bed DRP peak and build-up | −1.1, 1.4 | | 0.5, 0.2 | Medium |
+| | DRP release rate | | | −0.7 | **High** |
+| Phosphorus | Annual TP | 0.5 | 1.5 | 0.8 | Medium |
+| | Seasonal TP | 0.9 | | 0.8 | **High** |
+| | Annual DRP | 0.4 | 1.9 | −1.0 | Medium |
+| | Seasonal DRP | 2.9 | | 2.0 | Low |
+| Alum effect | TP fall with steady dosing (ratio dosed / undosed) | 0.9 | | −0.3 | Medium (spread 0.9 across top members; alum rates weakly identified) |
+| | TP rise during the 2018–20 dosing pause | −7.0 | | | **None** |
+| | TP in HY2023–26 | | −4.7 | | **None** (model keeps removing P after dosing changes) |
+| | DRP:TP and TN:TP under dosing | | | 1.9 | Medium |
+| | Dosed-era chlorophyll level | −0.7 | | | Medium (the drop from pre-alum is too small because pre-alum chlorophyll is too low) |
+| Nitrogen | Annual TN | −0.2 | 2.2 | 2.0 | Low (TN under alum too high, drawback 3) |
+| | TN in HY2023–26 | | 0.2 | | **High** |
+| | Annual NH₄ | 1.1 | 5.5 | | **None** |
+| | Seasonal NH₄ | 3.1 | | | Low |
+| | Annual and seasonal nitrate | 0.1, 2.1 | −2.2 | | Medium, Low |
+| Chlorophyll-a | Annual mean | −1.4 | 1.0 | | Medium |
+| | Season (shape; amplitude; Jan–Apr; Jun–Aug) | 1.5; −1.1; −1.3; −1.9 | | 2.7 | Low to Medium |
+| | Low tail (10th percentile) | 1.4 | | −2.7 | Low |
+| | HY2023–26 | | −2.8 | | Low |
+| Clarity | Secchi mean and season | 0.0, 0.7 | | −0.2 | **High** |
+| | Clarity per unit chlorophyll | −0.6 | | | **High** |
+| Community | Cyanobacteria share | −2.6 | | | **None** (near zero) |
+| | Green and diatom shares | −2.7, 3.0 | | | Low |
+| Other | Near-bed silica | 1.6 | | | Medium (one observed value) |
+
+Full table with every term: `calibration/rebuild_m29/target_trust_s4l_it2.csv` (script `76_target_trust.R`).
+
+**What this means for the two management questions.**
+
+1. **Will water quality worsen with climate change?** The best-supported parts are the ones climate acts through first:
+   - stratification, bottom-water anoxia and the build-up of NH₄ and DRP near the bed (High);
+   - annual TP and clarity (Medium to High).
+
+   Chlorophyll is supported for its annual level (Medium) but not its seasonal pattern. Cyanobacteria are not supported at all, so the
+   model cannot say whether blooms become more frequent. The +2 °C test suggests its cyanobacteria response is understated (@sec-warming).
+2. **Can alum offset it?** Under steady dosing, the fall in TP is reproduced (Medium). Its size is pinned down better than how alum
+   achieves it, because the alum rates are weakly identified. The model cannot reproduce how the lake responds when dosing changes:
+   neither the 2018–20 pause nor HY2023–26 (None). Differences between dose scenarios are therefore more reliable as long-run averages
+   than as year-to-year timing. The chlorophyll and TN benefits of alum are under-predicted (drawbacks 3 and 4), so the model is likely
+   conservative on those.
+
+A High grade means the model reproduces that target over the past record. It does not by itself make the target's future projection
+reliable, because a projection also depends on the climate forcing and on the structural issues below.
 
 ## Main drawbacks {#sec-issues}
 
@@ -194,7 +283,9 @@ pairs. The margin is small, and 229 (`pest_s2/par_s2l_log229.csv`) is the altern
    up 4.3 times (243's 0.0012 was below the new lower bound of 0.0027, so the clarity bounds forced it up), light half-saturation `I_K` up
    from 3.6 to 5.1, `k_nfix` down from 0.15 to 0.10, `K_N` up from 0.74 to 0.98. The clarity bounds apply the observed attenuation per
    unit chlorophyll of the whole community to each group. Colonial cyanobacteria plausibly attenuate less per unit chlorophyll (pigment
-   packaging), so a lower cyanobacteria bound is a candidate change for stage 4. Cyanobacteria are the group most favoured by warmer,
+   packaging), so a lower cyanobacteria bound looked like a candidate change for stage 4. A forward test rules it out: with only the
+   cyanobacteria `KePHY` cut from 0.0050 to 0.0025 or 0.0012, their summer share stays at about 1.5 % and chlorophyll, TP and Secchi are
+   unchanged (`73_cyano_kephy_test.R`). Self-shading is not what removes them; the growth and loss parameters are. Cyanobacteria are the group most favoured by warmer,
    longer stratification, so climate results must be tested for their sensitivity to this: a +2 °C test already shows the 2j and 2k
    biology giving opposite cyanobacteria responses (@sec-warming).
 2. **Chlorophyll too low in late summer** (@fig-status-clim). Ordering the temperature traits in 2k removed the false spring diatom bloom
@@ -499,7 +590,8 @@ After 2i, four checks pointed to nitrogen, not phosphorus:
 | Dec 21–22 (on 2j, member 232) | Alum only, as above, now with the 2j target weights | Stopped after iteration 2 (phi about 170). The fit lowered TP by holding P in slow-settling suspended floc (settling speed at its 0.05 m/d bound) that model TP leaves out. Not credible. |
 | Dec 22, stage 3b (on 232) | Alum only; settling speed and half-saturation bounded to the laboratory (thesis) range; suspended floc P counted in scored TP; DRP:TP term added; pause response weight 0 | Set up and smoke-tested (phi 149.8 on the corrected inflows); not launched, because 2k changed the base. |
 | Dec 23, stage 3b (on 2k member 243) | As above; green and diatom share weights 1, as in 2k | Smoke phi 214.6 (the alum-era TP terms are worse than on 232, the pre-alum seasonal terms better). Stopped after iteration 0 (best 151.4) to refit clarity first (2l). |
-| Dec 23, stage 3b (on 2l member 224) | As above | Smoke phi 142.4; alum-era TP terms close at the start (`tp_alum_ratio` 1.5, `tp_int_alum` −0.3). PEST run started 23 December (afternoon). |
+| Dec 23, stage 3b (on 2l member 224) | As above | Smoke phi 142.4; alum-era TP terms close at the start (`tp_alum_ratio` 1.5, `tp_int_alum` −0.3). Stopped after iteration 2 of 3 once it had levelled off (best 139.4, 137.3, 137.4). Best logged member phi 136.2; alum values within the laboratory ranges but weakly identified. Pause response and HY2023–26 TP still missed. |
+| Dec 23–24, stage 4 (on 224 + the 3b member) | Biology, sediment and alum together (59 parameters in windows around the start); stage 3b terms plus silica, N-fixation guard and clarity | Cyanobacteria `KePHY` bound left as in 2l after a forward test showed it does not limit them. After iteration 2: best 115 (start about 133); cyanobacteria still almost absent. Trust per target in @sec-trust. |
 
 Before stage 3 started, criteria for "2j improved" were set in advance (TN, TP and DRP, cyanobacteria, validation, alum chlorophyll drop). 2j met four of five; the cyanobacteria share fell short.
 
