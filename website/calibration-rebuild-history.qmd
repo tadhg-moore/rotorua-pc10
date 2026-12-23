@@ -37,7 +37,7 @@ dosing of two inflowing streams offset that?
 | **Works** | Temperature, stratification and bottom-water oxygen (stage 1; split-sample test passes). Pre-alum annual means of TP, TN and DRP (stage 2l, member 224). Phytoplankton temperature traits ordered (diatoms < greens < cyanobacteria). Clarity now follows chlorophyll as observed (stage 2l), and Secchi depth is close (2.8 vs 2.6 m before alum). |
 | **Does not yet work** | Cyanobacteria almost absent (1–3 % of the summer community, observed 23 %; 8 % in the previous member 243). Chlorophyll-a too low (15 vs 19 µg/L before alum) and its late-summer peak missed. Too much ammonium. The alum-era falls in TN and chlorophyll are under-predicted. |
 | **Alum** | Stage 3b (alum parameters only, laboratory-range bounds) on member 224 converged: the TP fall under steady dosing fits, but not the response when dosing changes (2018–20 pause, HY2023–26). |
-| **Now** | Stage 4 (biology, sediment and alum together, 32-member ensemble) started 23 December evening. After 2 of 3 iterations the best member scores 115 against 133 at the start, but cyanobacteria are still almost absent. How far each target can be trusted is graded in @sec-trust. |
+| **Now** | Stage 4 (biology, sediment and alum together) finished 24 December: ensemble mean phi 124 against 133 at the start. TN and the chlorophyll response to alum improve, but cyanobacteria are still almost absent and dosed-era DIN is about three times observed. A 10-member parameter ensemble is recommended (@sec-ensemble); trust per target in @sec-trust. |
 
 The phytoplankton weaknesses limit what the model can say about algal blooms under climate change and alum, which is why we are asking the
 developers for advice (@sec-asks). Figures and numbers below are for 2l member 224 unless stated; 2k member 243 (the base until
@@ -139,34 +139,24 @@ more days a year (126 to 176). The biology responds differently:
 
 ### Key numbers
 
-Member 224; 0–6 m means on the observed dates. Pre-alum = HY1997–2006 (alum off); dosed = HY2012–17 (alum on, uncalibrated alum
-values). In brackets: 2k member 243, the previous base (`forward_tests_eval_s2l.csv`).
+Stage 4 member `real_10` (the member the status figures use); 0–6 m means on the observed dates. Pre-alum = HY1997–2006 (alum off);
+dosed = HY2012–17 (alum on). In brackets: 2l member 224, the stage 3b base with uncalibrated alum (`forward_tests_eval_s4l.csv`).
 
-| Quantity | Observed | Model, 224 (243) |
+| Quantity | Observed | Model, stage 4 (224) |
 |---|---|---|
-| TP, pre-alum / dosed (mg/m³) | 37.3 / 16.3 | 36.5 / 22.2 (37.1 / 26.6) |
-| TN, pre-alum / dosed (mg/m³) | 464 / 322 | 432 / 426 (432 / 468) |
-| DIN, pre-alum / dosed (mg/m³) | 41 / 63 | 65 / 95 (67 / 104) |
-| DRP, pre-alum (mg/m³) | 7.6 | 5.3 (6.0) |
-| Chlorophyll-a, pre-alum (µg/L) | 19.3 | 15.2 (14.0) |
-| Chlorophyll-a drop with alum (µg/L) | 8.6 (pre-alum minus dosed) | 2.7 (3.0) (alum off minus on, dosed years) |
-| Secchi depth, pre-alum (m) | 2.6 | 2.8 (3.1) |
-| Light attenuation per mg/m³ chlorophyll-a (m⁻¹) | 0.0104 | about 0.0105 (0.0035) |
-| Cyanobacteria share, summer | 0.23 | 0.01 (0.08) |
-| N fixation, pre-alum (t N/yr) | not measured | 0.15 (1.2) |
+| TP, pre-alum / dosed (mg/m³) | 37.3 / 16.3 | 38.1 / 9.6 (36.5 / 22.2); dosed about 14 with alum floc P counted, as in the objective |
+| TN, pre-alum / dosed (mg/m³) | 464 / 322 | 457 / 356 (432 / 426) |
+| DIN, pre-alum / dosed (mg/m³) | 41 / 63 | 62 / **187** (65 / 95) |
+| DRP, pre-alum (mg/m³) | 7.6 | 6.6 (5.3) |
+| Chlorophyll-a, pre-alum (µg/L) | 19.3 | 14.5 (15.2) |
+| Chlorophyll-a drop with alum (µg/L) | 8.6 (pre-alum minus dosed) | 5.8 (2.7) (alum off minus on, dosed years) |
+| Secchi depth, pre-alum (m) | 2.6 | 2.7 (2.8) |
+| Cyanobacteria share, summer | 0.23 | 0.05 (0.01) |
+| N fixation, pre-alum (t N/yr) | not measured | 0.5 (0.15) |
 
-Stage 2l objective (2k terms plus the clarity term): phi 121.7 on the forward re-run, validation mean z² 3.2 (243 on the same terms:
-about 120, because its clarity term alone adds about 17; validation 3.0). Largest residuals: validation annual NH₄ HY1991–96 (z 5.3);
-seasonal shape of NH₄, DRP and nitrate (3.6, 2.9, 2.4); spring diatoms (+3.1) and greens (−2.7); cyanobacteria in autumn and summer
-(−2.6, −2.0, weight 1.5); chlorophyll level (Jun–Aug −2.0, Jan–Apr −1.7). The dosed-era values use alum parameters that are not yet
-calibrated.
-
-**Why 224 and not the best-scoring 2l member (229, phi 104.8).** Four 2l members were re-run with alum off and on
-(`s2l_results_terms.csv`). 229 fits best on the calibration terms and the alum-era TP, but its validation is worse (8.1 against 3.2).
-Most of that gap is one term, the build-up of near-bed NH₄ during stratification in HY2019–22. That term rests on only two observed
-pairs, and it drops to its floor whenever the model shows no build-up on them, so it is fragile. Without it the validation is 4.1 (229)
-against 3.5 (224). 224 also gives the closer chlorophyll drop with alum and the steadier near-bed NH₄ build-up on the calibration
-pairs. The margin is small, and 229 (`pest_s2/par_s2l_log229.csv`) is the alternative base.
+Stage 4 improves TN under alum and the chlorophyll response to alum, but in the dosed era nitrogen stays as DIN instead of becoming
+organic N: DIN is about three times observed while TN is only 10 % high. With the stronger P limitation, phytoplankton take up less N,
+and the model has no other route to organic N. TP in the dosed years is now slightly too low (the model strips more P than observed).
 
 ### Alum calibration so far
 
@@ -196,23 +186,56 @@ pairs. The margin is small, and 229 (`pest_s2/par_s2l_log229.csv`) is the altern
 Stage 4 frees the 52 biology and sediment parameters of 2l and the 7 alum parameters together, each in a window around its start
 (biology ×/÷ 1.5, alum ×/÷ 2 or the stage 3b posterior, whichever is wider, never beyond the 2l and 3b bounds). The objective is the
 stage 3b terms plus near-bed silica, the N-fixation guard and the clarity term (58 calibration terms, 10 of them alum-era; 17 validation
-terms). PEST++ IES, 32 members, 3 iterations, started 23 December 19:17 (`74_pest_s4l_setup.R`, `75_calib_s4l.R`, `calib_s4l_pest`).
+terms). PEST++ IES, 32 members, 3 iterations, 23 December 19:17 to 24 December 03:53, 213 runs (`74_pest_s4l_setup.R`,
+`75_calib_s4l.R`, `calib_s4l_pest`).
 
-- After iteration 2 (154 runs): ensemble mean phi 592 (prior) → 212 → 134, best logged member 115 (the 3b member on the same terms:
-  about 133).
-- The gains are in the pre-alum nutrient and chlorophyll terms, near-bed NH₄ build-up and the alum-era TP fall (`tp_alum_ratio` 0.9).
-- Cyanobacteria are still almost absent (share terms about −2.6 in every top member); stage 4 does not fix drawback 1.
-- TN under alum (+2.0), the dosing-pause response (−7) and HY2023–26 TP (−4.7) are unchanged.
+- Ensemble mean phi by iteration: 592 (prior), 212, 134, 124 (sd 5). The 3b member on the same terms scores about 133.
+- The gains are in the pre-alum nutrient and chlorophyll terms, near-bed NH₄ build-up, TN and chlorophyll under alum, and the alum-era TP
+  fall.
+- Cyanobacteria are still almost absent (share terms about −2.6 in every member); stage 4 does not fix drawback 1.
+- The dosing-pause response (−7), HY2023–26 TP (−5.3) and dosed-era DIN (z about 4) remain outside the model.
+- **The lowest logged score does not reproduce, and this is not a bug.** The run log's best (phi 114.7) scores 125.5 when its logged
+  parameters are run again. Three routes give byte-identical output (forward build, agent-style build, and the PEST forward function with
+  its own objective), so GLM and the scoring are deterministic and the same as in calibration. But multiplying every parameter by
+  1 + 10⁻⁹ moves the score to 123.9: the near-bed and oxygen terms flip with changes far below the precision the run log stores. That run
+  scored 114.7 on the exact values PEST wrote, and no longer does on the values as logged. The second and third logged members (115.0,
+  116.2) reproduce within 0.1 and 1.0. Picking the minimum of 213 such draws favours a lucky one (the noise floor noted in 2f). The
+  stage 4 result is therefore reported as an ensemble, not a single best member, and that member counts at 125.5 below.
+
+### Parameter ensemble {#sec-ensemble}
+
+The final ensemble (iteration 3) has 26 members. Three outliers (calibration or validation score above the median + 3 MAD) are left out,
+leaving 23 (phi 116–132, median 123). From these, subsets of 2 to 12 members were chosen by k-medoids clustering on all 59 parameters
+plus the key target scores, and compared with the full 23 and with 200 random subsets of the same size (`78_ensemble_select.R`). A subset
+is adequate when it spans at least 85 % of the full ensemble's 10–90 % range on most targets (and 60 % on nearly all), its median moves no
+target by more than half a tolerance, and it spans 80 % of the parameter range.
+
+| Members | Target range covered (median; 10th percentile) | Largest median shift (tolerances) | Parameter range covered |
+|---|---|---|---|
+| 6 | 0.88; 0.61 | 0.67 | 0.86 |
+| 8 | 0.93; 0.63 | 0.73 | 0.96 |
+| **10** | **0.95; 0.75** | **0.49** | **0.99** |
+| 12 | 1.04; 0.86 | 0.42 | 0.98 |
+
+**Ten members are recommended** (`ensemble_members.csv`, parameter files `pest_s4l/par_s4l_ens01.csv` to `ens10.csv`). Ten is the
+smallest number that meets all three criteria, and is better than random subsets of the same size (0.89 and 0.68 coverage). Six is the
+smallest usable fallback but narrows the spread of some targets by a third. Caveats:
+
+- An iterative ensemble smoother tends to be under-dispersed, so even the full 23 members likely understate parameter uncertainty. The
+  scenario spread from 10 members is a lower bound.
+- The ensemble is chosen on calibration behaviour. Whether the 10 also span the full ensemble's *scenario* response (for example to
+  warming or to dose) is not yet tested; a check on one climate branch with all 23 members would settle it.
+- Parameter uncertainty does not cover the structural problems below (cyanobacteria, dosed-era DIN, the dosing-pause response).
 
 ## How far each target can be trusted {#sec-trust}
 
-Each target is graded from the fit of the best stage 4 member so far (after iteration 2). The grades use its calibration score, its score
-in held-out years (validation), its score in the dosed era, and how much the score varies across the 10 best members. A known
-structural problem lowers the grade. z is the misfit in units of the target's tolerance: |z| ≤ 1 is within tolerance.
+Each target is graded on the 10-member ensemble: its median score in calibration, in held-out years (validation) and in the dosed era,
+and how much the score varies across the 10 members. A known structural problem lowers the grade. z is the misfit in units of the
+target's tolerance: |z| ≤ 1 is within tolerance.
 
 | Grade | Rule |
 |---|---|
-| **High** | Within tolerance in calibration (\|z\| ≤ 1), held-out years and dosed era within 1.5, the same in all top members, no known structural problem |
+| **High** | Within tolerance in calibration (\|z\| ≤ 1), held-out years and dosed era within 1.5, the same in all members, no known structural problem |
 | **Medium** | Within 2 in calibration and 2.5 in held-out years; or High but with a known structural problem |
 | **Low** | Outside those limits, or the fit relies on a known compensating error |
 | **None** | Misfit of 4 or more in any period, or no tested setting reproduces it |
@@ -220,54 +243,56 @@ structural problem lowers the grade. z is the misfit in units of the target's to
 | Quantity | Target | z calibration | z held out | z dosed era | Trust |
 |---|---|---|---|---|---|
 | Physics | Temperature and stratification | (stage 1) | split-sample test passes | | **High** |
-| Oxygen | Summer anoxia fraction | −0.2 | 0.8 | | **High** |
-| | Oxygen decline in stratification | −0.6 | 0.2 | | **High** |
-| | Minimum bottom DO | 1.2 | 0.3 | | Medium |
-| | Areal hypolimnetic O₂ demand | −0.2 | −0.5 | | Medium (sediment demand 3–9 times the 2026 chamber estimates) |
+| Oxygen | Summer anoxia fraction | −0.2 | 1.2 | | **High** |
+| | Oxygen decline in stratification | −0.2 | 0.0 | | **High** |
+| | Minimum bottom DO | 1.3 | 0.7 | | Medium |
+| | Areal hypolimnetic O₂ demand | −0.3 | −0.4 | | Medium (sediment demand 3–9 times the 2026 chamber estimates) |
 | | Surface DO | −2.0 | | | Medium |
-| Internal load | Near-bed NH₄ peak and build-up | −0.3, 1.0 | 0.7, 0.2 | | **High** |
-| | NH₄ release rate in stratification | −0.3 | −0.3 | | Medium (2 held-out pairs) |
-| | Near-bed DRP peak and build-up | −1.1, 1.4 | | 0.5, 0.2 | Medium |
-| | DRP release rate | | | −0.7 | **High** |
-| Phosphorus | Annual TP | 0.5 | 1.5 | 0.8 | Medium |
-| | Seasonal TP | 0.9 | | 0.8 | **High** |
-| | Annual DRP | 0.4 | 1.9 | −1.0 | Medium |
-| | Seasonal DRP | 2.9 | | 2.0 | Low |
-| Alum effect | TP fall with steady dosing (ratio dosed / undosed) | 0.9 | | −0.3 | Medium (spread 0.9 across top members; alum rates weakly identified) |
+| Internal load | Near-bed NH₄ peak; build-up | 0.5; −0.2 | 1.0; 1.5 | | **High**; Medium |
+| | NH₄ release rate in stratification | −0.4 | −0.4 | | Medium (2 held-out pairs) |
+| | Near-bed DRP peak and build-up | −0.9, 0.2 | | 0.4, 0.3 | **High** |
+| | DRP release rate | | | −0.8 | **High** |
+| Phosphorus | Annual TP | −0.4 | 0.9 | 0.8 | **High** |
+| | Seasonal TP | 0.8 | | 0.8 | **High** |
+| | Annual DRP | −0.6 | 1.6 | −1.1 | Medium |
+| | Seasonal DRP; autumn DRP | 2.7; −1.3 | | 2.0 | Low; Medium |
+| Alum effect | TP fall with steady dosing (ratio dosed / undosed) | 1.0 | | −0.9 | Medium (alum rates weakly identified) |
 | | TP rise during the 2018–20 dosing pause | −7.0 | | | **None** |
-| | TP in HY2023–26 | | −4.7 | | **None** (model keeps removing P after dosing changes) |
-| | DRP:TP and TN:TP under dosing | | | 1.9 | Medium |
-| | Dosed-era chlorophyll level | −0.7 | | | Medium (the drop from pre-alum is too small because pre-alum chlorophyll is too low) |
-| Nitrogen | Annual TN | −0.2 | 2.2 | 2.0 | Low (TN under alum too high, drawback 3) |
-| | TN in HY2023–26 | | 0.2 | | **High** |
-| | Annual NH₄ | 1.1 | 5.5 | | **None** |
-| | Seasonal NH₄ | 3.1 | | | Low |
-| | Annual and seasonal nitrate | 0.1, 2.1 | −2.2 | | Medium, Low |
-| Chlorophyll-a | Annual mean | −1.4 | 1.0 | | Medium |
-| | Season (shape; amplitude; Jan–Apr; Jun–Aug) | 1.5; −1.1; −1.3; −1.9 | | 2.7 | Low to Medium |
-| | Low tail (10th percentile) | 1.4 | | −2.7 | Low |
-| | HY2023–26 | | −2.8 | | Low |
-| Clarity | Secchi mean and season | 0.0, 0.7 | | −0.2 | **High** |
-| | Clarity per unit chlorophyll | −0.6 | | | **High** |
+| | TP in HY2023–26 | | −5.3 | | **None** (model keeps removing P after dosing changes) |
+| | DRP:TP and TN:TP under dosing | | | 2.7 | Low |
+| | Nitrogen form under dosing (DIN:TN) | | | 4.1 | **None** (DIN 3 times observed) |
+| | Dosed-era chlorophyll level | −0.9 | | | Medium |
+| Nitrogen | Annual TN | −0.3 | 2.0 | 2.0 | Low (TN under alum still high) |
+| | TN in HY2023–26 | | 0.5 | | **High** |
+| | Annual NH₄ | 0.8 | 5.8 | | **None** |
+| | Seasonal NH₄ | 3.2 | | | Low |
+| | Annual and seasonal nitrate | −0.2, 2.4 | −1.8 | | Medium, Low |
+| Chlorophyll-a | Annual mean | −1.3 | 0.6 | | Medium |
+| | Season (shape; amplitude; Jan–Apr; Jun–Aug) | 1.5; −1.0; −1.2; −1.7 | | 2.6 | Low to Medium |
+| | Low tail (10th percentile) | 1.5 | | −3.7 | Low |
+| | HY2023–26 | | −3.1 | | Low |
+| Clarity | Secchi mean and season | 0.1, 0.7 | | −0.1 | **High** |
+| | Clarity per unit chlorophyll | −0.5 | | | **High** |
 | Community | Cyanobacteria share | −2.6 | | | **None** (near zero) |
 | | Green and diatom shares | −2.7, 3.0 | | | Low |
 | Other | Near-bed silica | 1.6 | | | Medium (one observed value) |
 
-Full table with every term: `calibration/rebuild_m29/target_trust_s4l_it2.csv` (script `76_target_trust.R`).
+Full table with every term: `calibration/rebuild_m29/target_trust_s4l.csv` (script `76_target_trust.R`, `TRUST_ENSEMBLE`). Against the
+iteration-2 grades, annual TP rises to High, and the DRP:TP under dosing falls to Low; the dosed-era DIN row is new.
 
 **What this means for the two management questions.**
 
 1. **Will water quality worsen with climate change?** The best-supported parts are the ones climate acts through first:
    - stratification, bottom-water anoxia and the build-up of NH₄ and DRP near the bed (High);
-   - annual TP and clarity (Medium to High).
+   - annual TP and clarity (High).
 
    Chlorophyll is supported for its annual level (Medium) but not its seasonal pattern. Cyanobacteria are not supported at all, so the
    model cannot say whether blooms become more frequent. The +2 °C test suggests its cyanobacteria response is understated (@sec-warming).
 2. **Can alum offset it?** Under steady dosing, the fall in TP is reproduced (Medium). Its size is pinned down better than how alum
    achieves it, because the alum rates are weakly identified. The model cannot reproduce how the lake responds when dosing changes:
    neither the 2018–20 pause nor HY2023–26 (None). Differences between dose scenarios are therefore more reliable as long-run averages
-   than as year-to-year timing. The chlorophyll and TN benefits of alum are under-predicted (drawbacks 3 and 4), so the model is likely
-   conservative on those.
+   than as year-to-year timing. The chlorophyll benefit of alum is now closer (5.8 of the observed 8.6 µg/L), but the nitrogen it leaves
+   is in the wrong form (DIN instead of organic N), so any N-based result under dosing (TN, TLI's N term) is Low.
 
 A High grade means the model reproduces that target over the past record. It does not by itself make the target's future projection
 reliable, because a projection also depends on the climate forcing and on the structural issues below.
@@ -285,7 +310,13 @@ reliable, because a projection also depends on the climate forcing and on the st
    unit chlorophyll of the whole community to each group. Colonial cyanobacteria plausibly attenuate less per unit chlorophyll (pigment
    packaging), so a lower cyanobacteria bound looked like a candidate change for stage 4. A forward test rules it out: with only the
    cyanobacteria `KePHY` cut from 0.0050 to 0.0025 or 0.0012, their summer share stays at about 1.5 % and chlorophyll, TP and Secchi are
-   unchanged (`73_cyano_kephy_test.R`). Self-shading is not what removes them; the growth and loss parameters are. Cyanobacteria are the group most favoured by warmer,
+   unchanged (`73_cyano_kephy_test.R`). Self-shading is not what removes them; the growth and loss parameters are. A second test on the stage 4 member (`77_s4l_tests.R`, `s4l_tests_summary.csv`) changed one cyanobacteria trait at a time.
+   Faster growth (×1.25), lower respiration (×0.75) or both bring the summer share to 0.60–0.77, but phi rises by 570–1250: TP climbs to
+   72–82 mg/m³ (observed 37) and TN to 615–690 (464) through N fixation (11–46 t N/yr). Halving the cyanobacteria light saturation
+   (`I_K` ×0.7) gives a summer share of 0.26 for +34 in phi (TP 51). Cheaper changes (P half-saturation ×0.7, N-fixation limit ×2) change
+   phi by −4.5 but raise the summer share only to 0.09–0.11. No single trait gives the observed share without breaking the nutrient
+   budget: in this configuration, cyanobacteria that are abundant enough also fix and recycle too much N and P. This points to the
+   structure (no buoyancy or colony settling advantage, shared loss terms), not to bounds. Cyanobacteria are the group most favoured by warmer,
    longer stratification, so climate results must be tested for their sensitivity to this: a +2 °C test already shows the 2j and 2k
    biology giving opposite cyanobacteria responses (@sec-warming).
 2. **Chlorophyll too low in late summer** (@fig-status-clim). Ordering the temperature traits in 2k removed the false spring diatom bloom
@@ -591,7 +622,7 @@ After 2i, four checks pointed to nitrogen, not phosphorus:
 | Dec 22, stage 3b (on 232) | Alum only; settling speed and half-saturation bounded to the laboratory (thesis) range; suspended floc P counted in scored TP; DRP:TP term added; pause response weight 0 | Set up and smoke-tested (phi 149.8 on the corrected inflows); not launched, because 2k changed the base. |
 | Dec 23, stage 3b (on 2k member 243) | As above; green and diatom share weights 1, as in 2k | Smoke phi 214.6 (the alum-era TP terms are worse than on 232, the pre-alum seasonal terms better). Stopped after iteration 0 (best 151.4) to refit clarity first (2l). |
 | Dec 23, stage 3b (on 2l member 224) | As above | Smoke phi 142.4; alum-era TP terms close at the start (`tp_alum_ratio` 1.5, `tp_int_alum` −0.3). Stopped after iteration 2 of 3 once it had levelled off (best 139.4, 137.3, 137.4). Best logged member phi 136.2; alum values within the laboratory ranges but weakly identified. Pause response and HY2023–26 TP still missed. |
-| Dec 23–24, stage 4 (on 224 + the 3b member) | Biology, sediment and alum together (59 parameters in windows around the start); stage 3b terms plus silica, N-fixation guard and clarity | Cyanobacteria `KePHY` bound left as in 2l after a forward test showed it does not limit them. After iteration 2: best 115 (start about 133); cyanobacteria still almost absent. Trust per target in @sec-trust. |
+| Dec 23–24, stage 4 (on 224 + the 3b member) | Biology, sediment and alum together (59 parameters in windows around the start); stage 3b terms plus silica, N-fixation guard and clarity | Cyanobacteria `KePHY` bound left as in 2l after a forward test showed it does not limit them. Ensemble mean 124 after 3 iterations (start about 133); TN and alum chlorophyll drop better, cyanobacteria still almost absent, dosed DIN 3× observed. 10-member ensemble (@sec-ensemble); trust per target in @sec-trust. |
 
 Before stage 3 started, criteria for "2j improved" were set in advance (TN, TP and DRP, cyanobacteria, validation, alum chlorophyll drop). 2j met four of five; the cyanobacteria share fell short.
 
