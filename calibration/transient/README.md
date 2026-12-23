@@ -72,3 +72,12 @@ single-year anoxic days by up to 32); report period means only.
 HY2084 lacks its last day (GLM stops at the start of 30 June 2084).
 
 Tests: `Rscript --vanilla tests/test_transient_runner.R` (no GLM needed).
+
+## Storing results
+
+```bash
+Rscript --vanilla calibration/transient/collect_runs.R --inputs <folder> --out <runs> --to <archive folder> --name <run set> --commit <commit the runs used>
+```
+
+Cloud machines are temporary: archive a run set and copy it off the machine as soon as it finishes. What others need to repeat the runs, and what is
+still missing, is in `REPRODUCIBILITY.md`.
