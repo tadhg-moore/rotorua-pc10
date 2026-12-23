@@ -1,5 +1,5 @@
 # Store and read archived transient climate x alum runs (made by calibration/transient/collect_runs.R) on OneDrive:
-#   rotorua-pc10/transient_runs/<run set>/   MANIFEST.json, SHA256SUMS, inputs.csv, annual.csv.gz, summary tables, daily_<member>.tar
+#   rotorua-pc10/transient_runs/<run set>/   MANIFEST.json, SHA256SUMS, inputs.csv, annual.csv.gz, summary tables, daily_<member>_<alum>.tar (the first pilot: daily_<member>.tar)
 # Run sets are never overwritten: a rerun gets a new name. Uses the OneDrive helpers of R/sync_aeme_onedrive.R.
 #   source("R/transient_runs.R")
 #   store_transient_runs("~/Downloads/s4l_pilot_20261224")          # check, upload, check again
@@ -38,8 +38,8 @@ store_transient_runs <- function(dir, od = get_onedrive_session(), root = TRANSI
 get_transient_runs <- function(name, daily = FALSE, dest = here::here("data", "processed", "transient_runs", name), od = get_onedrive_session(), root = TRANSIENT_OD_ROOT) {
   src <- paste(root, name, sep = "/"); m <- onedrive_manifest(src, od = od); if (!"SHA256SUMS" %in% m$path) stop(src, " is not a complete run set")
   tars <- grep("[.]tar$", m$path, value = TRUE); want <- setdiff(m$path, tars)
-  if (isTRUE(daily)) want <- c(want, grep("^daily_", tars, value = TRUE)) else if (is.character(daily)) { d <- paste0("daily_", daily, ".tar")
-    if (any(!d %in% tars)) stop("not in ", src, ": ", paste(setdiff(d, tars), collapse = ", ")); want <- c(want, d) }
+  if (isTRUE(daily)) want <- c(want, grep("^daily_", tars, value = TRUE)) else if (is.character(daily)) { d <- lapply(daily, function(x) grep(paste0("^daily_", x, "(_D[0-9]+)?[.]tar$"), tars, value = TRUE))   # "ens01" (all doses) or "ens01_D1"
+    if (any(!lengths(d))) stop("not in ", src, ": ", paste0("daily_", daily[!lengths(d)], collapse = ", ")); want <- c(want, unique(unlist(d))) }
   dir.create(dest, recursive = TRUE, showWarnings = FALSE); get <- function(f) od$download_file(src = paste(src, f, sep = "/"), dest = file.path(dest, f), overwrite = TRUE)
   get("SHA256SUMS"); for (f in setdiff(want, "SHA256SUMS")) if (inherits(try(check_run_set(dest, f), silent = TRUE), "try-error")) get(f)
   check_run_set(dest, want); dest
@@ -48,7 +48,7 @@ get_transient_runs <- function(name, daily = FALSE, dest = here::here("data", "p
 #' Daily results of one run from a downloaded (or not yet uploaded) run set
 read_transient_daily <- function(dir, member, branch, alum) {
   f <- paste0("./daily_", member, "_", branch, "_", alum, ".csv.gz"); t <- tempfile(); on.exit(unlink(t, recursive = TRUE))
-  tar <- file.path(dir, paste0("daily_", member, ".tar")); if (!file.exists(tar)) stop("no ", tar, ": get_transient_runs(daily = \"", member, "\")")
+  tar <- file.path(dir, paste0("daily_", member, c(paste0("_", alum), ""), ".tar")); if (!any(file.exists(tar))) stop("no ", tar[1], ": get_transient_runs(daily = \"", member, "\")"); tar <- tar[file.exists(tar)][1]
   utils::untar(tar, files = f, exdir = t, tar = "internal"); g <- file.path(t, f); if (!file.exists(g)) stop("no run ", member, " ", branch, " ", alum, " in ", tar)
   x <- utils::read.csv(g); x$Date <- as.Date(x$Date); x
 }

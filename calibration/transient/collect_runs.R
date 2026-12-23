@@ -7,8 +7,8 @@
 #   inputs.csv      SHA-256 of every input file
 #   annual.csv.gz   all runs, one row per hydrological year
 #   *.csv           scenario_minus_control and the ensemble tables
-#   daily_<member>.tar  one CSV (gzip) per run, 6 significant digits, and its info_<run>.json
-#   glm_tables_<member>.tar  only with --with-glm-tables: GLM's own lake and mass-balance tables (three quarters of the size; a rerun makes them again)
+#   daily_<member>_<alum>.tar  one CSV (gzip) per run, 6 significant digits, and its info_<run>.json
+#   glm_tables_<member>_<alum>.tar  only with --with-glm-tables: GLM's own lake and mass-balance tables (three quarters of the size; a rerun makes them again)
 stopifnot(file.exists("calibration/transient/transient_lib.R")); a <- commandArgs(TRUE)
 opt <- function(k, d = NULL) { i <- match(paste0("--", k), a); if (!is.na(i)) a[i + 1] else if (is.null(d)) stop("--", k, " is needed") else d }
 inputs <- opt("inputs"); out <- opt("out"); name <- opt("name"); commit <- opt("commit"); to <- file.path(opt("to"), name)
@@ -29,13 +29,13 @@ fi <- list.files(inputs, recursive = TRUE, all.files = TRUE); utils::write.csv(d
 A <- do.call(rbind, lapply(file.path(out, paste0("annual_", id, ".csv")), utils::read.csv)); g <- gzfile(file.path(to, "annual.csv.gz"), "w"); utils::write.csv(A, g, row.names = FALSE); close(g)
 tb <- list.files(out, "^(scenario_minus_control|ensemble_.*)[.]csv$", full.names = TRUE); stopifnot(file.copy(tb, to))
 
-mem <- vapply(K, `[[`, "", "member"); w <- tempfile("collect_"); dir.create(w); top <- normalizePath(to)
+mem <- vapply(K, `[[`, "", "member"); dose <- vapply(K, `[[`, "", "alum"); w <- tempfile("collect_"); dir.create(w); top <- normalizePath(to)
 tarball <- function(nm, dir) { wd <- setwd(dir); on.exit(setwd(wd)); if (system2("tar", c("--sort=name", "--mtime=2026-01-01", "--owner=0", "--group=0", "--numeric-owner", "-cf", shQuote(file.path(top, nm)), "."))) stop("tar failed") }
-for (m in unique(mem)) { d <- file.path(w, m); dir.create(d); ids <- id[mem == m]
+for (m in unique(mem)) for (al in sort(unique(dose[mem == m]))) { ma <- paste0(m, "_", al); d <- file.path(w, ma); dir.create(d); ids <- id[mem == m & dose == al]
   ok <- parallel::mclapply(ids, function(i) { x <- readRDS(file.path(out, paste0("daily_", i, ".rds"))); n <- vapply(x, is.numeric, NA) & names(x) != "wy"; x[n] <- lapply(x[n], signif, 6)
     f <- file.path(d, paste0("daily_", i, ".csv")); utils::write.csv(x, f, row.names = FALSE, quote = FALSE); system2("gzip", c("-n", shQuote(f))) == 0 }, mc.cores = as.integer(opt("jobs", "2")))
-  stopifnot(vapply(ok, isTRUE, NA), file.copy(file.path(out, paste0("info_", ids, ".json")), d)); tarball(paste0("daily_", m, ".tar"), d)
-  if ("--with-glm-tables" %in% a) { e <- file.path(w, paste0(m, "_glm")); dir.create(e); stopifnot(file.copy(file.path(out, c(paste0("lake_", ids, ".csv.gz"), paste0("mass_balance_", ids, ".csv.gz"))), e)); tarball(paste0("glm_tables_", m, ".tar"), e) } }
+  stopifnot(vapply(ok, isTRUE, NA), file.copy(file.path(out, paste0("info_", ids, ".json")), d)); tarball(paste0("daily_", ma, ".tar"), d)
+  if ("--with-glm-tables" %in% a) { e <- file.path(w, paste0(ma, "_glm")); dir.create(e); stopifnot(file.copy(file.path(out, c(paste0("lake_", ids, ".csv.gz"), paste0("mass_balance_", ids, ".csv.gz"))), e)); tarball(paste0("glm_tables_", ma, ".tar"), e) } }
 unlink(w, recursive = TRUE)
 
 q <- function(x) paste0('"', gsub('(["\\\\])', "\\\\\\1", x), '"'); arr <- function(x) paste0("[", paste(q(x), collapse = ", "), "]")
