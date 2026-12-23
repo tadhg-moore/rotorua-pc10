@@ -58,27 +58,48 @@ jobs:
           printf '%s\n' "$files" | head -20
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
 
-      - name: Install system dependencies
+      # System packages: apt downloads are usually under a minute, but a slow Ubuntu mirror can take
+      # this step past 20 min. The .deb files and package lists are cached per runner image, so a
+      # cache hit installs with no network access. A new image (about weekly) or a changed
+      # .github/apt-packages.txt downloads afresh. Saved straight away, so a later failure keeps it.
+      - name: Name the runner image
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            cmake \
-            gdal-bin \
-            libabsl-dev \
-            libcurl4-openssl-dev \
-            libfontconfig1-dev \
-            libfreetype6-dev \
-            libfribidi-dev \
-            libgdal-dev \
-            libgeos-dev \
-            libglpk-dev \
-            libharfbuzz-dev \
-            libnetcdf-dev \
-            libpng-dev \
-            libsecret-1-dev \
-            libudunits2-dev \
-            libx11-dev \
-            pandoc
+          echo "ImageOS=$ImageOS" >> "$GITHUB_ENV"
+          echo "ImageVersion=$ImageVersion" >> "$GITHUB_ENV"
+
+      - name: Restore system packages
+        id: apt
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/apt-cache
+          key: apt-${{ env.ImageOS }}-${{ env.ImageVersion }}-${{ hashFiles('.github/apt-packages.txt') }}
+
+      - name: Install system dependencies
+        timeout-minutes: 30
+        run: |
+          dir="$HOME/apt-cache"
+          pkgs=$(cat .github/apt-packages.txt)
+          local_apt=(-o "Dir::Cache::archives=$dir/archives" -o "Dir::State::lists=$dir/lists")
+          net_apt=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30)
+          if [ -d "$dir/lists" ] && sudo apt-get install -y --no-download "${local_apt[@]}" $pkgs; then
+            echo "Installed from the cache"
+          else
+            sudo rm -rf "$dir"
+            mkdir -p "$dir/archives/partial"
+            sudo apt-get "${net_apt[@]}" update
+            sudo apt-get "${net_apt[@]}" -o "Dir::Cache::archives=$dir/archives" \
+              -o APT::Keep-Downloaded-Packages=true install -y $pkgs
+            sudo cp -r /var/lib/apt/lists "$dir/lists"
+            sudo rm -f "$dir/lists/lock" "$dir/archives/lock"
+            sudo chown -R "$USER" "$dir"
+          fi
+
+      - name: Save system packages
+        if: steps.apt.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/apt-cache
+          key: apt-${{ env.ImageOS }}-${{ env.ImageVersion }}-${{ hashFiles('.github/apt-packages.txt') }}
 
       - name: Setup Quarto
         uses: quarto-dev/quarto-actions/setup@v2
