@@ -43,8 +43,10 @@ stratification: stratified days rise as much with it as without it. The alum eff
    bound for parameter uncertainty and leaves out the spread between climate models.
 2. **Late TP rise without alum:** it comes mostly from 2075-84 (77 against 33 mg/m3 in the control; 47 against 36 in 2065-74), with 100 to 170 anoxic days in the
    warmest years. The potential sediment release rate is a fixed parameter, so the sediment never runs out of phosphorus. The trust grade covers the past record, not this state.
-3. **Clarity: do not report yet.** Secchi depth changes by less than 0.1 m although chlorophyll-a rises by 4 to 5 ug/L. In member ens01 the rest of the light attenuation
-   falls and offsets the chlorophyll. Less suspended sediment under longer stratification may be the reason; the stored output cannot confirm it.
+3. **Clarity: do not report yet.** Secchi depth changes by less than 0.1 m although chlorophyll-a rises by 4 to 5 ug/L. Traced afterwards in member ens01
+   (2065-84 minus control): phytoplankton add 0.03 (D0) to 0.05 (D1) 1/m, but about 16 % less resuspension under longer stratification removes 0.04 1/m of
+   sediment shading. The offset rests on the model's suspended sediment, for which there are no observations. GLM's written light extinction is also slightly
+   too low on some days (README, "Light"); corrected, the change in Secchi is +0.05 m (D0) and -0.03 m (D1) instead of +0.07 and -0.01 m.
 4. **Baseline:** compare with `control`, never with recent years. The replayed years (1980-2026) are cooler than HY2007-26, and HY2027 replays the cool HY1983.
 5. **Alum:** steady dosing and long-run averages only. The model does not follow the lake through changes of dose.
 6. **Not reported:** cyanobacteria and NH4 (trust None).

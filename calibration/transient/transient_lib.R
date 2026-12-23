@@ -270,10 +270,20 @@ build_run <- function(x, branch, alum, dir, stop, start = NULL, max_layers = NUL
 
 water_density <- function(t) 1000 * (1 - (t + 288.9414) * (t - 3.9863)^2 / (508929.2 * (t + 68.12963)))
 
+#' Light extinction coefficients of the GLM folder `dir`. GLM-AED (light_mode 0) sums, per layer: Kw + Ke_ss x suspended solids + KePHY x phytoplankton +
+#' KeDOM x DOC + KePOM x POC + KeDOMR x refractory DOC (libaed-water 6d5d297, *_light_extinction_* routines). Keys not in aed.nml take the code's default.
+light_coefs <- function(dir) {
+  L <- readLines(file.path(dir, "aed/aed.nml"), warn = FALSE); get <- function(k, d) { i <- grep(paste0("^\\s*", k, "\\s*="), L, ignore.case = TRUE); if (length(i)) as.numeric(strsplit(sub("^[^=]*=", "", L[i[1]]), ",")[[1]]) else d }
+  P <- utils::read.csv(file.path(dir, "aed/aed_phyto_pars.csv"), check.names = FALSE, quote = "'", strip.white = TRUE); names(P) <- gsub("'", "", names(P)); k <- P[gsub("'", "", P[[1]]) == "KePHY", ]; if (nrow(k) != 1) stop("no KePHY row in aed_phyto_pars.csv")
+  j <- as.integer(get("the_phytos", NA)); if (anyNA(j)) stop("no the_phytos in aed.nml")
+  list(Kw = as.numeric(nml_get(readLines(file.path(dir, "glm4.nml"), warn = FALSE), "Kw")), ss = get("Ke_ss", numeric()), phy = stats::setNames(as.numeric(k[1, j + 1]), paste0("PHY_", names(P)[j + 1])),
+       doc = get("KeDOM", 1e-4), poc = get("KePOM", 1e-4), docr = get("KeDOMR", 1e-4))
+}
+
 #' Daily lake summary. Definitions as calibration/rebuild_m29/60_status_figures.R: 0-6 m thickness-weighted means, TP with the
 #' refractory pool and suspended alum floc, TN with the refractory pool. Bottom values: layers centred at 17 m or deeper
 #' (R/transient_metrics.R), and _bed the lowest layer. Units mg/m3 (nutrients, chl-a), mg/L (oxygen), degC, 1/m.
-daily_summary <- function(nc_file, max_layers = Inf) {
+daily_summary <- function(nc_file, max_layers = Inf, light = NULL) {
   nc <- ncdf4::nc_open(nc_file); on.exit(ncdf4::nc_close(nc)); vn <- names(nc$var)
   tu <- ncdf4::ncatt_get(nc, "time", "units")$value; tm <- as.vector(ncdf4::ncvar_get(nc, "time")); n <- length(tm)
   date <- as.Date(as.POSIXct(sub("^hours since ", "", tu), tz = "UTC") + tm * 3600 - 1)      # value written at the end of its day
@@ -293,9 +303,17 @@ daily_summary <- function(nc_file, max_layers = Inf) {
     oxy_surf = avg(ox, w2), oxy_bot = avg(ox, wb), oxy_bed = ox[1, ], tp = avg(tp, w6), tn = avg(tn, w6), drp = avg(frp, w6), nh4 = avg(nh, w6),
     no3 = avg(lay("NIT_nit") * 14.007, w6), tp_bot = avg(tp, wb), drp_bot = avg(frp, wb), nh4_bot = avg(nh, wb), chla = avg(lay("PHY_tchla"), w6), kd = avg(lay("extc"), w6))
   for (g in intersect(c("PHY_cyano", "PHY_green", "PHY_diatom"), vn)) out[[paste0(tolower(sub("PHY_", "", g)), "_c")]] <- avg(lay(g), w6)
+  # suspended matter (0-6 m) and, with `light` from light_coefs(), the parts of Kd (1/m) and their sum kd_calc.
+  # kd (GLM's extc) is too low on about one day in six: a layer formed after the last AED step is written with Kw alone. kd_rest = kd - kd_calc shows it.
+  # kd stays the basis of `secchi`, as in the calibration; `secchi_calc` uses kd_calc.
+  for (v in intersect(c("NCS_ss1", "NCS_ss2"), vn)) out[[sub("NCS_", "", v)]] <- avg(lay(v), w6)                                                    # g/m3
+  for (v in intersect(c("OGM_poc", "OGM_doc", "OGM_docr"), vn)) out[[sub("OGM_", "", v)]] <- avg(lay(v) * 12.011 / 1000, w6)                        # g C/m3
+  if (!is.null(light)) { sum6 <- function(k, nm) { a <- 0; for (i in seq_along(nm)) a <- a + k[[i]] * avg(lay(nm[i]), w6); a }
+    out$kd_water <- light$Kw; out$kd_ss <- sum6(light$ss, paste0("NCS_ss", seq_along(light$ss))); out$kd_phy <- sum6(light$phy, names(light$phy))
+    out$kd_om <- sum6(c(light$doc, light$poc, light$docr), c("OGM_doc", "OGM_poc", "OGM_docr")); out$kd_calc <- out$kd_water + out$kd_ss + out$kd_phy + out$kd_om; out$kd_rest <- out$kd - out$kd_calc }
   if ("ALU_alp" %in% vn) out$alum_floc_p <- avg(lay("ALU_alp") * 30.974, w6)
   # lake-wide sediment and alum pools and fluxes (time-only variables), in model units
-  for (v in grep("^(ALU|SDF|PHS|NIT|OXY|OGM)_", vn, value = TRUE)) {
+  for (v in grep("^(ALU|SDF|PHS|NIT|OXY|OGM|NCS)_", vn, value = TRUE)) {
     len <- vapply(nc$var[[v]]$dim, function(d) d$len, numeric(1)); if (prod(len) == n) out[[v]] <- as.vector(rd(v)) }
   out$drho <- water_density(out$temp_bot) - water_density(out$temp_surf)
   out <- add_strat_anoxia(out); out$strat <- out$drho > 0.2                                   # density threshold of the strategy page
@@ -306,10 +324,11 @@ daily_summary <- function(nc_file, max_layers = Inf) {
 #' Hydrological-year table: Burns TLI (annual means; Secchi = 1.94 / Kd), day counts and longest spells
 annual_summary <- function(d, min_days = 360) {
   longest <- function(v) { v <- v[!is.na(v)]; if (!any(v)) 0L else max(rle(v)$lengths[rle(v)$values]) }
-  v <- c("level", "temp_surf", "temp_bot", "oxy_bot", "tp", "tn", "drp", "nh4", "no3", "chla", intersect(c("cyano_c", "green_c", "diatom_c", "alum_floc_p"), names(d)))
+  v <- c("level", "temp_surf", "temp_bot", "oxy_bot", "tp", "tn", "drp", "nh4", "no3", "chla", intersect(c("cyano_c", "green_c", "diatom_c", "alum_floc_p", "kd", "kd_calc", "kd_ss", "kd_phy", "kd_om", "kd_rest", "ss1", "ss2", "poc", "doc", "docr", "NCS_resus"), names(d)))
   a <- do.call(rbind, lapply(split(d, d$wy), function(g) data.frame(hy = g$wy[1], n_days = nrow(g), as.list(colMeans(g[v])), secchi = mean(1.94 / g$kd),
     strat_days = sum(g$strat), anoxic_days = sum(g$anoxic), longest_strat = longest(g$strat), longest_anoxic = longest(g$anoxic))))
   a <- a[a$n_days >= min_days, ]; rownames(a) <- NULL
+  if ("kd_calc" %in% names(d)) a$secchi_calc <- vapply(split(d$kd_calc, d$wy), function(k) mean(1.94 / k), 1)[as.character(a$hy)]
   a$tl_c <- 2.22 + 2.54 * log10(a$chla); a$tl_p <- 0.218 + 2.92 * log10(a$tp); a$tl_n <- -3.61 + 3.01 * log10(a$tn); a$tl_s <- 5.10 + 2.27 * log10(1 / a$secchi - 1 / 40)
   a$tli3 <- (a$tl_c + a$tl_p + a$tl_n) / 3; a$tli4 <- (a$tl_c + a$tl_p + a$tl_n + a$tl_s) / 4
   a

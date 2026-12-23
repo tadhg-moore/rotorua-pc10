@@ -69,6 +69,11 @@ Trust grades: `variable_trust.csv` (`make_variable_trust.R` from `target_trust_s
 ensemble). Regrade when the parameters change. Single years are dominated by the model's chaotic noise (a 10⁻⁹ parameter change moves
 single-year anoxic days by up to 32); report period means only.
 
+**Light.** `kd_water`, `kd_ss`, `kd_phy` and `kd_om` are the parts of light extinction (0-6 m, 1/m), rebuilt from the model's own formula; `kd_calc` is their sum.
+GLM's own value (`kd`) is too low on some days, because a layer formed after the last water-quality step is written with the clear-water value only. `secchi` uses
+`kd`, as the calibration did; `secchi_calc` uses `kd_calc`. `ss1`, `ss2` (g/m3), `poc`, `doc` (g C/m3) and `NCS_resus` show the suspended matter. These are
+diagnostics without a trust grade: there are no suspended-solids observations to check them against.
+
 HY2084 lacks its last day (GLM stops at the start of 30 June 2084).
 
 Tests: `Rscript --vanilla tests/test_transient_runner.R` (no GLM needed).

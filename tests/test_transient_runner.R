@@ -89,4 +89,8 @@ test("ensemble tables: spread over members, alum effect D0 minus dose, trust att
   e <- ensemble_summary(o, periods = list(p = 2027:2030), trust = tr); c1 <- e$ensemble_climate_effect.csv; k <- c1$variable == "temp_surf" & c1$alum == "D0"
   near(c1$median[k], 1.5); near(c1$min[k], 1); near(c1$max[k], 2); stopifnot(c1$n[k] == 2, c1$trust[k] == "High", "ssp370" %in% e$ensemble_climate_by_ssp.csv$ssp)
   a <- e$ensemble_alum_effect.csv; k <- a$variable == "tp" & a$branch == "control"; near(a$median[k], 5); stopifnot(a$trust[k] == "Medium") })
+test("light coefficients come from the member's files, with the code's defaults for missing keys", { d <- tempfile("light_"); dir.create(file.path(d, "aed"), recursive = TRUE)
+  writeLines(c("&light", "   Kw = 0.35", "/"), file.path(d, "glm4.nml")); writeLines(c("   Ke_ss = 0.06, 0.03", "   kedom = 0", "   the_phytos = 2, 3"), file.path(d, "aed/aed.nml"))
+  writeLines(c("'p_name','a','cyano','green'", "'Xcc',50,40,30", "'KePHY',0.1,0.004,0.002"), file.path(d, "aed/aed_phyto_pars.csv")); k <- light_coefs(d)
+  stopifnot(k$Kw == 0.35, identical(k$ss, c(0.06, 0.03)), identical(k$phy, c(PHY_cyano = 0.004, PHY_green = 0.002)), k$doc == 0, k$poc == 1e-4) })
 unlink(root, recursive = TRUE); cat(if (.fails) paste(.fails, "failed\n") else "All passed\n"); quit(status = as.integer(.fails > 0))
