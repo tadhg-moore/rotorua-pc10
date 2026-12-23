@@ -61,7 +61,7 @@ one <- function(i) {
   rc <- suppressWarnings(system2(exe, "glm4.nml", stdout = "glm.log", stderr = "glm.log", env = env)); t2 <- Sys.time()
   log <- readLines("glm.log", warn = FALSE); bad <- grep("^ *Error|No space left", log, value = TRUE, useBytes = TRUE)
   if (length(bad)) stop("GLM reported '", trimws(bad[1]), "' (", length(bad), " such lines), see ", file.path(dir, "glm.log"))   # GLM goes on after a write error and exits 0
-  if (rc != 0 || !any(grepl("Model Run Complete", log, useBytes = TRUE))) stop("GLM failed (exit ", rc, "), see ", file.path(dir, "glm.log"))
+  if (rc != 0 || !any(grepl("Model Run Complete", log, useBytes = TRUE))) stop("GLM failed (exit ", rc, if (rc == 127) "; a library is missing: set GLM_LIB_PATH, see setup_linux.sh", "), see ", file.path(dir, "glm.log"))
   d <- daily_summary("output/output.nc", layers)
   if (max(d$Date) < end - 1) stop(id, ": output ends ", max(d$Date), ", expected ", end)
   a <- cbind(branch = b, alum = al, annual_summary(d))
