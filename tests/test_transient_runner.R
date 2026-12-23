@@ -26,13 +26,16 @@ writeLines(c("time      ,   ShortWave,    LongWave,     AirTemp,      RelHum,   
   do.call(paste, c(list(format(hist$time, "%Y-%m-%d %H:%M:%S")), lapply(hist[-1], sprintf, fmt = "%.3f"), sep = ","))), file.path(root, "model/bcs/meteo_glm.csv"))
 fut <- transient_map_dates(ym); end <- max(fut); DT <- c(control = 0.3, warm = 3, nodelta = 0)
 for (b in c("control", "warm")) saveRDS(encode_met(hourly(fut, DT[[b]])), file.path(root, "met", paste0(b, ".rds")))
-saveRDS(list(year_map = ym, dosing = dosing, daily = lapply(DT, function(dt) data.frame(Date = fut, MET_tmpair = 13 + dt, MET_pprain = 0.0024 * (1 + dt / 10)))), file.path(root, "meta.rds"))
+saveRDS(list(met_factors = c(MET_radlwd = 1, MET_wndspd = 1), year_map = ym, dosing = dosing, daily = lapply(DT, function(dt) data.frame(Date = fut, MET_tmpair = 13 + dt, MET_pprain = 0.0024 * (1 + dt / 10)))), file.path(root, "meta.rds"))
 x <- load_inputs(root, "warm"); D0 <- build_inflows(x, "warm", "D0", end); D1 <- build_inflows(x, "warm", "D1", end); C1 <- build_inflows(x, "control", "D1", end)
 F <- function(d) d[d$time >= BRANCH, ]; H <- function(d) d[d$time < BRANCH, ]; src <- transient_source_dates(seq(BRANCH, end, "day"), ym)
 src2 <- pmin(src, max(days))
 
 test("a sound bundle passes the checks", check_inputs(x))
-test("the met survives packing", { h <- hourly(fut, 3); d <- decode_met(encode_met(h)); near(d$AirTemp, h$MET_tmpair, 0.006); near(d$Rain, h$MET_pprain * 24, 2e-6); near(d$AirPres, rep(980, nrow(h)), 0.06); stopifnot(format(d$time[1]) == format(h$Date[1])) })
+test("the met survives packing", { h <- hourly(fut, 3); d <- decode_met(encode_met(h)); near(d$AirTemp, h$MET_tmpair, 0.006); near(d$Rain, h$MET_pprain * 24, 2e-6); near(d$AirPres, rep(980, nrow(h)), 0.06); stopifnot(d$time[1] == h$Date[1], attr(d$time, "tzone") == "UTC") })
+test("the met is written on the UTC clock with the calibrated factors", { y <- x; y$met_factors <- c(MET_radlwd = 1.025, MET_radswd = 0.95)
+  m <- scenario_met(y, "warm"); r <- decode_met(readRDS(file.path(root, "met/warm.rds"))); near(m$LongWave, r$LongWave * 1.025); near(m$ShortWave, r$ShortWave * 0.95)
+  h <- hourly(fut[1:2], 3); stopifnot(format(r$time[1], tz = "UTC") == format(h$Date[1], tz = "UTC"), format(r$time[1], tz = "UTC") == paste(fut[1] - 1, "12:00:00")) })
 test("a met clock 12 h out is caught", { y <- x; y$dir <- file.path(tempdir(), "clock"); dir.create(y$dir); file.copy(file.path(root, c("model", "met")), y$dir, recursive = TRUE)
   saveRDS(encode_met(hourly(fut, 0.3, shift = 12)), file.path(y$dir, "met/control.rds")); capture.output(expect_error(check_inputs(y), "failed 2 check")) })
 test("a dose record that does not match the model folder is caught", { y <- x; y$dosing$puarenga_alum_l_per_day <- 1500; capture.output(expect_error(check_inputs(y), "failed")) })
@@ -44,7 +47,10 @@ test("D0 has no alum from the branch point and D1 a constant load", for (s in na
 test("business-as-usual dosing fills the months after the dose record", { b <- H(D0$Utuhina); b <- b[b$time > rec_end, ]; stopifnot(nrow(b) == 122); near((b$ALU_ala + b$ALU_alp) * b$flow * 86400 * 26.981539 / 1e6 / (1.323 * 0.04263), rep(1000, nrow(b)), 1e-6) })
 test("in-stream binding conserves P", for (s in names(DOSED)) near(F(D1[[s]])$PHS_frp + F(D1[[s]])$ALU_alp, F(D0[[s]])$PHS_frp))
 test("streams warm by k and lose oxygen", { near(F(D1$Puarenga)$temp - raw$Puarenga$temp[match(src2, days)], rep(0.6 * 3, length(src))); near(F(D1$Hamurana)$temp - raw$Hamurana$temp[match(src2, days)], rep(0.1 * 3, length(src))); stopifnot(all(F(D1$Puarenga)$OXY_oxy < 300)) })
-test("rain on the lake follows the branch", near(F(D1$Rain)$flow, raw$Rain$flow[match(src2, days)] * 1.3, 1e-9))
+test("rain on the lake is the branch's rain x the lake area, at the 3-day air temperature, with deposition held", {
+  r <- F(D1$Rain); A <- x$rain_area[["Rain"]]; near(A, sum(raw$Rain$flow[match(src[src %in% days], days)]) * 86400 / (0.0024 * sum(src %in% days)), 1e-6 * A)
+  near(r$flow, rep(0.0024 * 1.3, nrow(r)) * A / 86400, 1e-9); near(r$temp, rep(16, nrow(r)), 1e-9)
+  stopifnot(all(r$PHS_frp == r$PHS_frp[1]), r$PHS_frp[1] == utils::tail(H(D1$Rain)$PHS_frp, 1)) })
 test("a missing inflow year stops the run instead of being substituted", { y <- x; for (l in c("on", "off")) for (nm in names(y[[l]])) y[[l]][[nm]] <- y[[l]][[nm]][y[[l]][[nm]]$time >= "2020-07-01", ]; expect_error(build_inflows(y, "warm", "D0", end), "no inflow record") })
 test("the built folder is complete: hourly met without gaps, rain not counted twice, stop date set", {
   d <- file.path(tempdir(), "run"); dir.create(d); build_run(x, "warm", "D1", d, end); m <- read_glm_met(file.path(d, "bcs/meteo_glm.csv")); stopifnot(all(diff(as.numeric(m$time)) == 3600), all(m$Rain == 0))
@@ -54,4 +60,33 @@ test("annual table and scenario minus control", { dd <- seq(as.Date("2026-07-01"
     d$drho <- 0; d <- add_strat_anoxia(d); f <- file.path(tempdir(), paste0("annual_", b, ".csv")); write.csv(cbind(branch = b, alum = "D0", annual_summary(d)), f, row.names = FALSE); f }
   s <- scenario_minus_control(c(mk("control", 0), mk("warm", 1)), periods = list(p = 2027:2030, q = 2027:2031)); stopifnot(unique(s$period) == "p"); near(s$difference[s$variable == "temp_surf"], 1)
   near(s$control[s$variable == "tl_c"], 2.22 + 2.54 * log10(10)) })
+# present-day loads (default) and ensemble members (24 Dec 2026)
+fwm <- function(d, v) sum(d[[v]] * d$flow) / sum(d$flow)
+test("present loads: concentrations x (reference flow-weighted mean / source year's), flows unchanged", {
+  a <- F(D1$Hamurana); y <- map_year_label(src2, 7L); r <- raw$Hamurana; ry <- map_year_label(r$time, 7L); ref <- fwm(r[ry %in% LOAD_REF, ], "PHS_frp")
+  fy <- vapply(unique(y), function(hy) ref / fwm(r[ry == hy, ], "PHS_frp"), 1); stopifnot(all(abs(fy - 1) > 1e-6))
+  near(a$PHS_frp, r$PHS_frp[match(src2, days)] * fy[match(y, unique(y))], 1e-9)
+  near(a$flow, r$flow[match(src2, days)], 1e-9) })
+test("source loads replay the source year's concentrations", { S1 <- build_inflows(x, "warm", "D1", end, "source"); near(F(S1$Hamurana)$PHS_frp, raw$Hamurana$PHS_frp[match(src2, days)], 1e-9) })
+test("an inflow with no flow in the reference years is switched off", { LS <- load_scale(x$off, ref = 2040); stopifnot(all(LS$f[LS$var == "flow"] == 0))
+  y <- x; y$load_scale <- LS; z <- build_inflows(y, "warm", "D0", end); stopifnot(all(F(z$Hamurana)$flow == 0), all(H(z$Hamurana)$flow == H(D0$Hamurana)$flow)) })
+test("a member's glm4.nml and aed/ replace the base ones; inflows stay shared", {
+  m <- file.path(root, "members", "ens01"); dir.create(file.path(m, "aed"), recursive = TRUE); writeLines("member file", file.path(m, "aed", "aed_phyto_pars.csv"))
+  writeLines(c(readLines(file.path(root, "model/glm4.nml")), "! member ens01"), file.path(m, "glm4.nml")); stopifnot(identical(bundle_members(root), "ens01"))
+  d <- file.path(tempdir(), "run_m"); dir.create(d); build_run(x, "warm", "D1", d, end, member = "ens01")
+  stopifnot(readLines(file.path(d, "aed/aed_phyto_pars.csv")) == "member file", any(grepl("member ens01", readLines(file.path(d, "glm4.nml")))))
+  d2 <- file.path(tempdir(), "run_b"); dir.create(d2); build_run(x, "warm", "D1", d2, end)
+  stopifnot(identical(unname(tools::md5sum(file.path(d, "bcs", list.files(file.path(d, "bcs"))))), unname(tools::md5sum(file.path(d2, "bcs", list.files(file.path(d2, "bcs"))))))) })
+test("ensemble tables: spread over members, alum effect D0 minus dose, trust attached", {
+  o <- file.path(tempdir(), "ens"); dir.create(o); dd <- seq(as.Date("2026-07-01"), as.Date("2030-06-30"), "day")
+  for (m in c("ens01", "ens02")) for (b in c("control", "GCM_ssp370")) for (al in c("D0", "D1")) {
+    t <- (b != "control") * (1 + (m == "ens02")); p <- if (al == "D1") 15 else 20
+    d <- data.frame(Date = dd, level = 28, temp_surf = 15 + t, temp_bot = 14, oxy_bot = 5, tp = p, tn = 300, drp = 2, nh4 = 5, no3 = 5, chla = 10, kd = 0.6); d$drho <- 0; d <- add_strat_anoxia(d)
+    write.csv(cbind(member = m, branch = b, alum = al, annual_summary(d)), file.path(o, sprintf("annual_%s_%s_%s.csv", m, b, al)), row.names = FALSE) }
+  fa <- list.files(o, "^annual_", full.names = TRUE); s <- do.call(rbind, lapply(c("ens01", "ens02"), function(m) cbind(member = m, scenario_minus_control(fa[grepl(m, fa)], periods = list(p = 2027:2030)))))
+  write.csv(s, file.path(o, "scenario_minus_control.csv"), row.names = FALSE)
+  tr <- data.frame(variable = c("temp_surf", "tp"), trust = c("High", "High"), trust_alum = c("High", "Medium"), note = "")
+  e <- ensemble_summary(o, periods = list(p = 2027:2030), trust = tr); c1 <- e$ensemble_climate_effect.csv; k <- c1$variable == "temp_surf" & c1$alum == "D0"
+  near(c1$median[k], 1.5); near(c1$min[k], 1); near(c1$max[k], 2); stopifnot(c1$n[k] == 2, c1$trust[k] == "High", "ssp370" %in% e$ensemble_climate_by_ssp.csv$ssp)
+  a <- e$ensemble_alum_effect.csv; k <- a$variable == "tp" & a$branch == "control"; near(a$median[k], 5); stopifnot(a$trust[k] == "Medium") })
 unlink(root, recursive = TRUE); cat(if (.fails) paste(.fails, "failed\n") else "All passed\n"); quit(status = as.integer(.fails > 0))

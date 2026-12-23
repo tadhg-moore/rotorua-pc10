@@ -12,6 +12,40 @@ MET_SCALE <- c(MET_radswd = 10, MET_radlwd = 10, MET_tmpair = 100, MET_humrel = 
 
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
+# Nutrient loads after BRANCH (user decision, 19 Dec 2026; CLAUDE.md "CC_LOADS"): "present" (default) scales each stream's N and P
+# concentrations, per source hydrological year, to the flow-weighted mean of LOAD_REF, and switches off any inflow with no flow in
+# LOAD_REF (the WWTP: direct discharge to the lake ended about 1991, about 35 t P/yr). "source" replays each source year's own loads,
+# WWTP years included. Same rule as cc_load_scale() in calibration/climate_alum/cc_common.R.
+LOADS     <- c("present", "source")
+LOAD_REF  <- 2017:2026
+LOAD_VARS <- c("NIT_amm", "NIT_nit", "OGM_don", "OGM_pon", "PHS_frp", "PHS_frp_ads", "OGM_dop", "OGM_pop")
+LOAD_CAP  <- c(0.25, 4)
+
+#' Load factors per stream x variable x source hydrological year, from the untreated (alum-free) inflows `off`.
+#' var "flow": 0 for an inflow with no flow in `ref`, 1 otherwise. Factor 1 where a stream has no flow or no load.
+load_scale <- function(off, ref = LOAD_REF, vars = LOAD_VARS, cap = LOAD_CAP) {
+  do.call(rbind, lapply(names(off)[!is_rain(names(off))], function(nm) {
+    x <- off[[nm]]; hy <- map_year_label(x$time, 7L); yrs <- sort(unique(hy))
+    fl <- data.frame(stream = nm, var = "flow", hy = yrs, conc_ref = NA_real_, conc_src = NA_real_, f = as.numeric(sum(x$flow[hy %in% ref]) > 0), capped = FALSE)
+    rbind(fl, do.call(rbind, lapply(intersect(vars, names(x)), function(v) {
+      fw <- function(i) { q <- sum(x$flow[i]); if (q > 0) sum(x[[v]][i] * x$flow[i]) / q else NA_real_ }
+      r <- fw(hy %in% ref); s <- vapply(yrs, function(y) fw(hy == y), numeric(1)); f0 <- r / s
+      f0[!is.finite(f0) | !is.finite(r) | r <= 0] <- 1
+      data.frame(stream = nm, var = v, hy = yrs, conc_ref = r, conc_src = s, f = pmin(pmax(f0, cap[1]), cap[2]), capped = f0 < cap[1] | f0 > cap[2]) })))
+  }))
+}
+
+#' Apply load factors to rows `f` of stream `nm` whose source dates are `src`
+scale_loads <- function(f, nm, src, LS) {
+  hy <- map_year_label(src, 7L)
+  for (v in c("flow", intersect(LOAD_VARS, names(f)))) { l <- LS[LS$stream == nm & LS$var == v, ]; fv <- l$f[match(hy, l$hy)]; fv[is.na(fv)] <- 1; f[[v]] <- f[[v]] * fv }
+  f
+}
+
+#' Members of the parameter ensemble in a bundle (members/<name>/glm4.nml + aed/); "base" = the bundle's own model folder
+bundle_members <- function(inputs) { m <- list.dirs(file.path(inputs, "members"), recursive = FALSE, full.names = FALSE); if (length(m)) sort(m) else "base" }
+member_dir <- function(inputs, member) if (identical(member, "base")) file.path(inputs, "model") else file.path(inputs, "members", member)
+
 branch_id <- function(gcm, scenario)
   ifelse(scenario %in% c("control", "control2026", "nodelta"), scenario, paste(gcm, scenario, sep = "_"))
 
@@ -28,10 +62,28 @@ encode_met <- function(met) {
   c(list(start = t[1], n = length(t), tz = tz[1]), v)
 }
 
-#' ... -> data frame in GLM columns and units (W/m2, degC, %, m/s, m/day, hPa)
-decode_met <- function(e) data.frame(time = e$start + 3600 * (seq_len(e$n) - 1), ShortWave = e$MET_radswd / 10, LongWave = e$MET_radlwd / 10,
+#' ... -> data frame in GLM columns and units (W/m2, degC, %, m/s, m/day, hPa). `time` is the true instant on the UTC clock, the clock
+#' of the calibrated GLM folders (AEME writes their met in UTC: shortwave peaks near 00-01 h). Fixed 24 Dec 2026: it was the local
+#' wall-clock time labelled UTC, 12 h out from the folder's met (check_inputs caught it).
+decode_met <- function(e) data.frame(time = met_utc(e) + 3600 * (seq_len(e$n) - 1), ShortWave = e$MET_radswd / 10, LongWave = e$MET_radlwd / 10,
   AirTemp = e$MET_tmpair / 100, RelHum = e$MET_humrel / 100, WindSpeed = e$MET_wndspd / 1000,
   Rain = e$MET_pprain / 1e7 * 24, Snow = 0, AirPres = e$MET_prsttn * 10 / 100)
+
+met_utc <- function(e) { if (is.null(e$tz)) stop("packed met has no time zone: repack it")
+  t <- as.POSIXct(format(e$start, "%Y-%m-%d %H:%M:%S", tz = "UTC"), tz = e$tz); attr(t, "tzone") <- "UTC"; t }
+
+# The calibrated MET_* factors (parameter table, file "met") are written into the folder's met file by AEME, so the scenario met needs
+# them too (as calibration/climate_alum/03_prepare.R does). Without them the scenario longwave was 7.5 W/m2 below the folder's
+# (MET_radlwd 1.025) and shortwave 4 % above (MET_radswd 0.958).
+MET_FACTOR_COL <- c(MET_radswd = "ShortWave", MET_radlwd = "LongWave", MET_tmpair = "AirTemp", MET_humrel = "RelHum", MET_wndspd = "WindSpeed",
+                    MET_prsttn = "AirPres", MET_pprain = "Rain")
+#' Hourly met of a branch as GLM gets it: decoded, UTC clock, calibrated factors applied (x$met_factors, packed by pack_inputs.R)
+scenario_met <- function(x, branch) {
+  d <- decode_met(readRDS(file.path(x$dir, "met", paste0(branch, ".rds")))); fac <- x$met_factors
+  if (is.null(fac)) stop("the bundle has no met_factors: repack it with pack_inputs.R")
+  for (k in names(fac)) { col <- MET_FACTOR_COL[[k]]; d[[col]] <- d[[col]] * fac[[k]] }
+  d
+}
 
 read_glm_met <- function(file) {
   d <- utils::read.csv(file, strip.white = TRUE, check.names = FALSE, colClasses = c("character", rep("numeric", 8)))
@@ -61,7 +113,7 @@ nml_get <- function(L, key) { i <- grep(paste0("^\\s*", key, "\\s*="), L); if (l
 nml_set <- function(L, key, value) { nml_get(L, key); i <- grep(paste0("^\\s*", key, "\\s*="), L); L[i] <- paste0("   ", key, " = ", value); L }
 
 inflow_names <- function(inputs) sub("^inflow_(.*)[.]csv$", "\\1", list.files(file.path(inputs, "model/bcs"), "^inflow_.*[.]csv$"))
-is_rain <- function(nm) grepl("rain", nm, ignore.case = TRUE)
+is_rain <- function(nm) grepl("rain|precip", nm, ignore.case = TRUE)   # inflow_precip: rain on the lake as an inflow (rebuild_m29 set-up)
 read_inflow <- function(file) { d <- utils::read.csv(file, check.names = FALSE); d$time <- as.Date(d$time); d }
 
 #' Read what pack_inputs.R wrote. `branches`: the ones whose hourly met is needed (control is always read: it fills the days
@@ -75,7 +127,18 @@ load_inputs <- function(inputs, branches = character()) {
   if (length(k)) stop("stream_temp_k() has no value for ", paste(k, collapse = ", "))
   on <- lapply(stats::setNames(nms, nms), function(n) read_inflow(file.path(inputs, "model/bcs", paste0("inflow_", n, ".csv"))))
   off <- on; for (s in names(DOSED)) off[[s]] <- read_inflow(file.path(inputs, "untreated", paste0("inflow_", s, ".csv")))
-  c(meta, list(dir = inputs, on = on, off = off, nml = readLines(file.path(inputs, "model/glm4.nml"), warn = FALSE)))
+  x <- c(meta, list(dir = inputs, on = on, off = off, nml = readLines(file.path(inputs, "model/glm4.nml"), warn = FALSE), load_scale = load_scale(off)))
+  x$rain_area <- vapply(nms[is_rain(nms)], function(n) rain_area(x, n), 1)
+  x
+}
+
+#' Effective lake area (m2) of a rain inflow: its recorded flow over the no-change branch's rain on the same source days
+#' (the calibrated set-up: about 85.9 km2, VCSN rain x the lake area at the day's level)
+rain_area <- function(x, nm) {
+  p <- x$on[[nm]]; nd <- x$daily$nodelta; dates <- nd$Date[nd$Date >= BRANCH]; src <- transient_source_dates(dates, x$year_map)
+  k <- src %in% p$time & is.finite(nd$MET_pprain[match(dates, nd$Date)]); r0 <- nd$MET_pprain[match(dates[k], nd$Date)]
+  if (sum(r0) <= 0) stop(nm, ": no rain on the source days that have a record")
+  sum(p$flow[match(src[k], p$time)]) * 86400 / sum(r0)
 }
 
 #' Checks that must pass before anything runs. Returns a table; stops on a failure.
@@ -92,7 +155,7 @@ check_inputs <- function(x, tol = 0.01) {
   }
   # 2. the clock and level of the scenario met against the calibrated folder's met, whole periods
   h <- read_glm_met(file.path(x$dir, "model/bcs/meteo_glm.csv")); h <- h[h$time < as.POSIXct(BRANCH, tz = "UTC") & h$time >= as.POSIXct("1979-07-01", tz = "UTC"), ]
-  s <- decode_met(readRDS(file.path(x$dir, "met/control.rds"))); w <- s[s$time >= as.POSIXct(BRANCH, tz = "UTC"), ]
+  s <- scenario_met(x, "control"); w <- s[s$time >= as.POSIXct(BRANCH, tz = "UTC"), ]
   for (m in c("01", "07")) { a <- sun_hour(h[format(h$time, "%m") == m, ]); b <- sun_hour(w[format(w$time, "%m") == m, ]); d <- (b - a + 12) %% 24 - 12
     add(paste0("clock of the scenario met, month ", m, ": hours later than the folder's"), sprintf("%.2f", d), abs(d) < 0.6) }
   lim <- c(ShortWave = 12, LongWave = 6, AirTemp = 0.8, RelHum = 4, WindSpeed = 0.4, AirPres = 3)
@@ -113,7 +176,8 @@ check_inputs <- function(x, tol = 0.01) {
 
 #' Inflow files of one run. Delivery tier T1: the source year's untreated flows and loads; stream temperature follows the branch
 #' (k per stream) with oxygen; rain on the lake follows the branch's rain; alum is dosed last, as a load.
-build_inflows <- function(x, branch, alum, stop) {
+build_inflows <- function(x, branch, alum, stop, loads = "present") {
+  loads <- match.arg(loads, LOADS)
   dates <- seq(BRANCH, stop, by = "day"); day <- function(b, v, t) { d <- x$daily[[b]]; d[[v]][match(t, d$Date)] }
   src <- transient_source_dates(dates, x$year_map)
   d_air <- day(branch, "MET_tmpair", dates) - day("nodelta", "MET_tmpair", dates)
@@ -132,8 +196,16 @@ build_inflows <- function(x, branch, alum, stop) {
     gap <- if (max(h$time) < BRANCH - 1) seq(max(h$time) + 1, BRANCH - 1, by = "day") else as.Date(character())
     if (length(gap) > 366) stop(nm, ": inflows end ", max(h$time), ", more than a year before ", BRANCH)
     if (length(gap)) { g <- take(o, transient_source_dates(gap, x$year_map), nm); g$time <- gap; h <- rbind(h, g) }
-    f <- take(o, src, nm); f$time <- dates
-    if (is_rain(nm)) { f$flow <- f$flow * ratio; f$temp <- f$temp + d_air } else {
+    f <- if (is_rain(nm)) NULL else { f <- take(o, src, nm); f$time <- dates; f }
+    if (loads == "present" && !is_rain(nm)) f <- scale_loads(f, nm, src, x$load_scale)      # before the dose: alum acts on present-day DRP
+    if (is_rain(nm)) {
+      # rain on the lake (as calibration/climate_alum/04_worker.R): the branch's daily rain x the lake area, temperature = 3-day mean air
+      # temperature (at least 4 degC), deposition concentrations held at the last recorded day. The record cannot be replayed: it
+      # starts in 1988 and the year map also draws earlier source years (fixed 24 Dec 2026).
+      last <- h[nrow(h), ]; f <- last[rep(1, length(dates)), ]; f$time <- dates
+      rb <- day(branch, "MET_pprain", dates); ta <- day(branch, "MET_tmpair", dates)
+      t3 <- as.numeric(stats::filter(ta, rep(1 / 3, 3), sides = 1)); t3[is.na(t3)] <- ta[is.na(t3)]
+      f$flow <- rb * x$rain_area[[nm]] / 86400; f$temp <- pmax(t3, 4) } else {
       names(f)[match(c("temp", "OXY_oxy"), names(f))] <- c("HYD_temp", "CHM_oxy")
       f <- adjust_stream_temperature(f, d_air, k[[nm]])
       names(f)[match(c("HYD_temp", "CHM_oxy"), names(f))] <- c("temp", "OXY_oxy") }
@@ -155,23 +227,32 @@ write_run_met <- function(x, branch, file, stop) {
   old <- L[-1][keep]; last <- as.POSIXct(substr(old[length(old)], 1, 19), tz = "UTC"); t0 <- as.POSIXct(BRANCH, tz = "UTC")
   cols <- trimws(strsplit(L[1], ",")[[1]]); rain_in <- any(is_rain(names(x$on)))
   fmt <- function(d) { if (rain_in) d$Rain <- 0
-    do.call(paste, c(list(format(d$time, "%Y-%m-%d %H:%M:%S")), lapply(cols[-1], function(v) sprintf(if (v %in% c("Rain", "Snow")) "%.8f" else "%.3f", d[[v]])), sep = ",")) }
+    do.call(paste, c(list(format(d$time, "%Y-%m-%d %H:%M:%S", tz = "UTC")), lapply(cols[-1], function(v) sprintf(if (v %in% c("Rain", "Snow")) "%.8f" else "%.3f", d[[v]])), sep = ",")) }
   g <- NULL
   if (last < t0 - 3600) { if (t0 - last > as.difftime(367, units = "days")) stop("met ends ", last, ", more than a year before ", BRANCH)
-    g <- decode_met(readRDS(file.path(x$dir, "met/control.rds"))); g <- g[g$time > last & g$time < t0, ]
+    g <- scenario_met(x, "control"); g <- g[g$time > last & g$time < t0, ]
     if (nrow(g) != as.numeric(t0 - last, units = "hours") - 1) stop("the control met does not fill ", last, " to ", BRANCH) }
-  s <- decode_met(readRDS(file.path(x$dir, "met", paste0(branch, ".rds")))); end <- as.POSIXct(stop + 1, tz = "UTC")
+  s <- scenario_met(x, branch); end <- as.POSIXct(stop + 1, tz = "UTC")
+  # on the UTC clock the series ends 12 h before `end` (it ends at local midnight): GLM stops at the start of its stop day and never
+  # reads those hours, so they are filled with the same hours of the day before
+  short <- as.numeric(end - max(s$time), units = "hours") - 1
+  if (short > 0 && short <= 24) { p <- s[s$time > max(s$time) - 3600 * short, ]; p$time <- p$time + 3600 * short; s <- rbind(s, p) }
   s <- s[s$time >= t0 & s$time < end, ]
   if (nrow(s) != as.numeric(end - t0, units = "hours")) stop("the hourly met of ", branch, " does not cover ", BRANCH, " to ", stop)
   writeLines(c(L[1], old, if (!is.null(g)) fmt(g), fmt(s)), file)
 }
 
 #' Write the GLM folder of one run
-build_run <- function(x, branch, alum, dir, stop, start = NULL, max_layers = NULL) {
+build_run <- function(x, branch, alum, dir, stop, start = NULL, max_layers = NULL, member = "base", loads = "present") {
   dir.create(file.path(dir, "bcs"), recursive = TRUE); dir.create(file.path(dir, "output"))
   file.copy(setdiff(list.files(file.path(x$dir, "model"), full.names = TRUE), file.path(x$dir, "model", c("bcs", "output"))), dir, recursive = TRUE)
   aed <- list.files(file.path(x$dir, "model/aed"), all.files = TRUE, no.. = TRUE, full.names = TRUE); file.copy(aed, file.path(dir, "aed"))
-  inf <- build_inflows(x, branch, alum, stop)
+  nml <- x$nml
+  if (!identical(member, "base")) {                    # the member's parameters: its own glm4.nml and aed/ over the shared model folder
+    md <- member_dir(x$dir, member); if (!file.exists(file.path(md, "glm4.nml"))) stop("no member ", member, " in ", x$dir)
+    nml <- readLines(file.path(md, "glm4.nml"), warn = FALSE)
+    ma <- list.files(file.path(md, "aed"), all.files = TRUE, no.. = TRUE, full.names = TRUE); stopifnot(all(file.copy(ma, file.path(dir, "aed"), overwrite = TRUE))) }
+  inf <- build_inflows(x, branch, alum, stop, loads)
   for (nm in names(inf)) { d <- inf[[nm]]; d$time <- format(d$time); d[-1] <- lapply(d[-1], round, 7)
     utils::write.csv(d, file.path(dir, "bcs", paste0("inflow_", nm, ".csv")), row.names = FALSE, quote = FALSE) }
   write_run_met(x, branch, file.path(dir, "bcs/meteo_glm.csv"), stop)
@@ -179,7 +260,7 @@ build_run <- function(x, branch, alum, dir, stop, start = NULL, max_layers = NUL
   if (file.exists(of)) { o <- utils::read.csv(of); o$time <- as.Date(o$time); o <- o[o$time < BRANCH, ]
     o <- rbind(o, data.frame(time = seq(max(o$time) + 1, stop, by = "day"), flow = utils::tail(o$flow, 1))); o$time <- format(o$time)
     utils::write.csv(o, file.path(dir, "bcs/outflow_wbal.csv"), row.names = FALSE, quote = FALSE) }
-  L <- nml_set(x$nml, "stop", paste0("'", stop, " 00:00:00'")); if (!is.null(start)) L <- nml_set(L, "start", paste0("'", start, " 00:00:00'"))
+  L <- nml_set(nml, "stop", paste0("'", stop, " 00:00:00'")); if (!is.null(start)) L <- nml_set(L, "start", paste0("'", start, " 00:00:00'"))
   if (!is.null(max_layers)) L <- nml_set(L, "max_layers", max_layers)
   writeLines(L, file.path(dir, "glm4.nml"))
   invisible(attr(inf, "gap_days"))
@@ -238,10 +319,49 @@ annual_summary <- function(d, min_days = 360) {
 scenario_minus_control <- function(files, periods = list(`2027-46` = 2027:2046, `2041-60` = 2041:2060, `2065-84` = 2065:2084), control = "control") {
   A <- do.call(rbind, lapply(files, utils::read.csv))
   if (is.null(A)) return(NULL)
-  v <- setdiff(names(A), c("branch", "alum", "hy", "n_days")); rows <- list()
+  v <- setdiff(names(A), c("member", "branch", "alum", "hy", "n_days")); rows <- list()
   for (p in names(periods)) for (al in unique(A$alum)) {
     y <- periods[[p]]; m <- function(b) { k <- A$branch == b & A$alum == al & A$hy %in% y; if (sum(k) == length(y)) colMeans(A[k, v]) }
     c0 <- m(control); if (is.null(c0)) next
     for (b in setdiff(unique(A$branch), control)) { s <- m(b); if (!is.null(s)) rows[[length(rows) + 1]] <- data.frame(branch = b, alum = al, period = p, variable = v, control = c0, scenario = s, difference = s - c0) } }
   r <- do.call(rbind, rows); if (!is.null(r)) rownames(r) <- NULL; r
+}
+
+
+# ---- Ensemble summaries ------------------------------------------------------------------------------------------------------------
+
+#' Trust grade per reported variable (variable_trust.csv in this folder, made from the calibration trust table of the members the runs use:
+#' calibration/transient/make_variable_trust.R). Variables graded None never go in headline figures.
+read_trust <- function(file = "calibration/transient/variable_trust.csv") if (file.exists(file)) utils::read.csv(file, stringsAsFactors = FALSE)
+
+ens_stats <- function(d, by, value = "difference") {
+  g <- split(d[[value]], interaction(d[by], drop = TRUE, sep = "\r"))
+  k <- do.call(rbind, strsplit(names(g), "\r", fixed = TRUE)); k <- as.data.frame(k, stringsAsFactors = FALSE); names(k) <- by
+  st <- t(vapply(g, function(v) { m <- stats::median(v); c(n = length(v), median = m, p10 = unname(stats::quantile(v, 0.1)), p90 = unname(stats::quantile(v, 0.9)),
+                                                   min = min(v), max = max(v), same_sign = mean(sign(v) == sign(m))) }, numeric(7)))
+  cbind(k, as.data.frame(st), row.names = NULL)
+}
+
+#' Ensemble tables from the finished runs in `out` (scenario_minus_control.csv and annual_*.csv); returns the files written.
+#'   ensemble_climate_effect.csv  scenario minus control by branch x alum x period x variable, spread over members
+#'   ensemble_climate_by_ssp.csv  the same pooled over GCMs of each SSP (spread over members and GCMs)
+#'   ensemble_alum_effect.csv     D0 minus each dose, by branch x period x variable, spread over members (alum benefit; positive = lower with alum)
+ensemble_summary <- function(out, periods = list(`2027-46` = 2027:2046, `2041-60` = 2041:2060, `2065-84` = 2065:2084), trust = read_trust()) {
+  add_trust <- function(d, col = "trust") { if (is.null(trust)) return(d); i <- match(d$variable, trust$variable); d$trust <- trust[[col]][i]; d$trust_note <- trust$note[i]; d }
+  w <- list(); f <- file.path(out, "scenario_minus_control.csv")
+  if (file.exists(f)) { s <- utils::read.csv(f, stringsAsFactors = FALSE)
+    e <- add_trust(ens_stats(s, c("branch", "alum", "period", "variable"))); utils::write.csv(e, file.path(out, "ensemble_climate_effect.csv"), row.names = FALSE); w$ensemble_climate_effect.csv <- e
+    s$ssp <- sub("^.*_(ssp[0-9]+)$", "\\1", s$branch); s <- s[grepl("^ssp", s$ssp), ]
+    if (nrow(s)) { p <- add_trust(ens_stats(s, c("ssp", "alum", "period", "variable"))); utils::write.csv(p, file.path(out, "ensemble_climate_by_ssp.csv"), row.names = FALSE); w$ensemble_climate_by_ssp.csv <- p } }
+  fa <- list.files(out, "^annual_.*[.]csv$", full.names = TRUE)
+  if (length(fa)) { A <- do.call(rbind, lapply(fa, utils::read.csv, stringsAsFactors = FALSE))
+    if ("member" %in% names(A) && "D0" %in% A$alum && length(unique(A$alum)) > 1) {
+      v <- setdiff(names(A)[vapply(A, is.numeric, NA)], c("hy", "n_days")); rows <- list()
+      for (p in names(periods)) for (m in unique(A$member)) for (b in unique(A$branch)) {
+        mm <- function(al) { k <- A$member == m & A$branch == b & A$alum == al & A$hy %in% periods[[p]]; if (sum(k) == length(periods[[p]])) colMeans(A[k, v]) }
+        d0 <- mm("D0"); if (is.null(d0)) next
+        for (al in setdiff(unique(A$alum), "D0")) { d1 <- mm(al); if (!is.null(d1)) rows[[length(rows) + 1]] <- data.frame(member = m, branch = b, dose = al, period = p, variable = v, difference = d0 - d1) } }
+      if (length(rows)) { r <- do.call(rbind, rows); e <- add_trust(ens_stats(r, c("branch", "dose", "period", "variable")), "trust_alum")
+        utils::write.csv(e, file.path(out, "ensemble_alum_effect.csv"), row.names = FALSE); w$ensemble_alum_effect.csv <- e } } }
+  if (length(w)) w
 }
