@@ -1,5 +1,6 @@
 # Figures for the status summary at the top of website/calibration-rebuild-history.qmd (Dec 22; for a colleague and the GLM-AED developers).
 # Reads two existing forward runs (no model runs):
+#   Dec 23 pm: page drawn with STATUS_OFF=s2l_log224_to2026 STATUS_ON=s3l_log224 STATUS_LAB="2l member 224" (stage 3b base).
 #   off = s2k_log243_to2026  2k member 243 (stage 3b base, Dec 23), alum OFF, 1988-07 to 2026-06 (as the stage 2 run s2k_log243, which
 #                            stops 2022-06; built by 61_alum_off_to2026.R)
 #   on  = s3k_log243      same biology, alum ON with the alum values carried in the stage 2 table (earlier calibration: w_ala 0.30, K_P 1.45;
@@ -187,7 +188,7 @@ Cy <- do.call(rbind, lapply(names(G), function(g) data.frame(hy = Dj$hy, group =
 Cy <- stats::aggregate(chl ~ hy + group, Cy, mean); Cy$group <- factor(Cy$group, G)
 pC <- ggplot(Cy, aes(hy, chl, fill = group)) + geom_col(width = 0.85) + scale_fill_manual(values = COLG, name = NULL) +
   scale_x_continuous(breaks = seq(1992, 2026, 2)) + labs(x = "Hydrological year", y = "Chl-a (µg/L)",
-  title = "C. Summer (Dec-Feb) model chl-a by group, alum-on run: cyanobacteria in most summers, varying strongly between years") + th
+  title = "C. Summer (Dec-Feb) model chl-a by group, alum-on run") + th
 g4 <- (pA / pB / pC) + plot_layout(heights = c(1, 1, 1))
 ggsave(file.path(OUT, "phyto_groups.png"), g4, width = 15, height = 18, dpi = 100, bg = "white")
 
