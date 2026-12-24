@@ -94,6 +94,12 @@ d <- get_transient_runs("<run set>", daily = "ens01")                      # tab
 x <- read_transient_daily(d, "ens01", "ACCESS-CM2_ssp370", "D1")
 ```
 
+The small tables kept in the repository (`results/<run set>/`) are made from the archive's `annual.csv.gz`:
+
+```bash
+Rscript --vanilla calibration/transient/report_tables.R --archive <archive folder>/<run set> --to calibration/transient/results/<run set>
+```
+
 A run set is never overwritten. For the website or a target, use `sync_onedrive_file()` on the table needed, for example
 `rotorua-pc10/transient_runs/<run set>/ensemble_climate_effect.csv`. Summary tables and `RESULTS.md` are also committed to this repository.
 
