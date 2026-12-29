@@ -1,5 +1,5 @@
 // Rotorua lake viewer: GLM-AED climate x alum runs (written by R/export_lake_viewer.R into data/bundle.js).
-// Small multiples (rows = SSP, columns = 20-year period; one dot per climate model), a focus panel with the
+// Small multiples (rows = SSP, columns = 30-year period; one dot per climate model), a focus panel with the
 // model spread, a year-by-year series and the seasonal cycle, month x depth change maps, and the alum dose-response.
 (() => {
   const $ = s => document.querySelector(s);
@@ -25,12 +25,16 @@
     PHS_frp: ["FRP (DRP)", "mg/m³"], NIT_amm: ["Ammonium (NH4-N)", "mg/m³"] };
 
   // ---- state, kept in the URL hash
-  const S = { g: "tli", m: "tli4", dose: "D1", se: "Annual", view: "change", base: "control", gcm: "median", s: "ssp370", p: "2065-84", dm: "", un: "all" };
+  const S = { g: "tli", m: "tli4", dose: "D1", se: "Annual", view: "change", base: "control", gcm: "median", s: "ssp370", p: "2055-84", dm: "", un: "all" };
   const readHash = () => { const q = new URLSearchParams(location.hash.slice(1)); for (const k in S) if (q.get(k)) S[k] = q.get(k);
     if (!MK[S.m]) S.m = "tli4"; S.g = MK[S.m].group; if (!meta.periods.includes(S.p)) S.p = meta.periods.at(-1); if (!SSP[S.s]) S.s = "ssp370"; };
   const writeHash = () => history.replaceState(null, "", "#" + new URLSearchParams(S));
   readHash();
 
+  // the two no-change runs: "control" holds the 1997-2026 climate, "control2026" holds today's (2026)
+  const CTL = () => S.base === "today" && L.annual.control2026_D1 ? "control2026" : "control";
+  const ctlName = () => CTL() === "control2026" ? "today’s-climate (2026) control" : "control";
+  const ctlWhat = () => CTL() === "control2026" ? "climate held at 2026" : "climate held at the 1997–2026 average";
   // ---- numbers
   const ok = x => x !== null && x !== undefined && !isNaN(x);
   const median = a => { const b = a.filter(ok).sort((x, y) => x - y), n = b.length; return n ? (n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2) : null; };
@@ -55,12 +59,12 @@
     return seasonal(L.hist.monthly[m], m, se);
   }
   const rid = (branch, dose) => `${branch}_${dose}`;
-  const baseVal = (m, p, dose = S.dose) => S.base === "hist" ? histVal(m) : runVal(rid("control", dose), m, p);
+  const baseVal = (m, p, dose = S.dose) => S.base === "hist" ? histVal(m) : runVal(rid(CTL(), dose), m, p);
   // value for GCM g, SSP s, period p (change or value according to S.view)
   const cell = (m, s, p, g, dose = S.dose) => {
     if (L.unc && effSeason(m) === "Annual") { const v = L.unc.mem[rid(`${g}_${s}`, dose)]?.[p]?.[m]; if (!v) return null;
       if (S.view !== "change") return median(v);
-      const b = S.base === "hist" ? L.unc.hist[m] : L.unc.mem[rid("control", dose)]?.[p]?.[m];
+      const b = S.base === "hist" ? L.unc.hist[m] : L.unc.mem[rid(CTL(), dose)]?.[p]?.[m];
       return b ? median(v.map((x, i) => ok(x) && ok(b[i]) ? x - b[i] : null)) : null; }
     const v = runVal(rid(`${g}_${s}`, dose), m, p); if (!ok(v)) return null;
     return S.view === "change" ? v - baseVal(m, p, dose) : v; };
@@ -80,8 +84,8 @@
   const summar = rows => {   // rows = [gcm][parameter set]
     const have = rows.filter(r => r && r.some(ok)); if (!have.length) return null;
     const gcm = rows.map(r => r ? median(r) : null), par = Array.from({ length: NM }, (_, i) => median(have.map(r => r[i]))), all = have.flat().filter(ok);
-    return { rows, gcm, par, all, med: median(all) }; };
-  const baseMem = (m, p, dose) => S.base === "hist" ? U?.hist[m] : memv(rid("control", dose), m, p);
+    return { rows, gcm, par, all, med: median(gcm) }; };   // the headline number, as in the grid
+  const baseMem = (m, p, dose) => S.base === "hist" ? U?.hist[m] : memv(rid(CTL(), dose), m, p);
   // climate change (or value) under SSP s, and the effect of stopping alum (no dosing - current) under SSP s
   const uClim = (m, s, p, dose = S.dose, view = S.view) => U && summar(meta.gcms.map(g => { const v = memv(rid(`${g}_${s}`, dose), m, p);
     return view === "change" ? sub(v, baseMem(m, p, dose)) : v; }));
@@ -158,6 +162,8 @@
       if (s.dash) path.setAttribute("stroke-dasharray", s.dash); if (s.tip) path.dataset.tip = s.tip; svg.append(path);
       if (s.ends) for (const p of pts) { const c = sv("circle", { cx: X(p[0]), cy: Y(p[1]), r: s.ends, fill: s.color, "fill-opacity": s.op ?? 1 }); if (s.tip) c.dataset.tip = s.tip; svg.append(c); }
     }
+    for (const n of o.marks || []) { svg.append(sv("line", { x1: X(n[0]), x2: X(n[0]), y1: mt, y2: H - mb, stroke: "#777", "stroke-width": .8, "stroke-dasharray": "2 2" }));
+      const t = sv("text", { x: X(n[0]) + 3, y: H - mb - 4, "font-size": 8.5 }); t.textContent = n[1]; t.dataset.tip = n[2]; svg.append(t); }
     if (o.ylab) { const cy = mt + (H - mt - mb) / 2, t = sv("text", { x: 11, y: cy, "text-anchor": "middle", transform: `rotate(-90 11 ${cy})`, class: "axlab" }); t.textContent = o.ylab; svg.append(t); }
     if (o.xlab) { const t = sv("text", { x: ml + (W - ml - mr) / 2, y: H - 4, "text-anchor": "middle", class: "axlab" }); t.textContent = o.xlab; svg.append(t); }
     box.innerHTML = ""; box.append(svg);
@@ -176,7 +182,7 @@
     for (const [id, k] of [["#dose", "dose"], ["#season", "se"], ["#view", "view"], ["#base", "base"], ["#gcm", "gcm"], ["#measure", "m"], ["#dperiod", "p"], ["#dmeasure", "dm"], ["#unc", "un"]]) $(id).value = S[k];
     $("#season").disabled = !seasonOK(S.m); $("#season").title = seasonOK(S.m) ? "" : "This measure is a whole-year statistic";
     $("#base").disabled = S.view !== "change";
-    $("#base-lab").textContent = S.base === "hist" ? "the historical model run (2007–26)" : "a control run with no further warming";
+    $("#base-lab").textContent = S.base === "hist" ? "the historical model run (2007–26)" : `a control run with ${ctlWhat()}`;
     const m = S.m, u = unit(m);
 
     // grid values and scale
@@ -194,7 +200,7 @@
     $("#ramp").style.background = `linear-gradient(90deg,${stops.join(",")})`;
     const tk = $("#ticks").children; const f0 = v => fmt(v, m, S.view === "change" && S.gcm !== "spread");
     tk[0].textContent = f0(lo); tk[1].textContent = S.view === "change" && S.gcm !== "spread" ? "0" : f0((lo + hi) / 2); tk[2].textContent = f0(hi) + " " + u;
-    const baseTxt = S.base === "hist" ? "the historical run, 2007–26" : `the control run at ${DOSE[S.dose]}`;
+    const baseTxt = S.base === "hist" ? "the historical run, 2007–26" : `the ${ctlName()} run at ${DOSE[S.dose]}`;
     $("#leg-note").textContent = S.gcm === "spread" ? `Spread between the six climate models (${u}).` :
       S.view === "change" ? `Change in ${lc(MK[m].label)} compared with ${baseTxt}, ${SEA[effSeason(m)][0].toLowerCase()}. Orange = worse for water quality, blue = better.` :
       `${MK[m].label}, ${SEA[effSeason(m)][0].toLowerCase()}, period average (${u}).`;
@@ -222,7 +228,7 @@
           vals.forEach((x, i) => { if (!ok(x)) return; const sel = k === "gcm" && S.gcm === meta.gcms[i];
             const c = sv("circle", { cx: X(x), cy: y, r: sel ? 4.5 : k === "all" ? 1.6 : 3, fill: k === "all" ? "#000" : "#fff", "fill-opacity": k === "all" ? .5 : 1, stroke: k === "all" ? "none" : "#000", "stroke-width": sel ? 2.2 : 1 });
             c.dataset.tip = `${k === "gcm" ? meta.gcms[i] : k === "par" ? "Parameter set " + (i + 1) : "One model x parameter set"}: ${fmt(x, m)} ${u}`; svg.append(c); });
-          if (u0) lines.push(`${SRC[k][0].toLowerCase()} ${fmt(r[0], m)} to ${fmt(r[1], m)}`);
+          if (u0) lines.push(`${{ gcm: "clim", par: "par", all: "both" }[k]} ${fmt(r[0], m)} to ${fmt(r[1], m)}`);
         });
         const md = median(v);
         if (ok(md)) svg.append(sv("rect", { x: X(md) - 1, y: 4, width: 2, height: H - 8, fill: "#000", "fill-opacity": .6 }));
@@ -247,7 +253,7 @@
   function drivers() {
     const clim = [], alum = [];
     for (const s of meta.ssps) for (const p of meta.periods) clim.push({ lab: `${SSP[s][0]} ${p.replace("-", "–")}`, col: SSP[s][2], on: p === S.p, parts: climParts(s, p) });
-    for (const p of meta.periods) alum.push({ lab: `Control ${p.replace("-", "–")}`, col: "#000", on: p === S.p, parts: alumParts("control", p) });
+    for (const p of meta.periods) alum.push({ lab: `Control ${p.replace("-", "–")}`, col: "#000", on: p === S.p, parts: alumParts(CTL(), p) });
     for (const s of meta.ssps) for (const p of meta.periods) alum.push({ lab: `${SSP[s][0]} ${p.replace("-", "–")}`, col: SSP[s][2], on: p === S.p, parts: alumPartsSSP(s, p) });
     return { clim, alum };
   }
@@ -284,11 +290,11 @@
     const ext = rows => rows.flatMap(r => r.parts && r.parts.every(ok) ? [r.parts.filter(v => v > 0).reduce((a, b) => a + b, 0), -r.parts.filter(v => v < 0).reduce((a, b) => a + b, 0)] : []);
     const lim = Math.max(...ext(D.clim), ...ext(D.alum), 0.01) * 1.08;
     barChart($("#drv-clim"), D.clim, lim); barChart($("#drv-alum"), D.alum, lim);
-    const baseTxt = S.base === "hist" ? "the historical run (2007–26)" : `the control run (no further warming)`;
+    const baseTxt = S.base === "hist" ? "the historical run (2007–26)" : `the control run (${ctlWhat()})`;
     $("#drv-clim-note").textContent = `Change from ${baseTxt}, both at ${DOSE[S.dose]}. Median of the six climate models for each term, so the bar total can differ slightly from the median TLI4 change shown above.`;
     $("#drv-alum-note").textContent = `No dosing minus current dosing in the same climate run: what current dosing is holding back. Positive = stopping alum makes TLI4 worse. Both charts share one scale.`;
     // plain words for the chosen period, highest SSP
-    const s = meta.ssps.at(-1), cp = climParts(s, S.p), ap = alumPartsSSP(s, S.p), bp = alumParts("control", S.p);
+    const s = meta.ssps.at(-1), cp = climParts(s, S.p), ap = alumPartsSSP(s, S.p), bp = alumParts(CTL(), S.p);
     const say = (parts) => { const tot = parts.reduce((a, b) => a + b, 0), ord = parts.map((v, j) => [v, j]).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]));
       const sh = j => Math.round(100 * parts[j] / tot);
       return { tot, txt: `${ord.slice(0, 2).map(([, j]) => `${TERMS[j][1].toLowerCase()} (${fmt(parts[j], "tli4", true)}, ${sh(j)}%)`).join(" and ")}` }; };
@@ -328,33 +334,34 @@
     const ys = meta.years, hy = L.hist.years, ann = id => L.annual[id]?.[m] || [];
     const isSeasonal = seasonOK(m) && S.se !== "Annual";
     const series = [], allv = [];
-    const ctl = ann(rid("control", S.dose)); allv.push(ctl);
+    const ctl = ann(rid(CTL(), S.dose)); allv.push(ctl);
     const hist = L.hist.annual[m] || []; allv.push(hist);
     const g6 = meta.gcms.map(g => ann(rid(`${g}_${s}`, S.dose))); allv.push(...g6);
     const medS = ys.map((_, i) => median(g6.map(a => a[i])));
     const smooth = (a, k = 5) => a.map((_, i) => mean(a.slice(Math.max(0, i - (k >> 1)), i + (k >> 1) + 1)));
     const showG = !U || S.un !== "par", showP = U && S.un !== "gcm";
-    const bandS = U?.ann_band[`${s}_${S.dose}`]?.[m], bandC = U?.ann_band[`control_${S.dose}`]?.[m];
+    const bandS = U?.ann_band[`${s}_${S.dose}`]?.[m], bandC = U?.ann_band[`${CTL()}_${S.dose}`]?.[m];
     if (showP && bandS) { series.push({ area: ys.map((y, i) => [y, bandS.lo[i], bandS.hi[i]]), color: SSP[s][2], op: .28, tip: `Range across ${NM} parameter sets, ${SSP[s][0]}` }); allv.push(bandS.lo, bandS.hi); }
     if (showP && bandC) { series.push({ area: ys.map((y, i) => [y, bandC.lo[i], bandC.hi[i]]), color: "#000", op: .14, tip: "Control: range across parameter sets" }); allv.push(bandC.lo, bandC.hi); }
     series.push({ pts: hy.map((y, i) => [y, hist[i]]), color: "#888", w: 1.5, tip: "Historical run (observed weather and dosing)" });
     const obs = L.hist.obs?.[m] || (m === "tli4" ? L.hist.obs_tli4 : null);
     if (obs) series.push({ pts: hy.map((y, i) => [y, obs[i]]), color: "#000", dots: true, r: 2.2, tip: p => `Observed ${MK[m].label.replace(/^TLI term: /, "")} ${p[0]}: ${p[1].toFixed(2)}` });
     if (showG) g6.forEach((a, i) => series.push({ pts: ys.map((y, j) => [y, a[j]]), color: SSP[s][2], w: S.gcm === meta.gcms[i] ? 2.2 : 1, op: S.gcm === meta.gcms[i] ? 1 : .3, tip: `${meta.gcms[i]} ${SSP[s][0]}` }));
-    series.push({ pts: ys.map((y, i) => [y, ctl[i]]), color: "#000", w: 1.4, op: .8, tip: "Control (no further warming)" });
+    series.push({ pts: ys.map((y, i) => [y, ctl[i]]), color: "#000", w: 1.4, op: .8, tip: `Control: ${ctlWhat()}` });
     series.push({ pts: ys.map((y, i) => [y, smooth(medS)[i]]), color: SSP[s][2], w: 3, tip: `Median of six models, ${SSP[s][0]} (5-year mean)` });
     const [ya, yb] = extent(allv); const yt = nice(ya, yb, 4);   // allv includes the parameter bands
     chart($("#f-ts"), { w: 360, h: 190, x: [1989, 2084], y: [Math.min(ya, yt[0]), Math.max(yb, yt.at(-1))], yt, xt: [[1990, "1990"], [2026, "2026"], [2050, "2050"], [2084, "2084"]],
-      bands: meta.periods.map(q => { const [a, b] = pyears(q); return [a - 0.5, b + 0.5, q === p]; }), series, label: "Annual values" });
-    $("#f-ts-note").innerHTML = `Annual (hydrological-year) values${isSeasonal ? ", whole year" : ""}: <span style="color:#888">grey</span> historical run, black control, <span style="color:${SSP[s][2]}">${SSP[s][0]}</span> models (thin) and their median (thick, 5-year mean)${obs ? "; dots = observed (lake mean of sites)" : ""}.${U ? (showP ? " Coloured and dark bands: range across parameter sets." : " Parameter range hidden.") : ""} Shaded: the three periods.`;
+      bands: meta.periods.map(q => { const [a, b] = pyears(q); return [a - 0.5, b + 0.5, q === p]; }), series, label: "Annual values",
+      marks: [[2027, "2027: El Niño weather year", "HY2027 (Jul 2026–Jun 2027) repeats the weather of 1982–83, a strong El Niño year, in every scenario and both controls"]] });
+    $("#f-ts-note").innerHTML = `Annual (hydrological-year) values${isSeasonal ? ", whole year" : ""}: <span style="color:#888">grey</span> historical run, black control, <span style="color:${SSP[s][2]}">${SSP[s][0]}</span> models (thin) and their median (thick, 5-year mean)${obs ? "; dots = observed (lake mean of sites)" : ""}.${U ? (showP ? " Coloured and dark bands: range across parameter sets." : " Parameter range hidden.") : ""} Shaded: the three periods. The dip in <b>2027</b> is deliberate: that year repeats the weather of 1982–83, a strong El Niño year, because one was under way in 2026.`;
 
     // through the year (not for annual-only statistics)
     $("#f-sea-wrap").hidden = !seasonOK(m);
     if (seasonOK(m)) {
       const ord = [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6];
       const mv = id => (L.monthly[id]?.[p]?.[m] || []);
-      const cm = mv(rid("control", S.dose)), gm = meta.gcms.map(g => mv(rid(`${g}_${s}`, S.dose))), hm = L.hist.monthly[m] || [];
-      const mbS = U?.mon_band[`${s}_${S.dose}`]?.[p]?.[m], mbC = U?.mon_band[`control_${S.dose}`]?.[p]?.[m];
+      const cm = mv(rid(CTL(), S.dose)), gm = meta.gcms.map(g => mv(rid(`${g}_${s}`, S.dose))), hm = L.hist.monthly[m] || [];
+      const mbS = U?.mon_band[`${s}_${S.dose}`]?.[p]?.[m], mbC = U?.mon_band[`${CTL()}_${S.dose}`]?.[p]?.[m];
       const bands = [];
       if (showP && mbS) bands.push({ area: ord.map((k, i) => [i, mbS.lo[k - 1], mbS.hi[k - 1]]), color: SSP[s][2], op: .28, tip: `Range across parameter sets, ${SSP[s][0]}` });
       if (showP && mbC) bands.push({ area: ord.map((k, i) => [i, mbC.lo[k - 1], mbC.hi[k - 1]]), color: "#000", op: .14, tip: "Control: range across parameter sets" });
@@ -412,7 +419,7 @@
     const pv = PROF[S.m] || ({ p: "TOT_tp", n: "NIT_amm", tli: "TOT_tp" })[S.g] || "temp";
     const [lab, u] = PROFLAB[pv]; const nb = meta.depth_bins.length;
     const key = (g, d = S.dose) => `${g}|${d}|${S.p}`;
-    const ctl = S.base === "hist" ? L.profiles["hist|hist|2007-26"]?.[pv] : L.profiles[key("control")]?.[pv];
+    const ctl = S.base === "hist" ? L.profiles["hist|hist|2007-26"]?.[pv] : L.profiles[key(CTL())]?.[pv];
     $("#col-note").textContent = `${lab} by month (July to June, left to right) and depth (surface at the top, 28 m at the bottom), ${S.p.replace("-", "–")}, ${DOSE[S.dose]}. First panel: ${S.base === "hist" ? "the historical run, 2007–26" : "the control run"}. Others: median change for each scenario. ${pv === "TOT_tp" ? "Profile TP excludes the small refractory pool. " : ""}${PROF[S.m] ? "" : "This measure has no profile; showing the closest one."}`;
     const box = $("#col-grid"); box.innerHTML = "";
     const ord = [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6];
@@ -441,17 +448,17 @@
     const branches = [...meta.ssps.flatMap(s => meta.gcms.map(g => [`${g}_${s}`, s, g]))];
     const ser = [], allv = [];
     // everything is an anomaly from the control run at current dosing (no further warming), so zero = today's level
-    const target = runVal(rid("control", "D1"), m, p, se), an = v => ok(v) ? v - target : v;
+    const target = runVal(rid(CTL(), "D1"), m, p, se), an = v => ok(v) ? v - target : v;
     for (const [b, s, g] of branches) { const pts = xs.map(([d, x]) => [x, an(runVal(rid(b, d), m, p, se))]); allv.push(pts.map(q => q[1]));
       ser.push({ pts, color: SSP[s][2], w: 1.2, op: .55, ends: 2.5, tip: `${g} ${SSP[s][0]}: ${pts.map(q => fmt(q[1], m, true)).join(" → ")} ${u}` }); }
-    const cpts = xs.map(([d, x]) => [x, an(runVal(rid("control", d), m, p, se))]); allv.push(cpts.map(q => q[1]));
+    const cpts = xs.map(([d, x]) => [x, an(runVal(rid(CTL(), d), m, p, se))]); allv.push(cpts.map(q => q[1]));
     ser.push({ pts: [[0, 0], [1, 0]], color: "#000", w: 1.2, dash: "5 4", tip: `Current dosing, no further warming (reference): 0` });
     ser.push({ pts: cpts, color: "#000", w: 3, ends: 4, tip: `Control: ${cpts.map(q => fmt(q[1], m, true)).join(" → ")} ${u}` });
     for (const s of meta.ssps) { const pts = xs.map(([d, x]) => [x, an(median(meta.gcms.map(g => runVal(rid(`${g}_${s}`, d), m, p, se))))]);
       ser.push({ pts, color: SSP[s][2], w: 3.2, ends: 4, tip: `Median ${SSP[s][0]}: ${pts.map(q => fmt(q[1], m, true)).join(" → ")} ${u}` }); }
     // uncertainty bars on the scenario medians (paired against each parameter set's own control at current dosing)
     if (U && se === "Annual") {
-      const t0 = memv(rid("control", "D1"), m, p), src = shownSrc().filter(k => !(S.un === "all" && k === "gcm"));
+      const t0 = memv(rid(CTL(), "D1"), m, p), src = shownSrc().filter(k => !(S.un === "all" && k === "gcm"));
       meta.ssps.forEach((s, j) => { for (const [d, x] of xs) { const u1 = summar(meta.gcms.map(g => sub(memv(rid(`${g}_${s}`, d), m, p), t0))); if (!u1) continue;
         for (const k of src) { const r = rng(k === "gcm" ? u1.gcm : u1[k]); if (!r) continue; const xx = x + (j - 1) * 0.018; allv.push(r);
           ser.push({ pts: [[xx, r[0]], [xx, r[1]]], color: SSP[s][2], w: k === "all" ? 1.2 : k === "par" ? 5 : 2.5, op: k === "par" ? .6 : .9, tip: `${SSP[s][0]}, ${SRC[k][0].toLowerCase()}: ${fmt(r[0], m, true)} to ${fmt(r[1], m, true)} ${u}` }); } } });
@@ -460,9 +467,9 @@
 
     // second chart: x = lake surface warming at current dosing; y = change when alum is stopped (no dosing minus current), same branch
     const sgn = LOWER_WORSE.has(m) ? -1 : 1;
-    const warm = b => runVal(rid(b, "D1"), "surf_temp", p, "Annual") - runVal(rid("control", "D1"), "surf_temp", p, "Annual");
+    const warm = b => runVal(rid(b, "D1"), "surf_temp", p, "Annual") - runVal(rid(CTL(), "D1"), "surf_temp", p, "Annual");
     const ben = b => runVal(rid(b, "D0"), m, p, se) - runVal(rid(b, "D1"), m, p, se);
-    const cb = ben("control");
+    const cb = ben(CTL());
     const bs = branches.map(([b, s, g]) => [warm(b), ben(b), s, g]);
     const ss = meta.ssps.map(s => ({ pts: bs.filter(q => q[2] === s).map(q => [q[0], q[1], q[3]]), color: SSP[s][2], dots: true, r: 4.5, tip: q => `${q[2]} ${SSP[s][0]}: +${q[0].toFixed(2)} °C, change ${fmt(q[1], m, true)} ${u}` }));
     ss.push({ pts: [[0, cb, "Control"]], color: "#000", dots: true, r: 5, tip: q => `Control: change ${fmt(q[1], m, true)} ${u}` });
@@ -490,9 +497,9 @@
 
   function drawSummary() {
     const p = S.p, keys = ["surf_temp", "strat_days", "hypox_days", "bot_frp", "surf_tp", "surf_tn", "tli4"];
-    $("#s-scope").textContent = `${p.replace("-", "–")}, ${DOSE[S.dose]}, compared with the control run (same weather years, no further warming).`;
+    $("#s-scope").textContent = `${p.replace("-", "–")}, ${DOSE[S.dose]}, compared with the ${ctlName()} run (same weather years, ${ctlWhat()}).`;
     const ul = $("#s-list"); ul.innerHTML = "";
-    const save = [S.view, S.base, S.se]; S.view = "change"; S.base = "control"; S.se = "Annual";
+    const save = [S.view, S.base, S.se]; S.view = "change"; S.base = save[1] === "today" ? "today" : "control"; S.se = "Annual";
     for (const k of keys) {
       const parts = meta.ssps.filter(s => cells(k, s, p).some(ok)).map(s => { const v = cells(k, s, p).filter(ok), md = median(v), agree = v.every(x => Math.sign(x) === Math.sign(md));
         return `${SSP[s][0]} ${fmt(md, k)} (${fmt(Math.min(...v), k)} to ${fmt(Math.max(...v), k)})${agree ? "" : ", models split"}`; });
