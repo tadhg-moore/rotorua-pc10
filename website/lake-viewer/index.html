@@ -32,7 +32,7 @@
     <p class="super">Plan Change 10 · Lake model · Climate × alum</p>
     <h1>How will Lake Rotorua respond to a warmer climate, and can alum offset it?</h1>
     <p id="lede">GLM-AED runs from July 2026 to 2084 for six climate models and three emissions scenarios, each at three alum doses. Values are 20-year averages; changes are measured against <span id="base-lab">a control run with no further warming</span>. Pick a square to look closer. <button type="button" id="about-btn" class="linkbtn">About the runs</button></p>
-    <p class="warn"><b>Provisional.</b> The alum parameters have not yet been recalibrated for this model version, and modelled chlorophyll varies little. Read the dose results as a first estimate. <button type="button" class="linkbtn" id="about-cav">Caveats</button></p>
+    <p class="warn"><b>Read with care.</b> Each result is the median of 10 parameter sets. The model cannot reproduce how the lake responded to past changes in alum dosing, so dose results describe long-run steady dosing only and are more uncertain than their range shows. <button type="button" class="linkbtn" id="about-cav">Caveats</button></p>
   </section>
 
   <section id="controls" aria-label="Controls">
@@ -44,6 +44,7 @@
       <label>Show<select id="view"><option value="change">Change</option><option value="value">Value</option></select></label>
       <label>Compared with<select id="base"><option value="control">Control (no further warming)</option><option value="hist">Historical run 2007–26</option></select></label>
       <label>Models<select id="gcm"></select></label>
+      <label>Uncertainty<select id="unc"><option value="all">All three, separately</option><option value="comb">Combined</option><option value="gcm">Climate models only</option><option value="par">Parameters only</option></select></label>
     </div>
   </section>
 
@@ -51,13 +52,14 @@
 
   <div id="layout">
     <section id="multiples" aria-label="Results by scenario and period"><div id="grid"></div>
-      <p class="fine" id="grid-note">Each dot is one climate model; the bar is the median. Rows are emissions scenarios, columns 20-year periods (hydrological years, July–June).</p></section>
+      <p class="fine" id="grid-note">Rows of dots: clim = one per climate model, par = one per parameter set, both = every combination; the vertical line is the median. Rows are emissions scenarios, columns 20-year periods (hydrological years, July–June).</p></section>
     <aside id="focus" aria-live="polite">
       <p class="super" id="f-kicker"></p>
       <h2 id="f-title"></h2>
       <p id="f-val"></p>
       <h3>By climate model</h3>
       <div id="models"></div>
+      <div id="f-par"></div>
       <h3>Year by year</h3>
       <div id="f-ts" class="chart"></div>
       <p class="fine" id="f-ts-note"></p>
@@ -100,18 +102,18 @@
     <h2>In plain words</h2>
     <p class="fine" id="s-scope"></p>
     <ul id="s-list"></ul>
-    <p class="fine">Numbers are medians across the six climate models, with the lowest and highest model in brackets. “Agree” means all six models change in the same direction.</p>
+    <p class="fine">Numbers are medians, with the lowest and highest climate model in brackets; the uncertainty ranges follow the Uncertainty selection above. “Agree” means all six models change in the same direction.</p>
   </section>
 </main>
 
 <dialog id="about">
   <h2>About the runs</h2>
-  <p><b>Model.</b> GLM-AED (General Lake Model with the Aquatic EcoDynamics library), 28 m hypsograph, stage 2e calibration (PEST++ IES, best member <span id="phi"></span>). The lake is spun up from 1988 on observed weather, inflows and alum doses to 1 July 2026; every scenario restarts from that state.</p>
+  <p><b>Model.</b> GLM-AED (General Lake Model with the Aquatic EcoDynamics library), 28 m hypsograph, stage 4 calibration including the alum parameters (PEST++ IES). Ten parameter sets from the calibrated ensemble are run (median <span id="phi"></span>); values shown are their medians. Each set is spun up from 1988 on observed weather, inflows and alum doses to 1 July 2026, and every scenario restarts from that state. Zooplankton are not simulated.</p>
   <p><b>Climate.</b> Six CMIP6 models (NIWA downscaled) for SSP1-2.6, SSP2-4.5 and SSP3-7.0. Weather after 2026 is resampled from observed years (with an ENSO-balanced year map) and shifted by each model’s monthly change, so every run uses the same sequence of weather years. The <b>control</b> run uses the same years with no further warming, so “scenario minus control” isolates the climate signal from year-to-year weather. <b>Historical run 2007–26</b> compares with the model’s own recent past instead; that comparison mixes in weather and dosing history.</p>
   <p><b>Alum.</b> Doses on the Utuhina and Puarenga streams, as a multiple of the recent average (HY2022–25, about 74 t Al a year): 1 = current, 0.5 = half, 0 = none, with the in-stream phosphorus binding rule used in the calibration.</p>
-  <p><b>Inflows.</b> Observed flows and nutrient loads of the matching source year (tier T1), with stream temperature and oxygen adjusted for warming. There is no catchment-model change in nutrient delivery yet.</p>
+  <p><b>Inflows.</b> Observed flows of the matching source year (tier T1), with nutrient concentrations set to present-day (2017–26) means and stream temperature and oxygen adjusted for warming. There is no catchment-model change in nutrient delivery yet.</p>
   <p><b>Measures.</b> Surface = 0–5 m mean; bottom = the deepest model layer; whole-lake = volume-weighted. Stratified = top–bottom density difference above 0.2 kg/m³. Low oxygen = bottom DO below 2 g/m³; anoxic = below 0.5 g/m³. TLI4 follows Burns et al. (2000) from annual means of chlorophyll, TP, TN and Secchi depth. Years are hydrological (July–June) and labelled by the year they end.</p>
-  <p id="cav"><b>Caveats.</b> (1) The alum parameters come from an earlier set-up and have not been refitted for stage 2e, which was calibrated with alum off. (2) The model does not reproduce the full water-quality response to the 2018–20 Puarenga dosing pause, so the harm of reducing the dose is probably understated. (3) Modelled chlorophyll varies little (it rarely drops below about 16 mg/m³), so bloom measures are not shown and chlorophyll changes are small. (4) One parameter set and one weather sequence: the spread shown is between climate models only, not parameter or weather uncertainty. (5) Restarting from a saved state is not bit-for-bit exact; differences between runs smaller than a few hundredths of a TLI unit are noise. Compare runs as differences; absolute values are not forecasts.</p>
+  <p id="cav"><b>Caveats.</b> (1) The model does not reproduce the response to the 2018–20 Puarenga dosing pause or the years since 2023, so the effect of stopping or reducing alum is uncertain and describes steady dosing only. (2) Cyanobacteria are not adequately represented: no bloom or cyanobacteria results are shown. (3) Modelled dissolved inorganic nitrogen is far too high in the dosed years, and ammonium is not reliable. (4) Nitrogen results, and so part of any TLI change, have low confidence; the effect of alum on TN is understated. (5) The spread shown is between climate models and between 10 parameter sets, with one weather sequence; it leaves out structural model error and future changes in catchment loads. (5) Restarting from a saved state is not bit-for-bit exact; differences between runs smaller than a few hundredths of a TLI unit are noise. Compare runs as differences; absolute values are not forecasts.</p>
   <button type="button" id="about-x">Close</button>
 </dialog>
 <div class="tip" id="tip" hidden></div>
