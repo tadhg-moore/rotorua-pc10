@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en-NZ"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotorua lake viewer: model performance</title>
+<link rel="icon" href="../www/favicon.ico">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head><body>
+<header id="top">
+  <nav>
+    <a class="brand" href="../index.html">Rotorua Lake Modelling</a>
+    <ul>
+      <li><a href="../index.html">Home</a></li>
+      <li><a href="../gantt.html">Project admin</a></li>
+      <li><a href="../data.html">Data</a></li>
+      <li><a href="../burger-2007-benthic-fluxes.html">Background info</a></li>
+      <li><a href="../rotorua-glm-config_v4.html">Model setup</a></li>
+      <li><a href="../alum-model.html">Alum model</a></li>
+      <li><a href="../aed_calibration_sa_plan.html">Sensitivity &amp; calibration</a></li>
+      <li><a href="../climate-impact-strategy.html">Climate change</a></li>
+      <li><a href="../presentations.html">Presentations</a></li>
+      <li><a href="../climate-viewer/index.html">Climate viewer</a></li>
+      <li><a href="index.html" class="active" aria-current="page">Lake viewer</a></li>
+    </ul>
+    <a class="gh" href="https://github.com/tadhg-moore/rotorua-pc10" aria-label="GitHub"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+  </nav>
+</header>
+
+<main>
+  <nav class="sub" aria-label="Lake viewer pages"><a href="index.html">Projections</a><a href="performance.html" aria-current="page">Model performance</a></nav>
+  <section id="intro">
+    <p class="super">Plan Change 10 · Lake model · 1988–2026</p>
+    <h1>How well does the model reproduce the lake we have measured?</h1>
+    <p id="lede">The projections start from these same 10 historical runs. This page compares them with lake monitoring, so you can judge how much weight each projected measure can carry. <button type="button" id="about-btn" class="linkbtn">How the comparison works</button></p>
+    <p class="warn"><b>What this can and cannot show.</b> Matching the past is necessary, but it does not prove that the model responds correctly to a warmer climate or a different alum dose. <span id="tp-warn"></span></p>
+  </section>
+
+  <section id="conf">
+    <h2>Confidence at a glance</h2>
+    <p class="lede2"><b>Trust grade</b> is set by the weakest calibration target behind each measure. Total phosphorus is capped at Low because the model is far too low in recent years. <b>2023–26 check</b> grades the years kept out of the fitting, where there was a target for them. Grades mostly judge yearly averages and the average seasonal pattern, so a High grade does not mean the model gets individual months right: see <a href="#skill" id="to-skill">Skill by period</a>. Differences are modelled minus observed averages. Pick a measure to see its data below.</p>
+    <div class="scroll"><table id="conf-t"></table></div>
+    <div id="extra"></div>
+  </section>
+
+  <section id="controls" aria-label="Controls">
+    <div class="tabs" id="groups" role="tablist" aria-label="Topic"></div>
+    <div class="selects">
+      <label>Measure<select id="measure"></select></label>
+      <label>Season<select id="season"></select></label>
+      <label>Compare<select id="step"><option value="month">Monthly values</option><option value="year">Yearly averages</option></select></label>
+      <label>Years shown<select id="win"><option value="1989-2026">1988–2026</option><option value="1989-2006">Before alum (to 2006)</option><option value="2007-2026">Since alum (2007–26)</option><option value="2018-2026">Recent (2018–26)</option></select></label>
+    </div>
+  </section>
+
+  <section id="ts-sec" aria-live="polite">
+    <h2 id="p-title"></h2>
+    <p id="p-say"></p>
+    <div id="ts" class="chart"></div>
+    <p class="fine" id="ts-note"></p>
+  </section>
+
+  <div id="perf-two">
+    <section><h3 class="nob">Observed against modelled</h3><div id="sc" class="chart"></div><p class="fine" id="sc-note"></p></section>
+    <section><h3 class="nob">Through the year</h3><div class="selects inline"><label>Period<select id="speriod"></select></label></div><div id="sea" class="chart"></div><p class="fine" id="sea-note"></p></section>
+    <aside id="why"><h3 class="nob">Using this measure</h3><div id="why-b"></div></aside>
+  </div>
+
+  <section id="skill">
+    <h2>Skill by period</h2>
+    <p class="lede2" id="sk-lede"></p>
+    <div class="scroll"><table id="sk-t"></table></div>
+    <p class="fine" id="sk-note"></p>
+  </section>
+</main>
+
+<dialog id="about">
+  <h2>How the comparison works</h2>
+  <p><b>Runs.</b> Ten calibrated parameter sets of GLM-AED, each run from July 1988 to June 2026 on observed weather, inflows and alum doses. Lines are the median of the ten, bands the lowest and highest.</p>
+  <p><b>Matching.</b> The model is averaged over the depths that were sampled, on the days that were sampled, and both are then averaged by month. Buoy measures start in July 2007 and use months with at least 10 days of data. Lake samples are taken about monthly at two sites, which are averaged: 0–6 m integrated samples, and bottom samples at 20–22 m.</p>
+  <p><b>Depths.</b> The buoy reaches 20.5 m, but the model lake is 28 m deep. The lake viewer reads bottom oxygen and stratification at the model’s bed, where there are more stratified and low-oxygen days than at the buoy’s depth. This page compares like with like at 18–20.5 m; conditions deeper than that cannot be checked.</p>
+  <p><b>Phosphorus.</b> A laboratory TP measurement includes phosphorus bound to suspended alum floc, so modelled TP here includes it too, as in the calibration. The lake viewer’s TP does the same. The version without floc is also offered under Phosphorus.</p>
+  <p><b>TLI4.</b> Calculated from yearly averages of chlorophyll, TP (with floc), TN and Secchi depth, for years with all four sampled in at least six months.</p>
+  <p><b>Fitted and held out.</b> “Fitted” years were used to set the model’s parameters. “Held out” years were not. They were looked at when the ten sets were chosen from the calibrated pool, which screened out members with poor results in held-out years, so they are not a fully blind test. “Not used” means no target covered that measure in those years.</p>
+  <p><b>Skill measures.</b> <i>Bias</i>: modelled minus observed average. <i>RMSE</i>: typical size of the error. <i>r</i>: correlation, whether highs and lows line up. <i>KGE</i> (Kling–Gupta efficiency, 2009 form): combines correlation, spread and bias; 1 is perfect. <i>Skill against average</i>: 1 minus the ratio of the model’s squared error to that of simply guessing the observed average for that calendar month in the period’s other years; above 0 the model beats the guess, below 0 it does not.</p>
+  <p><b>Grades.</b> High, Medium, Low or None, from how far each calibration target is missed relative to its tolerance, how much the ten sets disagree, and known structural problems.</p>
+  <button type="button" id="about-x">Close</button>
+</dialog>
+<div class="tip" id="tip" hidden></div>
+<script src="data/trust.js"></script>
+<script src="data/performance.js"></script>
+<script src="js/performance.js"></script>
+</body></html>

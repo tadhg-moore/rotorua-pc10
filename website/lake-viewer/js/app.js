@@ -5,6 +5,8 @@
   const $ = s => document.querySelector(s);
   const el = (t, a = {}, h = "") => Object.assign(document.createElement(t), a, h ? { innerHTML: h } : {});
   const L = window.__LAKE;
+  // the red bar wraps to two lines on narrower windows: keep the sticky controls just below it
+  const barH = () => document.documentElement.style.setProperty("--bar", $("#top").offsetHeight + "px"); barH(); addEventListener("resize", barH);
   if (!L) { $("#lede").textContent = "The lake data could not be loaded. Run export_lake_viewer() (R/export_lake_viewer.R) and reload."; return; }
   const meta = L.meta, MS = meta.measures, MK = Object.fromEntries(MS.map(m => [m.key, m]));
   const SSP = { ssp126: ["SSP1-2.6", "low emissions", "#0072B2"], ssp245: ["SSP2-4.5", "intermediate", "#E69F00"], ssp370: ["SSP3-7.0", "high", "#D55E00"] };
@@ -185,6 +187,11 @@
     $("#base-lab").textContent = S.base === "hist" ? "the historical model run (2007–26)" : `a control run with ${ctlWhat()}`;
     const m = S.m, u = unit(m);
 
+    // trust grade of this measure (data/trust.js, shared with performance.html)
+    const tr = window.__TRUST?.measures[m], dots = { High: "●●●", Medium: "●●○", Low: "●○○", None: "○○○" }, gb = g => `<span class="grade g-${g}"><i aria-hidden="true">${dots[g]}</i> ${g}</span>`;
+    $("#trust").hidden = !tr;
+    if (tr) $("#trust").innerHTML = `<span><b>Trust in ${lc(MK[m].label.replace(/ \(.*$/, ""))}:</b> ${gb(tr.trust)}</span>${tr.recent ? `<span>Check against 2023–26 data: ${gb(tr.recent)}</span>` : ""}<span>Use for: ${lc(tr.good)}.</span><a href="performance.html#m=${tr.perf}&from=viewer">See how it compares with measurements</a>`;
+
     // grid values and scale
     const V = {}; let all = [];
     for (const s of meta.ssps) for (const p of meta.periods) { const v = cells(m, s, p); V[s + p] = v; all.push(...v);
@@ -353,7 +360,7 @@
     chart($("#f-ts"), { w: 360, h: 190, x: [1989, 2084], y: [Math.min(ya, yt[0]), Math.max(yb, yt.at(-1))], yt, xt: [[1990, "1990"], [2026, "2026"], [2050, "2050"], [2084, "2084"]],
       bands: meta.periods.map(q => { const [a, b] = pyears(q); return [a - 0.5, b + 0.5, q === p]; }), series, label: "Annual values",
       marks: [[2027, "2027: El Niño weather year", "HY2027 (Jul 2026–Jun 2027) repeats the weather of 1982–83, a strong El Niño year, in every scenario and both controls"]] });
-    $("#f-ts-note").innerHTML = `Annual (hydrological-year) values${isSeasonal ? ", whole year" : ""}: <span style="color:#888">grey</span> historical run, black control, <span style="color:${SSP[s][2]}">${SSP[s][0]}</span> models (thin) and their median (thick, 5-year mean)${obs ? "; dots = observed (lake mean of sites)" : ""}.${U ? (showP ? " Coloured and dark bands: range across parameter sets." : " Parameter range hidden.") : ""} Shaded: the three periods. The dip in <b>2027</b> is deliberate: that year repeats the weather of 1982–83, a strong El Niño year, because one was under way in 2026.`;
+    $("#f-ts-note").innerHTML = `Annual (hydrological-year) values${isSeasonal ? ", whole year" : ""}: <span style="color:#888">grey</span> historical run, black control, <span style="color:${SSP[s][2]}">${SSP[s][0]}</span> models (thin) and their median (thick, 5-year mean)${obs ? "; dots = observed (lake mean of sites)" : ""}.${U ? (showP ? " Coloured and dark bands: range across parameter sets." : " Parameter range hidden.") : ""} Shaded: the three periods (darker where they overlap). The dip in <b>2027</b> is deliberate: that year repeats the weather of 1982–83, a strong El Niño year, because one was under way in 2026.`;
 
     // through the year (not for annual-only statistics)
     $("#f-sea-wrap").hidden = !seasonOK(m);
@@ -420,7 +427,7 @@
     const [lab, u] = PROFLAB[pv]; const nb = meta.depth_bins.length;
     const key = (g, d = S.dose) => `${g}|${d}|${S.p}`;
     const ctl = S.base === "hist" ? L.profiles["hist|hist|2007-26"]?.[pv] : L.profiles[key(CTL())]?.[pv];
-    $("#col-note").textContent = `${lab} by month (July to June, left to right) and depth (surface at the top, 28 m at the bottom), ${S.p.replace("-", "–")}, ${DOSE[S.dose]}. First panel: ${S.base === "hist" ? "the historical run, 2007–26" : "the control run"}. Others: median change for each scenario. ${pv === "TOT_tp" ? "Profile TP excludes the small refractory pool. " : ""}${PROF[S.m] ? "" : "This measure has no profile; showing the closest one."}`;
+    $("#col-note").textContent = `${lab} by month (July to June, left to right) and depth (surface at the top, 28 m at the bottom), ${S.p.replace("-", "–")}, ${DOSE[S.dose]}. First panel: ${S.base === "hist" ? "the historical run, 2007–26" : "the control run"}. Others: median change for each scenario. ${pv === "TOT_tp" ? "Profile TP leaves out the small refractory pool and phosphorus on alum floc, so it is lower than the TP figures above when alum is dosed. " : ""}${PROF[S.m] ? "" : "This measure has no profile; showing the closest one."}`;
     const box = $("#col-grid"); box.innerHTML = "";
     const ord = [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6];
     const panels = [[S.base === "hist" ? "Historical run" : "Control", "value", ctl], ...meta.ssps.map(s => [SSP[s][0], "change", (() => { const a = L.profiles[key(s)]?.[pv]; return a && ctl ? a.map((x, i) => ok(x) && ok(ctl[i]) ? x - ctl[i] : null) : null; })()])];
