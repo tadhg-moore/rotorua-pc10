@@ -12,6 +12,9 @@
 #'  - profiles: 2 m x month climatologies for temperature, oxygen, TP, FRP and NH4: the ensemble median per SSP,
 #'    plus control, control2026, nodelta and the historical run (2007-26)
 #'
+#' TP, TLI and P export include phosphorus bound to suspended alum floc (since 30 Dec 2026). The TP profiles do not: the monthly profile
+#' files hold no floc.
+#'
 #' The bundle is never committed (website/.gitignore). With push = TRUE it is uploaded to OneDrive
 #' (rotorua-pc10/website_assets/lake-viewer/bundle.js); the target website_assets_lake_viewer_dir in _targets.R
 #' downloads it for the site build (CI).
@@ -65,10 +68,13 @@ export_lake_viewer <- function(out_dir = "calibration/climate_alum/output", view
   setnames(M, c("key", "group", "label", "unit", "kind", "dp"))
 
   need <- c("date", "surf_temp", "bot_temp", "vol_temp", "drho", "bot_o2", "surf_tp", "surf_frp", "bot_frp", "vol_tp", "surf_tn",
-            "surf_nox", "surf_nh4", "bot_nh4", "vol_tn", "surf_chl", "secchi", "overflow_vol", "top_tp", "PHS_frp_dsf")
+            "surf_nox", "surf_nh4", "bot_nh4", "vol_tn", "surf_chl", "secchi", "overflow_vol", "top_tp", "PHS_frp_dsf",
+            "surf_ALU_alp", "vol_ALU_alp", "top_ALU_alp")
   daily <- function(f) {
     D <- as.data.table(arrow::read_parquet(f))
-    D <- D[, intersect(need, names(D)), with = FALSE]
+    stopifnot(all(need %in% names(D))); D <- D[, need, with = FALSE]
+    # TP includes P bound to suspended alum floc, as cc_annual() (calibration/climate_alum/cc_common.R); the daily files hold TP without it
+    D[, `:=`(surf_tp = surf_tp + surf_ALU_alp * 30.974, vol_tp = vol_tp + vol_ALU_alp * 30.974, top_tp = top_tp + top_ALU_alp * 30.974)]
     D[, date := as.Date(date)][, `:=`(hy = hy_of(date), mon = as.integer(format(date, "%m")))]
     D[, `:=`(strat = as.numeric(drho > 0.2), hypox = as.numeric(bot_o2 < 2), anox = as.numeric(bot_o2 < 0.5),
              sed_frp = PHS_frp_dsf * 30.97, pexp = overflow_vol * top_tp / 1e9)]  # sediment-water FRP flux (lake mean), mmol/m2/d -> mg P; m3 x mg/m3 -> t
