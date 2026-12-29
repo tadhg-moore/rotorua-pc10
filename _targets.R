@@ -2463,6 +2463,8 @@ list(
   ),
   tar_target(
     transient_report_windows,
+    # Only balances the weather-year map: changing these changes every scenario run, so leave
+    # them. The REPORTING periods are 30-year (PORTAL_PERIODS$run, CC_PERIODS; Dec 30 2026).
     # 20-year reporting periods aligned with the MfE portal where the runs
     # allow (decision Dec 16 2026): near 2027-46 (portal 2021-40; runs start
     # Jul 2026), mid 2041-60 (= portal), late 2065-84 (portal 2080-99; runs
@@ -2687,7 +2689,7 @@ list(
     export_climate_grid(c(cmip6_files, niwa_pet_files),
                         out_dir = here::here("website", "climate-viewer", "data", "climate"),
                         gcms = scenario_gcm, scenarios = run_scenarios,
-                        periods = PORTAL_PERIODS$run,   # 2027-46, 2041-60, 2065-84 (the runs' reporting periods)
+                        periods = PORTAL_PERIODS$run,   # 2027-56, 2041-70, 2055-84 (the runs' reporting periods)
                         catchment_cells = catchment_cells_df,
                         model_deltas = dplyr::bind_rows(catchment_gcm_deltas_df,
                                                         dplyr::filter(catchment_pet_factor_df, source == "niwa")),

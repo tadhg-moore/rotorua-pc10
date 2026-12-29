@@ -6,7 +6,7 @@
 #' period (2021-2040, 2041-2060, 2080-2099) and a season (annual, spring,
 #' summer, autumn, winter). This summary does the same from our cropped GCM
 #' files, so our inputs can be checked against the portal's maps, and adds the
-#' run's own reporting periods (2027-2046, 2065-2084; climate-impact-strategy.qmd).
+#' run's own reporting periods (2027-2056, 2041-2070, 2055-2084).
 #'
 #' It summarises the GCM climate only. Lake and catchment results are reported
 #' as scenario minus control over the same periods and seasons.
@@ -15,10 +15,10 @@
 #' year), each month weighted equally. Change: tas in degC, hurs in percentage
 #' points, pr, PETsrad, rsds and sfcWind in % of the base value.
 
-#' Reporting periods: the portal's three and the runs' own near and late periods
+#' Reporting periods: the portal's three (20-year) and the runs' three (30-year, overlapping; decision Dec 30 2026)
 PORTAL_PERIODS <- list(
   portal = list(`2021-2040` = 2021:2040, `2041-2060` = 2041:2060, `2080-2099` = 2080:2099),
-  run    = list(`2027-2046` = 2027:2046, `2041-2060` = 2041:2060, `2065-2084` = 2065:2084))
+  run    = list(`2027-2056` = 2027:2056, `2041-2070` = 2041:2070, `2055-2084` = 2055:2084))
 
 #' Portal base periods
 PORTAL_BASELINES <- list(`1986-2005` = 1986:2005, `1995-2014` = 1995:2014)
